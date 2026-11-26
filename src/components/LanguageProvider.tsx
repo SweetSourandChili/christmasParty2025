@@ -3,17 +3,20 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { translations, Language, TranslationKey } from "@/lib/translations";
+import { translations2026, Translation2026Key } from "@/lib/translations2026";
 
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: TranslationKey) => string;
+  t26: (key: Translation2026Key) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType>({
   language: "tr",
   setLanguage: () => {},
   t: (key) => key,
+  t26: (key) => key,
 });
 
 export function useLanguage() {
@@ -26,7 +29,6 @@ export default function LanguageProvider({ children }: { children: ReactNode }) 
   const [mounted, setMounted] = useState(false);
   const [fetched, setFetched] = useState(false);
 
-  // Load language from localStorage first (for quick initial load)
   useEffect(() => {
     setMounted(true);
     const saved = localStorage.getItem("language") as Language;
@@ -35,7 +37,10 @@ export default function LanguageProvider({ children }: { children: ReactNode }) 
     }
   }, []);
 
-  // Fetch language from database when user is authenticated
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   useEffect(() => {
     if (status === "authenticated" && !fetched) {
       fetchLanguageFromDB();
@@ -63,7 +68,6 @@ export default function LanguageProvider({ children }: { children: ReactNode }) 
     setLanguageState(lang);
     localStorage.setItem("language", lang);
 
-    // Save to database if authenticated
     if (session?.user) {
       try {
         await fetch("/api/user/language", {
@@ -81,17 +85,27 @@ export default function LanguageProvider({ children }: { children: ReactNode }) 
     return translations[language][key] || key;
   };
 
-  // Prevent hydration mismatch
+  const t26 = (key: Translation2026Key): string => {
+    return translations2026[language][key] || key;
+  };
+
   if (!mounted) {
     return (
-      <LanguageContext.Provider value={{ language: "tr", setLanguage, t: (key) => translations.tr[key] || key }}>
+      <LanguageContext.Provider
+        value={{
+          language: "tr",
+          setLanguage,
+          t: (key) => translations.tr[key] || key,
+          t26: (key) => translations2026.tr[key] || key,
+        }}
+      >
         {children}
       </LanguageContext.Provider>
     );
   }
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, t26 }}>
       {children}
     </LanguageContext.Provider>
   );

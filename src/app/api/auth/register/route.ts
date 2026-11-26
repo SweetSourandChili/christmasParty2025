@@ -1,22 +1,32 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { verifyEmailCode } from "@/lib/email";
 import { logAction } from "@/lib/serverLogger";
+import { getPhoneLookupVariants, normalizePhone } from "@/lib/phone";
+import { findUserByEmailSafe } from "@/lib/userLookup";
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, phone, password, verificationCode } = await request.json();
+    const { name, email, phone, password, verificationCode } =
+      await request.json();
 
-    if (!name || !email || !phone || !password || !verificationCode) {
+    const cleanName = String(name || "").trim();
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanPhone = phone ? normalizePhone(String(phone)) : "";
+
+    if (!cleanName || !cleanEmail || !password || !verificationCode) {
       return NextResponse.json(
-        { error: "Name, email, phone, password, and verification code are required" },
+        {
+          error:
+            "Name, email, password, and verification code are required",
+        },
         { status: 400 }
       );
     }
 
-    // Verify the email code
-    const isValidCode = await verifyEmailCode(email, verificationCode);
+    const isValidCode = await verifyEmailCode(cleanEmail, verificationCode);
     if (!isValidCode) {
       return NextResponse.json(
         { error: "Invalid or expired verification code" },
@@ -24,10 +34,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if user already exists by email
-    const existingUserByEmail = await prisma.user.findUnique({
-      where: { email },
-    });
+    const existingUserByEmail = await findUserByEmailSafe(cleanEmail);
 
     if (existingUserByEmail) {
       return NextResponse.json(
@@ -36,62 +43,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if user already exists by phone
-    const existingUserByPhone = await prisma.user.findUnique({
-      where: { phone },
-    });
-
-    if (existingUserByPhone) {
-      return NextResponse.json(
-        { error: "User with this phone number already exists" },
-        { status: 400 }
-      );
-    }
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    // Create user with verified email
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        phone,
-        password: hashedPassword,
-        emailVerified: true,
-      },
-    });
-
-    // Create ticket for user with NOT_ACTIVATED status
-    await prisma.ticket.create({
-      data: {
-        userId: user.id,
-        status: "NOT_ACTIVATED",
-      },
-    });
-
-    // Auto-join user to events with autoJoin enabled
-    const autoJoinEvents = await prisma.event.findMany({
-      where: { autoJoin: true, isActive: true },
-    });
-
-    for (const event of autoJoinEvents) {
-      await prisma.eventRegistration.create({
-        data: {
-          userId: user.id,
-          eventId: event.id,
-          joining: true,
+    if (cleanPhone) {
+      const phoneVariants = getPhoneLookupVariants(cleanPhone);
+      const existingUserByPhone = await prisma.user.findFirst({
+        where: {
+          OR: phoneVariants.map((p) => ({ phone: p })),
         },
       });
+
+      if (existingUserByPhone) {
+        return NextResponse.json(
+          { error: "User with this phone number already exists" },
+          { status: 400 }
+        );
+      }
     }
 
-    // Log registration action
-    await logAction(
-      user.id,
-      "REGISTER",
-      `User registered: ${name}`,
-      { email, phone }
-    );
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const user = await prisma.user.create({
+      data: {
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone || `oauth:${crypto.randomUUID()}`,
+        password: hashedPassword,
+        emailVerified: true,
+        lastLogin2026At: new Date(),
+      },
+    });
+
+    await logAction(user.id, "REGISTER", `User registered for 2026: ${cleanName}`, {
+      email: cleanEmail,
+      hasPhone: Boolean(cleanPhone),
+    }).catch(() => {});
 
     return NextResponse.json(
       { message: "User registered successfully", userId: user.id },

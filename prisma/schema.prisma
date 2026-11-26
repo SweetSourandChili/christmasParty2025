@@ -11,30 +11,81 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(auto()) @map("_id") @db.ObjectId
-  name          String
-  email         String    @unique
-  phone         String    @unique
-  password      String
-  emailVerified Boolean   @default(false)
-  isAdmin       Boolean   @default(false)
-  isBodyguard   Boolean   @default(false)
-  notificationCount Int   @default(0)
-  language      String    @default("tr")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  
-  // Relations
-  ticket        Ticket?
-  performances  Performance[]  @relation("PerformanceCreator")
-  registrations PerformanceRegistration[]
-  eventRegistrations EventRegistration[]
-  verificationCodes VerificationCode[]
-  feedbacks     Feedback[]
-  tasks         Task[]
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  name              String
+  email             String    @unique
+  phone             String?
+  password          String?
+  emailVerified     Boolean   @default(false)
+  isAdmin           Boolean   @default(false)
+  isBodyguard       Boolean   @default(false)
+  notificationCount Int       @default(0)
+  language          String    @default("tr")
+  avatarUrl         String?
+  bio               String?
+  instagram         String?
+  edition2025Member Boolean   @default(false)
+  lastLogin2026At   DateTime?
+  kikiPoints        Int       @default(1000)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Legacy 2025 Relations (Preserved Read-Only for Archive)
+  ticket              Ticket?
+  performances        Performance[]            @relation("PerformanceCreator")
+  registrations       PerformanceRegistration[]
+  eventRegistrations  EventRegistration[]
+  verificationCodes   VerificationCode[]
+  feedbacks           Feedback[]
+  tasks               Task[]
   performanceComments PerformanceComment[]
-  performanceVotes PerformanceVote[]
-  logs              Log[]
+  performanceVotes    PerformanceVote[]
+  logs                Log[]
+
+  // 2026 Relations
+  oauthAccounts          OAuthAccount[]
+  enrollment2026         Enrollment2026?
+  event2026Registrations Event2026Registration[]
+  socialPosts            SocialPost[]
+  socialComments         SocialComment[]
+  socialReactions        SocialReaction[]
+  songRequests           SongRequest[]
+  songVotes              SongVote[]
+  secretSantaEntry       SecretSantaParticipant?  @relation("SantaParticipant")
+  secretSantaGiftedBy    SecretSantaParticipant[] @relation("SantaAssignee")
+  pollsCreated           Poll[]
+  pollVotes              PollVote[]
+  awardVotesGiven        AwardVote[]              @relation("AwardVoter")
+  awardVotesReceived     AwardVote[]              @relation("AwardNominee")
+  notificationsReceived  Notification[]           @relation("NotificationRecipient")
+  notificationsSent      Notification[]           @relation("NotificationActor")
+  messagesSent           DirectMessage[]          @relation("MessageSender")
+  messagesReceived       DirectMessage[]          @relation("MessageRecipient")
+  carpoolRidesDriven     CarpoolRide[]
+  carpoolPassengers      CarpoolPassenger[]
+  contributions2026      Contribution2026[]
+  boardNotes             BoardNote[]
+  missionTemplatesCreated MissionTemplate[]       @relation("MissionTemplateCreator")
+  missionsAssigned       MissionAssignment[]      @relation("MissionAgent")
+  missionsTargetingMe    MissionAssignment[]      @relation("MissionTarget")
+  missionsBusted         MissionAssignment[]      @relation("MissionBuster")
+  predictionMarketsCreated PredictionMarket[]
+  predictionBets         PredictionBet[]
+  predictionComments     PredictionComment[]
+}
+
+model OAuthAccount {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String   @db.ObjectId
+  provider          String
+  providerAccountId String
+  providerEmail     String?
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model VerificationCode {
@@ -44,46 +95,47 @@ model VerificationCode {
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
-  
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String?  @db.ObjectId
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String? @db.ObjectId
 }
 
+// ==========================================
+// LEGACY 2025 MODELS (DO NOT MODIFY / WIPE)
+// ==========================================
+
 model Performance {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  name        String
-  description String?
-  maxParticipants Int @default(3)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  // Relations
-  creator     User     @relation("PerformanceCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  creatorId   String   @db.ObjectId
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  description     String?
+  maxParticipants Int      @default(3)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  creator       User                      @relation("PerformanceCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorId     String                    @db.ObjectId
   registrations PerformanceRegistration[]
-  comments    PerformanceComment[]
-  votes       PerformanceVote[]
+  comments      PerformanceComment[]
+  votes         PerformanceVote[]
 }
 
 model PerformanceRegistration {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  createdAt     DateTime @default(now())
-  
-  // Relations
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  createdAt DateTime @default(now())
+
   user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId        String      @db.ObjectId
   performance   Performance @relation(fields: [performanceId], references: [id], onDelete: Cascade)
   performanceId String      @db.ObjectId
-  
+
   @@unique([userId, performanceId])
 }
 
 model PerformanceComment {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  content       String
-  createdAt     DateTime @default(now())
-  
-  // Relations
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  content   String
+  createdAt DateTime @default(now())
+
   user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId        String      @db.ObjectId
   performance   Performance @relation(fields: [performanceId], references: [id], onDelete: Cascade)
@@ -91,16 +143,15 @@ model PerformanceComment {
 }
 
 model PerformanceVote {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  points        Int      // 1-10 points
-  createdAt     DateTime @default(now())
-  
-  // Relations
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  points    Int
+  createdAt DateTime @default(now())
+
   user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId        String      @db.ObjectId
   performance   Performance @relation(fields: [performanceId], references: [id], onDelete: Cascade)
   performanceId String      @db.ObjectId
-  
+
   @@unique([userId, performanceId])
 }
 
@@ -115,8 +166,7 @@ model Event {
   autoJoin    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
-  // Relations
+
   registrations EventRegistration[]
 }
 
@@ -124,13 +174,12 @@ model EventRegistration {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   joining   Boolean  @default(false)
   createdAt DateTime @default(now())
-  
-  // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String   @db.ObjectId
-  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  eventId   String   @db.ObjectId
-  
+
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String @db.ObjectId
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId String @db.ObjectId
+
   @@unique([userId, eventId])
 }
 
@@ -139,20 +188,18 @@ model Ticket {
   status    String   @default("NOT_ACTIVATED")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
-  // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String   @unique @db.ObjectId
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @unique @db.ObjectId
 }
 
 model Feedback {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   content   String
   createdAt DateTime @default(now())
-  
-  // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String   @db.ObjectId
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.ObjectId
 }
 
 model Task {
@@ -160,33 +207,419 @@ model Task {
   description String
   type        String
   createdAt   DateTime @default(now())
-  
-  // Relations
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      String   @db.ObjectId
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.ObjectId
 }
 
-// App settings (singleton)
 model AppSettings {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  votingEnabled   Boolean  @default(false)
-  illusionMode    Boolean  @default(false)
-  updatedAt       DateTime @updatedAt
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  votingEnabled Boolean  @default(false)
+  illusionMode  Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
 }
 
-// User activity logs
 model Log {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  action    String   // e.g., "LOGIN", "CREATE_PERFORMANCE", "JOIN_EVENT"
-  details   String?  // Additional details about the action
-  metadata  String?  // JSON string for additional data
+  action    String
+  details   String?
+  metadata  String?
   createdAt DateTime @default(now())
-  
-  // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String   @db.ObjectId
-  
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.ObjectId
+
   @@index([userId])
   @@index([createdAt])
   @@index([action])
+}
+
+// ==========================================
+// 2026 KIKI // AFTER HOURS MODELS
+// ==========================================
+
+model Edition2026Settings {
+  id                     String    @id @default(auto()) @map("_id") @db.ObjectId
+  eventTitle             String    @default("KIKI // AFTER HOURS 2026")
+  eventDate              String    @default("2026-12-31T20:00:00+03:00")
+  venueTitle             String    @default("The Midnight Villa")
+  venueAddress           String?
+  venueTeaser            String?
+  baseExpensePrice       Float     @default(1200)
+  baseExpensePricingMode String    @default("FIXED") // FIXED | SPLIT
+  baseExpenseTotalPool   Float     @default(0)
+  housePricingMode       String    @default("TIERED") // FIXED | SPLIT | TIERED
+  houseFixedPrice        Float     @default(0)
+  houseTotalPool         Float     @default(0)
+  stayTiersJson          String    @default("[{\"id\":\"overnight\",\"name\":\"Overnight VIP Stay\",\"nameTr\":\"Gece Konaklamalı VIP\",\"description\":\"Full villa access + bed/room + morning recovery breakfast\",\"descriptionTr\":\"Tam villa erişimi + konaklama + ertesi gün kahvaltı\",\"pricingMode\":\"FIXED\",\"price\":1800,\"totalPool\":0},{\"id\":\"party-only\",\"name\":\"Party-Only Entry\",\"nameTr\":\"Sadece Parti Girişi\",\"description\":\"Full access to all sets, dinner & midnight countdown until dawn\",\"descriptionTr\":\"Tüm setler, yemek ve gün doğumuna kadar parti erişimi\",\"pricingMode\":\"FIXED\",\"price\":750,\"totalPool\":0}]")
+  paymentIban            String?
+  paymentRecipient       String?
+  paymentNote            String?
+  partyNightMode         Boolean   @default(false)
+  liveAnnouncement       String?
+  fireworksTriggeredAt   DateTime?
+  awardsVotingEnabled    Boolean   @default(false)
+  secretSantaDrawn       Boolean   @default(false)
+  secretSantaBudget      String    @default("500 ₺")
+  gamesPrizeTitle        String    @default("Büyük Ödül: Gece İçecek Payı Bizden + 2026 Şampiyonluk Kupası")
+  gamesPrizeDescription  String?
+  missionsLiveMode       Boolean   @default(false)
+  updatedAt              DateTime  @updatedAt
+}
+
+model Event2026 {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  title         String
+  description   String?
+  category      String   @default("OTHER") // DJ | RAP | DINNER | DRINKS | PERFORMANCE | GAME | AFTERPARTY | OTHER
+  icon          String   @default("⚡")
+  coverImageUrl String?
+  startTime     String?
+  endTime       String?
+  sortOrder     Int      @default(0)
+  pricingMode   String   @default("FIXED") // FIXED | SPLIT | FREE | TBA
+  price         Float    @default(0)
+  capacity      Int?
+  isMandatory   Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  isFeatured    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  registrations Event2026Registration[]
+}
+
+model Event2026Registration {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  eventId   String   @db.ObjectId
+  joining   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event2026 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+}
+
+model Enrollment2026 {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId             String    @unique @db.ObjectId
+  completed          Boolean   @default(false)
+  stayTierId         String    @default("overnight")
+  dietaryNotes       String?
+  plusOneNote        String?
+  ticketStatus       String    @default("NOT_ACTIVATED") // NOT_ACTIVATED | ENROLLED | PAYMENT_PENDING | ACTIVATED
+  paymentConfirmedAt DateTime?
+  checkedInAt        DateTime?
+  checkedInBy        String?
+  vipNumber          Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SocialPost {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  authorId        String   @db.ObjectId
+  content         String
+  imageUrl        String?
+  polaroidFrame   String   @default("none") // none | neon-crimson | chrome-classic | midnight-film | holo-2026
+  polaroidCaption String?
+  tag             String   @default("general") // general | photo | hype | announcement | live
+  isPinned        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  author    User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments  SocialComment[]
+  reactions SocialReaction[]
+
+  @@index([createdAt])
+}
+
+model SocialComment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  postId    String   @db.ObjectId
+  authorId  String   @db.ObjectId
+  parentId  String?  @db.ObjectId
+  content   String
+  createdAt DateTime @default(now())
+
+  post    SocialPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  SocialComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  replies SocialComment[] @relation("CommentReplies")
+
+  @@index([postId])
+}
+
+model SocialReaction {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  postId    String   @db.ObjectId
+  userId    String   @db.ObjectId
+  emoji     String
+  createdAt DateTime @default(now())
+
+  post SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId, emoji])
+}
+
+model SongRequest {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  title      String
+  artist     String
+  spotifyUrl String?
+  vibeTag    String   @default("club") // club | rap | throwback | chill
+  status     String   @default("QUEUED") // QUEUED | PLAYING | PLAYED
+  createdAt  DateTime @default(now())
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes SongVote[]
+}
+
+model SongVote {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  songId    String   @db.ObjectId
+  userId    String   @db.ObjectId
+  createdAt DateTime @default(now())
+
+  song SongRequest @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([songId, userId])
+}
+
+model SecretSantaParticipant {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String    @unique @db.ObjectId
+  wishlist     String?
+  dislikes     String?
+  optedIn      Boolean   @default(true)
+  assignedToId String?   @db.ObjectId
+  revealedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user       User  @relation("SantaParticipant", fields: [userId], references: [id], onDelete: Cascade)
+  assignedTo User? @relation("SantaAssignee", fields: [assignedToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Poll {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  question    String
+  optionsJson String
+  isActive    Boolean  @default(true)
+  createdById String   @db.ObjectId
+  createdAt   DateTime @default(now())
+
+  createdBy User       @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  votes     PollVote[]
+}
+
+model PollVote {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  pollId    String   @db.ObjectId
+  userId    String   @db.ObjectId
+  optionId  String
+  createdAt DateTime @default(now())
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+}
+
+model AwardCategory {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  description String?
+  emoji       String   @default("🏆")
+  createdAt   DateTime @default(now())
+
+  votes AwardVote[]
+}
+
+model AwardVote {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  categoryId String   @db.ObjectId
+  voterId    String   @db.ObjectId
+  nomineeId  String   @db.ObjectId
+  createdAt  DateTime @default(now())
+
+  category AwardCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  voter    User          @relation("AwardVoter", fields: [voterId], references: [id], onDelete: Cascade)
+  nominee  User          @relation("AwardNominee", fields: [nomineeId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, voterId])
+}
+
+model Notification {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  recipientId String   @db.ObjectId
+  actorId     String?  @db.ObjectId
+  type        String   // MENTION | COMMENT | REPLY | REACTION | DM | SANTA | TICKET | ANNOUNCEMENT
+  title       String
+  body        String
+  linkUrl     String?
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, read])
+}
+
+model DirectMessage {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  senderId    String   @db.ObjectId
+  recipientId String   @db.ObjectId
+  content     String
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  sender    User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, recipientId])
+}
+
+model CarpoolRide {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  driverId      String   @db.ObjectId
+  departureArea String
+  departureTime String
+  totalSeats    Int
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  driver     User               @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  passengers CarpoolPassenger[]
+}
+
+model CarpoolPassenger {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  rideId    String   @db.ObjectId
+  userId    String   @db.ObjectId
+  createdAt DateTime @default(now())
+
+  ride CarpoolRide @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, userId])
+}
+
+model Contribution2026 {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  item      String
+  category  String   @default("DRINKS") // DRINKS | FOOD | GEAR | DECOR | OTHER
+  quantity  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BoardNote {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  authorId  String   @db.ObjectId
+  content   String
+  color     String   @default("cream") // cream | vermilion | ink | kraft
+  sticker   String?
+  posX      Float    @default(12)
+  posY      Float    @default(12)
+  rotation  Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+}
+
+model MissionTemplate {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  description String
+  difficulty  String   @default("MEDIUM") // EASY | MEDIUM | CHAOS
+  points      Int      @default(150)
+  phase       String   @default("PARTY") // PREPARTY | PARTY
+  needsTarget Boolean  @default(true)
+  isApproved  Boolean  @default(true)
+  createdById String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+
+  createdBy   User?               @relation("MissionTemplateCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignments MissionAssignment[]
+}
+
+model MissionAssignment {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String    @db.ObjectId
+  templateId    String    @db.ObjectId
+  targetUserId  String?   @db.ObjectId
+  status        String    @default("ACTIVE") // ACTIVE | COMPLETED | BUSTED | SKIPPED
+  proofNote     String?
+  bustedById    String?   @db.ObjectId
+  pointsAwarded Int       @default(0)
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  user       User            @relation("MissionAgent", fields: [userId], references: [id], onDelete: Cascade)
+  template   MissionTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  targetUser User?           @relation("MissionTarget", fields: [targetUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  bustedBy   User?           @relation("MissionBuster", fields: [bustedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId, status])
+}
+
+model PredictionMarket {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  question        String
+  description     String?
+  optionsJson     String
+  status          String    @default("OPEN") // OPEN | LOCKED | RESOLVED
+  winningOptionId String?
+  closesAt        DateTime?
+  createdById     String    @db.ObjectId
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  createdBy User                @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  bets      PredictionBet[]
+  comments  PredictionComment[]
+}
+
+model PredictionBet {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  marketId  String   @db.ObjectId
+  userId    String   @db.ObjectId
+  optionId  String
+  amount    Int
+  payout    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  market PredictionMarket @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([marketId, userId])
+}
+
+model PredictionComment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  marketId  String   @db.ObjectId
+  authorId  String   @db.ObjectId
+  content   String
+  createdAt DateTime @default(now())
+
+  market PredictionMarket @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  author User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([marketId])
 }

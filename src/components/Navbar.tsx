@@ -1,208 +1,431 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
+import {
+  Bell,
+  CheckCheck,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Smartphone,
+  User,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
-import { TranslationKey } from "@/lib/translations";
+import Avatar from "./Avatar";
+import ThemeSwitcher from "./ThemeSwitcher";
+import { useTheme2026 } from "./ThemeProvider";
+import { isSoundEnabled, setSoundEnabled } from "@/lib/soundFx";
 
-type NavLink = { href: string; labelKey: TranslationKey };
+interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  linkUrl: string | null;
+  read: boolean;
+  createdAt: string;
+}
 
 export default function Navbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t26 } = useLanguage();
+  const { themeId, bgEnabled, activeTheme, setPickerOpen } = useTheme2026();
 
-  const navLinks: NavLink[] = [
-    { href: "/dashboard", labelKey: "dashboard" },
-    { href: "/performances", labelKey: "performances" },
-    { href: "/events", labelKey: "events" },
-    { href: "/tasks", labelKey: "contributions" },
-    { href: "/ticket", labelKey: "myTicket" },
-  ];
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [unreadDms, setUnreadDms] = useState(0);
+  const [enrolled, setEnrolled] = useState<boolean | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
 
-  if (session?.user?.isAdmin) {
-    navLinks.push({ href: "/admin", labelKey: "admin" });
+  useEffect(() => {
+    setSoundOn(isSoundEnabled());
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const loadBadges = async () => {
+      try {
+        const [notifRes, dmRes, enrRes] = await Promise.all([
+          fetch("/api/notifications"),
+          fetch("/api/messages"),
+          fetch("/api/2026/enrollment"),
+        ]);
+
+        if (notifRes.ok) {
+          const nData = await notifRes.json();
+          setNotifications(nData.notifications || []);
+          setUnreadNotifs(nData.unreadCount || 0);
+        }
+        if (dmRes.ok) {
+          const dData = await dmRes.json();
+          setUnreadDms(dData.totalUnread || 0);
+        }
+        if (enrRes.ok) {
+          const eData = await enrRes.json();
+          setEnrolled(Boolean(eData.enrollment?.completed));
+        }
+      } catch {
+        // silent
+      }
+    };
+
+    loadBadges();
+    const timer = setInterval(loadBadges, 30000);
+    return () => clearInterval(timer);
+  }, [session?.user?.id]);
+
+  const markAllRead = async () => {
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      setUnreadNotifs(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch {
+      // silent
+    }
+  };
+
+  if (pathname?.startsWith("/2025") || pathname?.startsWith("/live-screen")) {
+    return null;
   }
 
-  return (
-    <nav className="sticky top-0 z-40 backdrop-blur-md bg-christmas-dark/80 border-b border-christmas-gold/30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <span className="text-2xl">🎄</span>
-            <span className="font-bold text-xl text-christmas-gold hidden sm:block">
-              KIKI Christmas Event
-            </span>
-          </Link>
+  const navItems = session
+    ? [
+        { href: "/dashboard", label: t26("navHub") },
+        { href: "/enroll", label: t26("navEnroll"), pulse: enrolled === false },
+        { href: "/lineup", label: t26("navLineup") },
+        { href: "/games", label: language === "tr" ? "Oyunlar" : "Games" },
+        { href: "/social", label: t26("navSocial") },
+        { href: "/playground", label: t26("navPlayground") },
+        { href: "/ticket", label: t26("navVipPass") },
+        { href: "/live-screen", label: language === "tr" ? "Canlı Ekran" : "TV Screen" },
+        { href: "/2025", label: t26("navArchive2025") },
+        ...(session.user.isAdmin
+          ? [{ href: "/admin", label: t26("navAdmin") }]
+          : []),
+      ]
+    : [
+        { href: "/", label: "2027" },
+        { href: "/live-screen", label: language === "tr" ? "Canlı Ekran" : "TV Screen" },
+        { href: "/2025", label: t26("navArchive2025") },
+      ];
 
-          <div className="hidden md:flex items-center gap-2">
-            {session ? (
-              <>
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`nav-link ${
-                      pathname === link.href ? "active" : ""
-                    }`}
-                  >
-                    {t(link.labelKey)}
-                  </Link>
-                ))}
-                <div className="h-6 w-px bg-christmas-gold/30 mx-2" />
-                <span className="text-sm text-christmas-cream/70">
-                  {session.user.name}
-                </span>
-                <button
-                  onClick={() => signOut({ callbackUrl: "/login" })}
-                  className="nav-link text-red-400 hover:text-red-300"
-                >
-                  {t("logout")}
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className={`nav-link ${
-                    pathname === "/login" ? "active" : ""
-                  }`}
-                >
-                  {t("login")}
-                </Link>
-                <Link
-                  href="/register"
-                  className={`nav-link ${
-                    pathname === "/register" ? "active" : ""
-                  }`}
-                >
-                  {t("register")}
-                </Link>
-              </>
-            )}
-            
-            {/* Language Toggle */}
-            <div className="h-6 w-px bg-christmas-gold/30 mx-2" />
-            <button
-              onClick={() => setLanguage(language === "en" ? "tr" : "en")}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-christmas-green/30 hover:bg-christmas-green/50 transition text-sm font-medium"
-              title={language === "en" ? "Türkçe'ye geç" : "Switch to English"}
+  return (
+    <header className="sticky top-0 z-40 bg-[var(--bg-ink)]/95 backdrop-blur-sm border-b border-[#ECE9E1]/15">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5">
+        <div className="flex items-center justify-between h-14 gap-2 sm:gap-3">
+          {/* Typographic Wordmark + Active Universe Pill */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href={session ? "/dashboard" : "/"}
+              className="flex items-baseline gap-1 shrink-0"
             >
-              {language === "en" ? "🇬🇧 EN" : "🇹🇷 TR"}
-            </button>
+              <span className="font-display font-bold tracking-tight text-xl text-[#ECE9E1]">
+                kiki
+              </span>
+              <span className="font-serif-editorial italic text-xl text-[#E52E2D]">
+                ’27
+              </span>
+            </Link>
+            {bgEnabled && themeId !== "obsidian" && (
+              <button
+                type="button"
+                lang="en"
+                onClick={() => setPickerOpen(true)}
+                className="hidden 2xl:inline-flex px-1.5 py-0.5 text-[9px] font-mono-code tracking-widest border border-[var(--ink-vermilion)]/50 text-[var(--ink-vermilion)] hover:bg-[var(--ink-vermilion)]/15 transition cursor-pointer shrink-0"
+                title={language === "tr" ? "Aktif tema — değiştir" : "Active theme — switch"}
+              >
+                {activeTheme.badgeLabel}
+              </button>
+            )}
           </div>
 
-          {/* Mobile menu button */}
-          <div className="md:hidden flex items-center gap-2">
-            {/* Language Toggle Mobile */}
+          {/* Desktop Navigation (strictly scrollable without pushing right controls off-screen) */}
+          <nav className="hidden xl:flex items-center gap-3 2xl:gap-4 min-w-0 flex-1 justify-center overflow-x-auto no-scrollbar px-1">
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`relative py-4 text-xs tracking-wide whitespace-nowrap shrink-0 transition ${
+                    active
+                      ? "text-[#ECE9E1] font-semibold border-b-2 border-[#E52E2D]"
+                      : "text-[#9A968C] hover:text-[#ECE9E1]"
+                  }`}
+                >
+                  {item.label}
+                  {item.pulse && (
+                    <span
+                      className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-[#E52E2D] align-middle"
+                      title="Kayıt bekliyor"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Controls (never compressed or pushed off-screen) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {session ? (
+              <>
+                <Link
+                  href="/messages"
+                  className="relative p-2 text-[#9A968C] hover:text-[#ECE9E1] transition"
+                  title={t26("navMessages")}
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  {unreadDms > 0 && (
+                    <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 bg-[#E52E2D] text-[9px] font-mono-code font-bold text-white flex items-center justify-center">
+                      {unreadDms}
+                    </span>
+                  )}
+                </Link>
+
+                <div className="relative">
+                  <button
+                    onClick={() => setNotifOpen((v) => !v)}
+                    className="relative p-2 text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
+                    aria-label="Bildirimler"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadNotifs > 0 && (
+                      <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 bg-[#E52E2D] text-[9px] font-mono-code font-bold text-white flex items-center justify-center">
+                        {unreadNotifs}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 sm:w-96 club-card p-3 z-50">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#ECE9E1]/10">
+                        <span className="font-mono-code text-xs uppercase tracking-wider text-[#ECE9E1]">
+                          {language === "tr" ? "Bildirimler" : "Notifications"}
+                        </span>
+                        <button
+                          onClick={markAllRead}
+                          className="text-xs text-[#E52E2D] hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <CheckCheck className="w-3.5 h-3.5" />
+                          {language === "tr" ? "Hepsini okundu say" : "Mark read"}
+                        </button>
+                      </div>
+                      <div className="max-h-72 overflow-y-auto space-y-1.5">
+                        {notifications.length === 0 ? (
+                          <p className="text-xs text-[#9A968C] py-4 text-center">
+                            {language === "tr" ? "Henüz bildirim yok" : "Nothing new yet"}
+                          </p>
+                        ) : (
+                          notifications.map((n) => (
+                            <Link
+                              key={n.id}
+                              href={n.linkUrl || "/messages"}
+                              onClick={() => setNotifOpen(false)}
+                              className={`block p-2.5 border transition ${
+                                n.read
+                                  ? "border-[#ECE9E1]/10 text-[#9A968C]"
+                                  : "border-[#E52E2D]/50 bg-[#E52E2D]/10 text-[#ECE9E1]"
+                              }`}
+                            >
+                              <div className="text-xs font-semibold">{n.title}</div>
+                              <div className="text-xs opacity-80 line-clamp-2 mt-0.5">
+                                {n.body}
+                              </div>
+                            </Link>
+                          ))
+                        )}
+                      </div>
+                      <Link
+                        href="/messages?tab=notifications"
+                        onClick={() => setNotifOpen(false)}
+                        className="block text-center text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] pt-2 mt-2 border-t border-[#ECE9E1]/10"
+                      >
+                        {language === "tr" ? "Gelen kutusunu aç →" : "Open inbox →"}
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
+                <Link
+                  href="/profile"
+                  className="hidden sm:flex items-center gap-2 pl-1.5 pr-2.5 py-1 border border-[#ECE9E1]/15 hover:border-[#ECE9E1]/35 transition"
+                >
+                  <Avatar
+                    name={session.user.name}
+                    avatarUrl={session.user.avatarUrl}
+                    size="xs"
+                    is2025Member={session.user.is2025Member}
+                  />
+                  <span className="text-xs text-[#ECE9E1] max-w-[90px] truncate">
+                    {session.user.name}
+                  </span>
+                </Link>
+              </>
+            ) : (
+              <div className="hidden sm:flex items-center gap-3">
+                <Link
+                  href="/login"
+                  className="text-xs text-[#9A968C] hover:text-[#ECE9E1] transition"
+                >
+                  {language === "tr" ? "Giriş" : "Sign in"}
+                </Link>
+                <Link href="/enroll" className="btn-chrome text-xs py-1.5 px-3.5">
+                  {t26("navEnroll")}
+                </Link>
+              </div>
+            )}
+
+            <ThemeSwitcher />
+
+            <button
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                setSoundEnabled(next);
+              }}
+              className="p-1.5 text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
+              title={soundOn ? "Sesleri sustur" : "Sesleri aç"}
+            >
+              {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+
             <button
               onClick={() => setLanguage(language === "en" ? "tr" : "en")}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-christmas-green/30 hover:bg-christmas-green/50 transition text-sm font-medium"
+              className="px-2 py-1 border border-[#ECE9E1]/15 hover:border-[#ECE9E1]/35 text-[11px] font-mono-code text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
             >
-              {language === "en" ? "🇬🇧" : "🇹🇷"}
+              {language === "en" ? "EN" : "TR"}
             </button>
-            <MobileMenu
-              session={session}
-              pathname={pathname}
-              navLinks={navLinks}
-            />
+
+            {session && (
+              <button
+                onClick={() => signOut({ callbackUrl: "/" })}
+                className="hidden xl:inline-flex p-2 text-[#9A968C] hover:text-[#E52E2D] transition cursor-pointer"
+                title={language === "tr" ? "Çıkış" : "Sign out"}
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              onClick={() => setMobileOpen((v) => !v)}
+              className="xl:hidden p-2 text-[#ECE9E1]"
+              aria-label="Menü"
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
       </div>
-    </nav>
-  );
-}
 
-function MobileMenu({
-  session,
-  pathname,
-  navLinks,
-}: {
-  session: any;
-  pathname: string;
-  navLinks: NavLink[];
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { t } = useLanguage();
+      {mobileOpen && (
+        <div className="xl:hidden border-t border-[#ECE9E1]/15 bg-[var(--bg-ink)] px-4 py-4 space-y-1">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center justify-between px-3 py-2.5 text-sm border-b border-[#ECE9E1]/5 ${
+                pathname === item.href
+                  ? "text-[#ECE9E1] font-semibold"
+                  : "text-[#9A968C]"
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.pulse && (
+                <span className="font-mono-code text-[10px] text-[#E52E2D]">
+                  BEKLİYOR
+                </span>
+              )}
+            </Link>
+          ))}
 
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="text-christmas-cream p-2"
-      >
-        <svg
-          className="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          {isOpen ? (
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          ) : (
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          )}
-        </svg>
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 christmas-card p-2">
           {session ? (
-            <>
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className={`block nav-link ${
-                    pathname === link.href ? "active" : ""
-                  }`}
-                >
-                  {t(link.labelKey)}
-                </Link>
-              ))}
+            <div className="pt-3 space-y-1">
+              <Link
+                href="/profile"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-[#9A968C]"
+              >
+                <User className="w-4 h-4" />
+                {t26("navProfile")}
+              </Link>
+              <Link
+                href="/messages"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-[#9A968C]"
+              >
+                <MessageSquare className="w-4 h-4" />
+                {t26("navMessages")}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  window.dispatchEvent(new Event("kiki:open-install"));
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#ECE9E1]"
+              >
+                <Smartphone className="w-4 h-4 text-[var(--ink-vermilion)]" />
+                {language === "tr" ? "Telefona Uygulama Olarak Ekle" : "Install Mobile App"}
+              </button>
               <button
                 onClick={() => {
-                  setIsOpen(false);
-                  signOut({ callbackUrl: "/login" });
+                  setMobileOpen(false);
+                  signOut({ callbackUrl: "/" });
                 }}
-                className="block w-full text-left nav-link text-red-400 hover:text-red-300"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#E52E2D]"
               >
-                {t("logout")}
+                <LogOut className="w-4 h-4" />
+                {language === "tr" ? "Çıkış Yap" : "Sign out"}
               </button>
-            </>
+            </div>
           ) : (
-            <>
-              <Link
-                href="/login"
-                onClick={() => setIsOpen(false)}
-                className="block nav-link"
+            <div className="pt-3 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  window.dispatchEvent(new Event("kiki:open-install"));
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#ECE9E1] border border-[#ECE9E1]/15"
               >
-                {t("login")}
-              </Link>
-              <Link
-                href="/register"
-                onClick={() => setIsOpen(false)}
-                className="block nav-link"
-              >
-                {t("register")}
-              </Link>
-            </>
+                <Smartphone className="w-4 h-4 text-[var(--ink-vermilion)]" />
+                {language === "tr" ? "Telefona Uygulama Olarak Ekle" : "Install Mobile App"}
+              </button>
+              <div className="flex gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="btn-ghost flex-1 text-xs"
+                >
+                  {language === "tr" ? "Giriş Yap" : "Sign in"}
+                </Link>
+                <Link
+                  href="/enroll"
+                  onClick={() => setMobileOpen(false)}
+                  className="btn-chrome flex-1 text-xs"
+                >
+                  {t26("navEnroll")}
+                </Link>
+              </div>
+            </div>
           )}
         </div>
       )}
-    </div>
+    </header>
   );
 }

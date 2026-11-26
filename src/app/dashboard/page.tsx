@@ -1,307 +1,301 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Countdown from "@/components/Countdown";
-import TicketStatus from "@/components/TicketStatus";
-import EventReminderModal from "@/components/EventReminderModal";
-import PerformanceReminderModal, { shouldShowPerformanceReminder } from "@/components/PerformanceReminderModal";
-import PlaylistReminderModal, { shouldShowPlaylistReminder } from "@/components/PlaylistReminderModal";
-import FeedbackForm from "@/components/FeedbackForm";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import Countdown2026 from "@/components/Countdown2026";
 import { useLanguage } from "@/components/LanguageProvider";
-import { logAction } from "@/lib/logger";
+import { PricingBreakdown } from "@/lib/pricing2026";
 
-interface Ticket {
-  id: string;
-  status: string;
-  user: {
-    registrations: {
-      performance: {
-        id: string;
-        name: string;
-      };
-    }[];
-    eventRegistrations: {
-      event: {
-        id: string;
-        name: string;
-      };
-      joining: boolean;
-    }[];
+interface DashboardData {
+  enrollment: {
+    completed: boolean;
+    ticketStatus: string;
+    vipNumber: number | null;
+  } | null;
+  selectedEventIds: string[];
+  settings: {
+    eventTitle: string;
+    eventDate: string;
+    venueTitle: string;
   };
+  events: {
+    id: string;
+    title: string;
+    category: string;
+    icon: string;
+    startTime: string | null;
+    endTime: string | null;
+    isMandatory: boolean;
+  }[];
+  breakdown: PricingBreakdown;
 }
 
 export default function DashboardPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { t } = useLanguage();
-  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const { language, t26 } = useLanguage();
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showReminderModal, setShowReminderModal] = useState(false);
-  const [showPerformanceReminder, setShowPerformanceReminder] = useState(false);
-  const [showPlaylistReminder, setShowPlaylistReminder] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/login");
+      router.replace("/login?next=/dashboard");
     }
   }, [status, router]);
 
   useEffect(() => {
-    if (session) {
-      fetchTicket();
-      checkNotificationCount();
-      logAction("VIEW_DASHBOARD", "Viewed dashboard page");
+    if (session?.user?.id) {
+      fetch("/api/2026/enrollment")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setData(d))
+        .finally(() => setLoading(false));
     }
-  }, [session]);
-
-  const fetchTicket = async () => {
-    try {
-      const res = await fetch("/api/ticket");
-      const data = await res.json();
-      setTicket(data);
-    } catch (error) {
-      console.error("Failed to fetch ticket:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const checkNotificationCount = async () => {
-    try {
-      const res = await fetch("/api/user/notification");
-      const data = await res.json();
-      // Show event reminder modal only if user has seen it less than 3 times
-      if (data.notificationCount < 3) {
-        // Delay showing modal for better UX
-        setTimeout(() => setShowReminderModal(true), 1500);
-      }
-      
-      // Check for performance reminder (uses localStorage)
-      if (shouldShowPerformanceReminder()) {
-        setTimeout(() => setShowPerformanceReminder(true), 3000);
-      }
-      
-      // Check for playlist reminder (uses localStorage)
-      if (shouldShowPlaylistReminder()) {
-        setTimeout(() => setShowPlaylistReminder(true), 5000);
-      }
-    } catch (error) {
-      console.error("Failed to check notification count:", error);
-    }
-  };
+  }, [session?.user?.id]);
 
   if (status === "loading" || loading) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+      <div className="min-h-[70vh] flex items-center justify-center">
         <div className="spinner" />
       </div>
     );
   }
 
-  if (!session) {
-    return null;
-  }
+  if (!session || !data) return null;
+
+  const isEnrolled = Boolean(data.enrollment?.completed);
+  const ticketStatus = data.enrollment?.ticketStatus || "NOT_ACTIVATED";
 
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
-      {/* Event Reminder Modal */}
-      {showReminderModal && (
-        <EventReminderModal onClose={() => setShowReminderModal(false)} />
-      )}
-      
-      {/* Performance Reminder Modal */}
-      {showPerformanceReminder && !showReminderModal && (
-        <PerformanceReminderModal onClose={() => setShowPerformanceReminder(false)} />
-      )}
-      
-      {/* Playlist Reminder Modal */}
-      {showPlaylistReminder && !showReminderModal && !showPerformanceReminder && (
-        <PlaylistReminderModal onClose={() => setShowPlaylistReminder(false)} />
-      )}
-
-      {/* Welcome Section */}
-      <div className="text-center mb-12">
-        <h1 className="text-4xl sm:text-5xl font-bold text-christmas-gold mb-4">
-          🎄 {t("welcomeUser")}, {session.user.name}! 🎄
-        </h1>
-        <p className="text-xl text-christmas-cream/80">
-          {t("getReady")}
-        </p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-10">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-7 border-b border-[#ECE9E1]/15">
+        <div>
+          <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+            <span lang="en">KIKI ’27</span> · <span lang="en">{data.settings.venueTitle}</span>
+          </div>
+          <h1 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1] mt-1">
+            {language === "tr" ? (
+              <>
+                Hoş geldin, <span className="italic">{session.user.name}.</span>
+              </>
+            ) : (
+              <>
+                Welcome back, <span className="italic">{session.user.name}.</span>
+              </>
+            )}
+          </h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link href="/2025" className="btn-ghost text-xs">
+            {t26("navArchive2025")}
+          </Link>
+          <Link href="/ticket" className="btn-chrome text-xs">
+            {t26("navVipPass")}
+          </Link>
+        </div>
       </div>
+
+      {/* Incomplete Enrollment Notice */}
+      {!isEnrolled && (
+        <div className="club-card-crimson p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div className="space-y-2">
+            <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+              {t26("enrollPendingBadge")}
+            </div>
+            <h2 className="font-serif-editorial text-3xl text-[#ECE9E1]">
+              {language === "tr"
+                ? "Henüz listeye adını yazdırmadın."
+                : "You haven’t finished putting your name down."}
+            </h2>
+            <p className="text-sm text-[#9A968C] max-w-xl">
+              {language === "tr"
+                ? "Kalış şeklini ve gece katılmak istediğin kısımları seç, toplam hesabını gör ve giriş kartını oluştur."
+                : "Pick your stay choice and the parts of the night you want in on to see your tab."}
+            </p>
+          </div>
+          <Link href="/enroll" className="btn-neon shrink-0 text-sm px-6 py-3">
+            <span>{t26("completeEnrollmentCta")}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
 
       {/* Countdown */}
-      <div className="christmas-card p-8 mb-8">
-        <Countdown />
-      </div>
-
-      {/* Ticket Status Alert */}
-      {ticket && ticket.status === "NOT_ACTIVATED" && (
-        <div className="christmas-card-red p-6 mb-8">
-          <div className="flex items-start gap-4">
-            <span className="text-3xl">⚠️</span>
-            <div>
-              <h3 className="text-xl font-bold text-christmas-gold mb-2">
-                {t("ticketNotActivated")}
-              </h3>
-              <p className="text-christmas-cream/80 mb-4">
-                {t("ticketNotActivatedDesc")}
-              </p>
-              <Link href="/performances" className="btn-christmas inline-block">
-                {t("viewPerformances")}
-              </Link>
-            </div>
+      <div className="grid lg:grid-cols-12 gap-6 items-center">
+        <div className="lg:col-span-5">
+          <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#9A968C] mb-1">
+            31.12.2026 · 20:00
+          </div>
+          <div className="font-serif-editorial italic text-3xl text-[#ECE9E1]">
+            {language === "tr" ? "Geri sayım başladı." : "Counting down."}
           </div>
         </div>
-      )}
+        <div className="lg:col-span-7">
+          <Countdown2026 targetDate={data.settings.eventDate} compact />
+        </div>
+      </div>
 
-      {/* Dashboard Grid */}
-      <div className="grid md:grid-cols-2 gap-6 mb-8">
-        {/* My Ticket Card */}
-        <div className="christmas-card p-6">
-          <h2 className="text-2xl font-bold text-christmas-gold mb-4 flex items-center gap-2">
-            🎫 {t("myTicketCard")}
-          </h2>
-          {ticket && (
-            <div>
-              <TicketStatus status={ticket.status} showMessage />
-              <Link
-                href="/ticket"
-                className="btn-christmas-green inline-block mt-4"
+      {/* Two-Column Pass + My Night */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="club-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#ECE9E1]/10">
+              <h2 className="font-display font-bold text-lg text-[#ECE9E1]">
+                {t26("navVipPass")}
+              </h2>
+              <span
+                className={`px-2.5 py-0.5 font-mono-code text-[10px] border ${
+                  ticketStatus === "ACTIVATED"
+                    ? "border-emerald-400/50 text-emerald-300"
+                    : ticketStatus === "PAYMENT_PENDING"
+                    ? "border-amber-400/50 text-amber-300"
+                    : "border-[#ECE9E1]/20 text-[#9A968C]"
+                }`}
               >
-                {t("viewFullTicket")}
+                {ticketStatus}
+              </span>
+            </div>
+
+            <div className="space-y-3 text-sm mb-6">
+              <div className="flex justify-between">
+                <span className="text-[#9A968C]">{t26("housePricingTitle")}</span>
+                <span className="text-[#ECE9E1]">
+                  {language === "tr"
+                    ? data.breakdown.house.stayTierNameTr
+                    : data.breakdown.house.stayTierName}
+                </span>
+              </div>
+              <div className="flex justify-between items-baseline">
+                <span className="text-[#9A968C]">{t26("runningTotal")}</span>
+                <span className="font-mono-code font-semibold text-2xl text-[#ECE9E1]">
+                  {data.breakdown.totalAmount.toLocaleString()} ₺
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <Link href="/ticket" className="btn-chrome flex-1 text-xs">
+              {language === "tr" ? "Kartı ve QR’ı aç" : "Open pass & QR"}
+            </Link>
+            <Link href="/enroll" className="btn-ghost text-xs">
+              {language === "tr" ? "Düzenle" : "Edit"}
+            </Link>
+          </div>
+        </div>
+
+        <div className="club-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#ECE9E1]/10">
+              <h2 className="font-display font-bold text-lg text-[#ECE9E1]">
+                {language === "tr" ? "Senin gecen" : "Your night"}
+              </h2>
+              <Link
+                href="/lineup"
+                className="font-mono-code text-xs text-[#9A968C] hover:text-[#ECE9E1]"
+              >
+                {language === "tr" ? "tümü →" : "full list →"}
               </Link>
             </div>
-          )}
-        </div>
 
-        {/* My Performances Card */}
-        <div className="christmas-card p-6">
-          <h2 className="text-2xl font-bold text-christmas-gold mb-4 flex items-center gap-2">
-            🎭 {t("myPerformances")}
-          </h2>
-          {ticket?.user?.registrations?.length ? (
-            <ul className="space-y-2 mb-4">
-              {ticket.user.registrations.map((reg) => (
-                <li
-                  key={reg.performance.id}
-                  className="flex items-center gap-2 text-christmas-cream"
-                >
-                  <span>🎪</span>
-                  {reg.performance.name}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-christmas-cream/70 mb-4">
-              {t("noPerformances")}
-            </p>
-          )}
-          <Link
-            href="/performances"
-            className="btn-christmas-green inline-block"
-          >
-            {t("browsePerformances")}
-          </Link>
-        </div>
-      </div>
-
-      {/* Quick Links */}
-      <div className="christmas-card p-6 mb-8">
-        <h2 className="text-2xl font-bold text-christmas-gold mb-6 text-center">
-          🌟 {t("quickActions")}
-        </h2>
-        <div className="grid sm:grid-cols-4 gap-4">
-          <Link
-            href="/performances"
-            className="christmas-card p-4 text-center hover:border-christmas-gold transition group"
-          >
-            <span className="text-4xl block mb-2 group-hover:scale-110 transition">
-              🎭
-            </span>
-            <span className="text-christmas-gold font-medium">{t("performances")}</span>
-            <p className="text-sm text-christmas-cream/60 mt-1">
-              {t("createOrJoin")}
-            </p>
-          </Link>
-
-          <Link
-            href="/events"
-            className="christmas-card p-4 text-center hover:border-christmas-gold transition group"
-          >
-            <span className="text-4xl block mb-2 group-hover:scale-110 transition">
-              🎉
-            </span>
-            <span className="text-christmas-gold font-medium">{t("events")}</span>
-            <p className="text-sm text-christmas-cream/60 mt-1">
-              {t("chooseEvents")}
-            </p>
-          </Link>
-
-          <Link
-            href="/tasks"
-            className="christmas-card p-4 text-center hover:border-christmas-gold transition group"
-          >
-            <span className="text-4xl block mb-2 group-hover:scale-110 transition">
-              📋
-            </span>
-            <span className="text-christmas-gold font-medium">{t("contributions")}</span>
-            <p className="text-sm text-christmas-cream/60 mt-1">
-              {t("whatCanYouBring")}
-            </p>
-          </Link>
-
-          <Link
-            href="/ticket"
-            className="christmas-card p-4 text-center hover:border-christmas-gold transition group"
-          >
-            <span className="text-4xl block mb-2 group-hover:scale-110 transition">
-              🎫
-            </span>
-            <span className="text-christmas-gold font-medium">{t("myTicket")}</span>
-            <p className="text-sm text-christmas-cream/60 mt-1">
-              {t("viewDetails")}
-            </p>
-          </Link>
-        </div>
-      </div>
-
-      {/* Party Playlist Section */}
-      <div className="christmas-card p-6 mb-8">
-        <div className="flex flex-col sm:flex-row items-center gap-6">
-          <div className="flex-shrink-0">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow-lg">
-              <svg className="w-10 h-10 text-white" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
-              </svg>
+            <div className="divide-y divide-[#ECE9E1]/10">
+              {data.events
+                .filter(
+                  (ev) =>
+                    ev.isMandatory || data.selectedEventIds.includes(ev.id)
+                )
+                .map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="flex items-center justify-between py-2.5 text-sm"
+                  >
+                    <span className="text-[#ECE9E1]">{ev.title}</span>
+                    <span className="font-mono-code text-xs text-[#9A968C]">
+                      {ev.startTime || ev.category}
+                    </span>
+                  </div>
+                ))}
+              {data.selectedEventIds.length === 0 && (
+                <p className="text-xs text-[#9A968C] py-3">
+                  {language === "tr"
+                    ? "Henüz etkinlik seçmedin."
+                    : "No optional events selected yet."}
+                </p>
+              )}
             </div>
           </div>
-          <div className="flex-1 text-center sm:text-left">
-            <h2 className="text-2xl font-bold text-christmas-gold mb-2 flex items-center justify-center sm:justify-start gap-2">
-              🎵 {t("partyPlaylist")}
-            </h2>
-            <p className="text-christmas-cream/80 mb-4">
-              {t("playlistDesc")}
-            </p>
-            <a
-              href="https://open.spotify.com/playlist/17P1aavugSwlLPWmvuXZqs?si=d3122ec995db41db&pt=48e865d77e6b83b25ef05fbbda7f9f30"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#1DB954] hover:bg-[#1ed760] text-white font-semibold rounded-full transition-all hover:scale-105 shadow-lg"
-            >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
-              </svg>
-              {t("addMusicSpotify")}
-            </a>
-          </div>
+
+          <Link href="/lineup" className="btn-ghost w-full mt-4 text-xs">
+            {language === "tr"
+              ? "Program & DJ kabinine bak"
+              : "See schedule & DJ queue"}
+          </Link>
         </div>
       </div>
 
-      {/* Feedback Form */}
-      <FeedbackForm />
+      {/* Editorial Index Directory */}
+      <div className="border-t border-[#ECE9E1]/15">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ECE9E1]/15 border-b border-[#ECE9E1]/15">
+          {[
+            {
+              href: "/social",
+              num: "01",
+              title: t26("socialWallTitle"),
+              desc:
+                language === "tr"
+                  ? "Fotoğraf bırak, yorum yaz, @etiketle."
+                  : "Photos, Polaroids and threads.",
+            },
+            {
+              href: "/lineup?tab=dj",
+              num: "02",
+              title: t26("djQueueTitle"),
+              desc:
+                language === "tr"
+                  ? "Kabine şarkı gönder, oyla."
+                  : "Queue songs for the booth.",
+            },
+            {
+              href: "/playground?tab=santa",
+              num: "03",
+              title: t26("navPlayground"),
+              desc:
+                language === "tr"
+                  ? "Çekiliş, anketler ve araç paylaşımı."
+                  : "Secret Santa, polls and rides.",
+            },
+            {
+              href: "/messages",
+              num: "04",
+              title: t26("navMessages"),
+              desc:
+                language === "tr"
+                  ? "Misafirlere direkt mesaj at."
+                  : "Direct chat and alerts.",
+            },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="p-6 hover:bg-[#151513] transition group flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-center justify-between font-mono-code text-[11px] text-[#9A968C] mb-3">
+                  <span>{item.num}</span>
+                  <ArrowUpRight className="w-4 h-4 group-hover:text-[#E52E2D] transition" />
+                </div>
+                <h3 className="font-display font-bold text-lg text-[#ECE9E1]">
+                  {item.title}
+                </h3>
+                <p className="text-xs text-[#9A968C] mt-1">{item.desc}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,38 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { findUserByEmailSafe } from "@/lib/userLookup";
 
-// Temporary fixed verification code until email is set up
 const TEMP_VERIFICATION_CODE = "520260";
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
+    const { email, forLegacyLink } = await request.json();
+    const cleanEmail = String(email || "").trim().toLowerCase();
 
-    if (!email) {
+    if (!cleanEmail) {
       return NextResponse.json(
         { error: "Email is required" },
         { status: 400 }
       );
     }
 
-    // Check if user with this email already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const existingUser = await findUserByEmailSafe(cleanEmail);
 
-    if (existingUser) {
+    if (!forLegacyLink && existingUser) {
       return NextResponse.json(
         { error: "User with this email already exists" },
         { status: 400 }
       );
     }
 
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    if (forLegacyLink && !existingUser) {
+      return NextResponse.json(
+        { error: "No 2025 account found with that email" },
+        { status: 404 }
+      );
+    }
 
-    // Store the fixed code in database
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
     await prisma.verificationCode.create({
       data: {
-        email,
+        email: existingUser ? existingUser.email : cleanEmail,
         code: TEMP_VERIFICATION_CODE,
         expiresAt,
       },

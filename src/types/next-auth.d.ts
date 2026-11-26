@@ -8,6 +8,8 @@ declare module "next-auth" {
     phone: string;
     isAdmin: boolean;
     isBodyguard: boolean;
+    avatarUrl?: string | null;
+    is2025Member?: boolean;
   }
 
   interface Session {
@@ -18,6 +20,8 @@ declare module "next-auth" {
       phone: string;
       isAdmin: boolean;
       isBodyguard: boolean;
+      avatarUrl?: string | null;
+      is2025Member?: boolean;
     };
   }
 }
@@ -25,9 +29,12 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     id: string;
+    name?: string | null;
     email: string;
     phone: string;
     isAdmin: boolean;
     isBodyguard: boolean;
+    avatarUrl?: string | null;
+    is2025Member?: boolean;
   }
 }

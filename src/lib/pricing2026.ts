@@ -1,0 +1,248 @@
+export interface StayTier {
+  id: string;
+  name: string;
+  nameTr: string;
+  description: string;
+  descriptionTr: string;
+  pricingMode: "FIXED" | "SPLIT";
+  price: number;
+  totalPool: number;
+}
+
+export const DEFAULT_STAY_TIERS: StayTier[] = [
+  {
+    id: "overnight",
+    name: "Overnight VIP Stay",
+    nameTr: "Gece Konaklamalı VIP",
+    description: "Full villa access + bed/room + morning recovery breakfast",
+    descriptionTr: "Tam villa erişimi + konaklama + ertesi gün kahvaltı",
+    pricingMode: "FIXED",
+    price: 1800,
+    totalPool: 0,
+  },
+  {
+    id: "party-only",
+    name: "Party-Only Entry",
+    nameTr: "Sadece Parti Girişi",
+    description: "Full access to all sets, dinner & midnight countdown until dawn",
+    descriptionTr: "Tüm setler, yemek ve gün doğumuna kadar parti erişimi",
+    pricingMode: "FIXED",
+    price: 750,
+    totalPool: 0,
+  },
+];
+
+export function parseStayTiers(json?: string | null): StayTier[] {
+  if (!json) return DEFAULT_STAY_TIERS;
+  try {
+    const parsed = JSON.parse(json);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((item) => ({
+        id: String(item.id || "overnight"),
+        name: String(item.name || "Stay Tier"),
+        nameTr: String(item.nameTr || item.name || "Konaklama"),
+        description: String(item.description || ""),
+        descriptionTr: String(item.descriptionTr || item.description || ""),
+        pricingMode: item.pricingMode === "SPLIT" ? "SPLIT" : "FIXED",
+        price: Number(item.price) || 0,
+        totalPool: Number(item.totalPool) || 0,
+      }));
+    }
+  } catch {
+    // Fallback to defaults
+  }
+  return DEFAULT_STAY_TIERS;
+}
+
+export interface EventPriceLine {
+  eventId: string;
+  title: string;
+  category: string;
+  icon: string;
+  pricingMode: string;
+  amount: number;
+  isTba: boolean;
+  isMandatory: boolean;
+}
+
+export interface PricingBreakdown {
+  baseExpense: {
+    mode: string;
+    amount: number;
+    isTba: boolean;
+    totalPool: number;
+  };
+  house: {
+    mode: string;
+    stayTierId: string;
+    stayTierName: string;
+    stayTierNameTr: string;
+    amount: number;
+    isTba: boolean;
+  };
+  events: EventPriceLine[];
+  eventsSubtotal: number;
+  totalAmount: number;
+  hasTba: boolean;
+}
+
+export interface PricingSettingsInput {
+  baseExpensePrice: number;
+  baseExpensePricingMode: string;
+  baseExpenseTotalPool: number;
+  housePricingMode: string;
+  houseFixedPrice: number;
+  houseTotalPool: number;
+  stayTiersJson: string;
+}
+
+export interface PricingEventInput {
+  id: string;
+  title: string;
+  category: string;
+  icon: string;
+  pricingMode: string;
+  price: number;
+  isMandatory: boolean;
+  isActive: boolean;
+  joiningCount: number;
+}
+
+export function calculateUserPricing({
+  settings,
+  events,
+  selectedEventIds,
+  stayTierId,
+  totalEnrolledCount,
+  tierCounts,
+}: {
+  settings: PricingSettingsInput;
+  events: PricingEventInput[];
+  selectedEventIds: string[];
+  stayTierId: string;
+  totalEnrolledCount: number;
+  tierCounts: Record<string, number>;
+}): PricingBreakdown {
+  const safeGuestCount = Math.max(1, totalEnrolledCount);
+
+  // 1. Base Expenses
+  let baseAmount = 0;
+  let baseIsTba = false;
+  if (settings.baseExpensePricingMode === "SPLIT") {
+    if (settings.baseExpenseTotalPool > 0) {
+      baseAmount = Math.ceil(settings.baseExpenseTotalPool / safeGuestCount);
+    } else {
+      baseIsTba = true;
+    }
+  } else {
+    baseAmount = settings.baseExpensePrice || 0;
+    if (baseAmount <= 0 && settings.baseExpenseTotalPool <= 0) {
+      // 0 means free or TBA? Treat 0 as 0 unless explicitly needed; keep 0
+      baseAmount = 0;
+    }
+  }
+
+  // 2. House Pricing
+  const tiers = parseStayTiers(settings.stayTiersJson);
+  const chosenTier = tiers.find((t) => t.id === stayTierId) || tiers[0];
+  let houseAmount = 0;
+  let houseIsTba = false;
+  let houseTierName = chosenTier.name;
+  let houseTierNameTr = chosenTier.nameTr;
+
+  if (settings.housePricingMode === "FIXED") {
+    houseAmount = settings.houseFixedPrice || 0;
+    houseTierName = "Standard House Share";
+    houseTierNameTr = "Standart Ev Payı";
+  } else if (settings.housePricingMode === "SPLIT") {
+    if (settings.houseTotalPool > 0) {
+      houseAmount = Math.ceil(settings.houseTotalPool / safeGuestCount);
+    } else {
+      houseIsTba = true;
+    }
+    houseTierName = "Shared Villa Split";
+    houseTierNameTr = "Ortak Villa Paylaşımı";
+  } else {
+    // TIERED
+    if (chosenTier.pricingMode === "SPLIT") {
+      const tierHeadcount = Math.max(1, tierCounts[chosenTier.id] || 1);
+      if (chosenTier.totalPool > 0) {
+        houseAmount = Math.ceil(chosenTier.totalPool / tierHeadcount);
+      } else {
+        houseIsTba = true;
+      }
+    } else {
+      houseAmount = chosenTier.price || 0;
+    }
+  }
+
+  // 3. Events
+  const selectedSet = new Set(selectedEventIds);
+  const eventLines: EventPriceLine[] = [];
+  let eventsSubtotal = 0;
+  let anyEventTba = false;
+
+  for (const ev of events) {
+    if (!ev.isActive) continue;
+    const isJoining = ev.isMandatory || selectedSet.has(ev.id);
+    if (!isJoining) continue;
+
+    let amount = 0;
+    let isTba = false;
+
+    if (ev.pricingMode === "FREE") {
+      amount = 0;
+    } else if (ev.pricingMode === "TBA") {
+      amount = 0;
+      isTba = true;
+      anyEventTba = true;
+    } else if (ev.pricingMode === "SPLIT") {
+      const headcount = Math.max(1, ev.joiningCount || 1);
+      if (ev.price > 0) {
+        amount = Math.ceil(ev.price / headcount);
+      } else {
+        isTba = true;
+        anyEventTba = true;
+      }
+    } else {
+      // FIXED
+      amount = ev.price || 0;
+    }
+
+    eventsSubtotal += amount;
+    eventLines.push({
+      eventId: ev.id,
+      title: ev.title,
+      category: ev.category,
+      icon: ev.icon,
+      pricingMode: ev.pricingMode,
+      amount,
+      isTba,
+      isMandatory: ev.isMandatory,
+    });
+  }
+
+  const totalAmount = baseAmount + houseAmount + eventsSubtotal;
+  const hasTba = baseIsTba || houseIsTba || anyEventTba;
+
+  return {
+    baseExpense: {
+      mode: settings.baseExpensePricingMode,
+      amount: baseAmount,
+      isTba: baseIsTba,
+      totalPool: settings.baseExpenseTotalPool,
+    },
+    house: {
+      mode: settings.housePricingMode,
+      stayTierId: chosenTier.id,
+      stayTierName: houseTierName,
+      stayTierNameTr: houseTierNameTr,
+      amount: houseAmount,
+      isTba: houseIsTba,
+    },
+    events: eventLines,
+    eventsSubtotal,
+    totalAmount,
+    hasTba,
+  };
+}

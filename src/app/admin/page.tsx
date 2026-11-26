@@ -1,703 +1,397 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { logAction } from "@/lib/logger";
+import {
+  BarChart3,
+  CalendarPlus,
+  Coins,
+  Flame,
+  Gift,
+  Plus,
+  Radio,
+  Save,
+  Shield,
+  Sparkles,
+  Trash2,
+  Trophy,
+  Users,
+} from "lucide-react";
+import Avatar from "@/components/Avatar";
+import AdminGamesManager from "@/components/AdminGamesManager";
+import { PricingBreakdown, StayTier } from "@/lib/pricing2026";
 
-interface User {
-  id: string;
-  name: string;
-  phone: string;
-  isAdmin: boolean;
-  isBodyguard: boolean;
-  createdAt: string;
-  ticket: {
+interface AdminOverview {
+  settings: {
+    eventTitle: string;
+    eventDate: string;
+    venueTitle: string;
+    venueAddress: string | null;
+    venueTeaser: string | null;
+    baseExpensePrice: number;
+    baseExpensePricingMode: string;
+    baseExpenseTotalPool: number;
+    housePricingMode: string;
+    houseFixedPrice: number;
+    houseTotalPool: number;
+    stayTiers: StayTier[];
+    paymentIban: string | null;
+    paymentRecipient: string | null;
+    paymentNote: string | null;
+    partyNightMode: boolean;
+    liveAnnouncement: string | null;
+    awardsVotingEnabled: boolean;
+    secretSantaDrawn: boolean;
+    secretSantaBudget: string;
+  };
+  stats: {
+    totalUsers: number;
+    dormant2025Count?: number;
+    enrolledGuestsCount: number;
+    displayEnrolledCount: number;
+    activatedCount: number;
+    pendingCount: number;
+    totalExpectedRevenue: number;
+    totalCollectedRevenue: number;
+    eventsCount: number;
+    santaCount: number;
+    postsCount: number;
+    songsCount: number;
+  };
+  events: {
     id: string;
-    status: string;
-  } | null;
-  registrations: {
-    performance: {
-      id: string;
-      name: string;
-    };
+    title: string;
+    description: string | null;
+    category: string;
+    icon: string;
+    startTime: string | null;
+    endTime: string | null;
+    sortOrder: number;
+    pricingMode: string;
+    price: number;
+    capacity: number | null;
+    isMandatory: boolean;
+    isActive: boolean;
+    joiningCount: number;
+    projectedRevenue: number;
+    registrations: { user: { id: string; name: string } }[];
   }[];
-  performances: {
+  guests: {
     id: string;
     name: string;
-  }[];
-  eventRegistrations: {
-    event: {
-      id: string;
-      name: string;
-      price: number;
-    };
-    joining: boolean;
+    email: string;
+    phone: string;
+    avatarUrl: string | null;
+    isAdmin: boolean;
+    isBodyguard: boolean;
+    is2025Member: boolean;
+    providers: string[];
+    enrollment: {
+      completed: boolean;
+      stayTierId: string;
+      ticketStatus: string;
+      vipNumber: number | null;
+    } | null;
+    breakdown: PricingBreakdown;
   }[];
 }
 
-interface Stats {
-  totalUsers: number;
-  totalPerformances: number;
-  totalEvents: number;
-  tickets: {
-    activated: number;
-    pending: number;
-    notActivated: number;
-  };
-}
-
-interface Event {
+interface PollItem {
   id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  isActive: boolean;
-  isLocked: boolean;
-  autoJoin: boolean;
-  registrations: {
-    user: { id: string; name: string };
-    joining: boolean;
-  }[];
+  question: string;
+  totalVotes: number;
 }
 
-interface Feedback {
+interface AwardCat {
   id: string;
-  content: string;
-  createdAt: string;
-  user: {
-    id: string;
-    name: string;
-  };
+  title: string;
+  emoji: string;
+  totalVotes: number;
 }
 
-interface AppSettings {
-  votingEnabled: boolean;
-  illusionMode: boolean;
-}
+const CATEGORIES = [
+  "DJ",
+  "RAP",
+  "DINNER",
+  "DRINKS",
+  "PERFORMANCE",
+  "GAME",
+  "AFTERPARTY",
+  "OTHER",
+];
 
-export default function AdminPage() {
+export default function Admin2026Page() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const [users, setUsers] = useState<User[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [events, setEvents] = useState<Event[]>([]);
-  const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
-  const [settings, setSettings] = useState<AppSettings | null>(null);
+
+  const [tab, setTab] = useState<
+    "financials" | "events" | "pricing" | "guests" | "interactive" | "live"
+  >("financials");
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [polls, setPolls] = useState<PollItem[]>([]);
+  const [awards, setAwards] = useState<AwardCat[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"users" | "events" | "feedback" | "settings">("users");
-  const [showCreateEvent, setShowCreateEvent] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
-  const [showUserEventModal, setShowUserEventModal] = useState<{ event: Event } | null>(null);
-  const [showLogsModal, setShowLogsModal] = useState<{ userId: string; userName: string } | null>(null);
-  const [userLogs, setUserLogs] = useState<any[]>([]);
-  const [logsLoading, setLogsLoading] = useState(false);
-  const [newEvent, setNewEvent] = useState({
-    name: "",
+  const [feedback, setFeedback] = useState("");
+
+  // Event Builder state
+  const [evForm, setEvForm] = useState({
+    title: "",
     description: "",
+    category: "DJ",
+    icon: "🎧",
+    startTime: "23:00",
+    endTime: "02:00",
+    pricingMode: "FIXED",
     price: 0,
-    isLocked: false,
-    autoJoin: false,
+    capacity: "",
+    isMandatory: false,
   });
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  // Pricing & Settings form
+  const [settingsForm, setSettingsForm] = useState<
+    AdminOverview["settings"] | null
+  >(null);
+  const [notifyGuests, setNotifyGuests] = useState(false);
+
+  // Interactive creation forms
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState("Option A, Option B, Option C");
+  const [awardTitle, setAwardTitle] = useState("");
+  const [awardEmoji, setAwardEmoji] = useState("🏆");
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/login");
+      router.replace("/login?next=/admin");
     } else if (status === "authenticated" && !session?.user?.isAdmin) {
       router.push("/dashboard");
     }
   }, [status, session, router]);
 
-  useEffect(() => {
-    if (session?.user?.isAdmin) {
-      fetchData();
-      logAction("VIEW_ADMIN", "Viewed admin panel");
-    }
-  }, [session]);
-
-  const fetchData = async () => {
+  const fetchAll = async () => {
     try {
-      const [usersRes, statsRes, eventsRes, feedbacksRes, settingsRes] = await Promise.all([
-        fetch("/api/admin/users"),
-        fetch("/api/admin/stats"),
-        fetch("/api/events"),
-        fetch("/api/feedback"),
-        fetch("/api/admin/settings"),
+      const [ovRes, pRes, aRes] = await Promise.all([
+        fetch("/api/admin/2026/overview"),
+        fetch("/api/polls"),
+        fetch("/api/awards"),
       ]);
-
-      const [usersData, statsData, eventsData, feedbacksData, settingsData] = await Promise.all([
-        usersRes.json(),
-        statsRes.json(),
-        eventsRes.json(),
-        feedbacksRes.ok ? feedbacksRes.json() : [],
-        settingsRes.ok ? settingsRes.json() : { votingEnabled: false },
-      ]);
-
-      setUsers(usersData);
-      setStats(statsData);
-      setEvents(eventsData);
-      setFeedbacks(feedbacksData);
-      setSettings(settingsData);
-    } catch (error) {
-      console.error("Failed to fetch admin data:", error);
+      if (ovRes.ok) {
+        const ov: AdminOverview = await ovRes.json();
+        setData(ov);
+        setSettingsForm(ov.settings);
+      }
+      if (pRes.ok) setPolls(await pRes.json());
+      if (aRes.ok) {
+        const ad = await aRes.json();
+        setAwards(ad.categories || []);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleUpdateTicketStatus = async (userId: string, newStatus: string) => {
-    setActionLoading(userId);
+  useEffect(() => {
+    if (session?.user?.isAdmin) fetchAll();
+  }, [session?.user?.isAdmin]);
 
-    try {
-      const res = await fetch(`/api/admin/tickets/${userId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
+  const flash = (msg: string) => {
+    setFeedback(msg);
+    setTimeout(() => setFeedback(""), 3500);
   };
 
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    setActionLoading("create-event");
-
-    try {
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newEvent),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      setShowCreateEvent(false);
-      setNewEvent({ name: "", description: "", price: 0, isLocked: false, autoJoin: false });
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleUpdateEvent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingEvent) return;
-
-    setActionLoading(editingEvent.id);
-
-    try {
-      const res = await fetch(`/api/events/${editingEvent.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: editingEvent.name,
-          description: editingEvent.description,
-          price: editingEvent.price,
-          isLocked: editingEvent.isLocked,
-          autoJoin: editingEvent.autoJoin,
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      setEditingEvent(null);
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleDeleteEvent = async (eventId: string) => {
-    if (!confirm("Are you sure you want to delete this event?")) return;
-
-    setActionLoading(eventId);
-
-    try {
-      const res = await fetch(`/api/events/${eventId}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleJoinUserToEvent = async (eventId: string, userId: string, joining: boolean) => {
-    setActionLoading(`${eventId}-${userId}`);
-
-    try {
-      const res = await fetch(`/api/admin/events/${eventId}/users`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, joining }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleToggleVoting = async () => {
-    setActionLoading("voting");
-
-    try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ votingEnabled: !settings?.votingEnabled }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleToggleIllusion = async () => {
-    setActionLoading("illusion");
-
-    try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ illusionMode: !settings?.illusionMode }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleSyncPerformanceEvent = async () => {
-    setActionLoading("sync");
-
-    try {
-      const res = await fetch("/api/admin/sync-performance-event", {
-        method: "POST",
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error);
-      }
-
-      alert(data.message);
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleDeleteUser = async (userId: string, userName: string) => {
-    if (!confirm(`Are you sure you want to delete ${userName}? This action cannot be undone.`)) return;
-
-    setActionLoading(`delete-${userId}`);
-
-    try {
-      const res = await fetch(`/api/admin/users?userId=${userId}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      alert("User deleted successfully");
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleResetNotifications = async () => {
-    if (!confirm("Are you sure you want to reset all users' event notifications? They will see the reminder again.")) return;
-
-    setActionLoading("reset-notifications");
-
-    try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resetNotifications: true }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      alert("All user notifications have been reset!");
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleToggleBodyguard = async (userId: string, currentStatus: boolean) => {
-    setActionLoading(`bodyguard-${userId}`);
-
-    try {
-      const res = await fetch("/api/admin/bodyguard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, isBodyguard: !currentStatus }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error);
-      }
-
-      fetchData();
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const getStatusBadgeClass = (status: string) => {
-    switch (status) {
-      case "ACTIVATED":
-        return "badge-activated";
-      case "PAYMENT_PENDING":
-        return "badge-pending";
-      default:
-        return "badge-not-activated";
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+    const res = await fetch("/api/2026/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...evForm,
+        price: Number(evForm.price) || 0,
+        capacity: evForm.capacity ? Number(evForm.capacity) : null,
+      }),
     });
-  };
-
-  const formatDateTime = (dateString: string) => {
-    return new Date(dateString).toLocaleString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  };
-
-  const handleViewLogs = async (userId: string, userName: string) => {
-    setShowLogsModal({ userId, userName });
-    setLogsLoading(true);
-    setUserLogs([]);
-
-    try {
-      const res = await fetch(`/api/logs?userId=${userId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setUserLogs(data);
-      } else {
-        alert("Failed to fetch logs");
-      }
-    } catch (error) {
-      console.error("Failed to fetch logs:", error);
-      alert("Failed to fetch logs");
-    } finally {
-      setLogsLoading(false);
+    if (res.ok) {
+      setEvForm({
+        title: "",
+        description: "",
+        category: "DJ",
+        icon: "🎧",
+        startTime: "23:00",
+        endTime: "02:00",
+        pricingMode: "FIXED",
+        price: 0,
+        capacity: "",
+        isMandatory: false,
+      });
+      flash("Event added to 2026 lineup!");
+      fetchAll();
     }
   };
 
-  const getActionIcon = (action: string) => {
-    if (action.includes("LOGIN")) return "🔐";
-    if (action.includes("REGISTER")) return "📝";
-    if (action.includes("PERFORMANCE")) return "🎭";
-    if (action.includes("EVENT")) return "🎉";
-    if (action.includes("TASK")) return "📋";
-    if (action.includes("FEEDBACK")) return "💬";
-    if (action.includes("VOTE")) return "⭐";
-    if (action.includes("ADMIN")) return "👑";
-    if (action.includes("TICKET")) return "🎫";
-    if (action.includes("VERIFY")) return "✅";
-    return "📌";
+  const handleSaveSettings = async (extra: Record<string, unknown> = {}) => {
+    if (!settingsForm) return;
+    const res = await fetch("/api/admin/2026/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...settingsForm,
+        notifyGuests,
+        ...extra,
+      }),
+    });
+    if (res.ok) {
+      flash("2026 settings saved!");
+      fetchAll();
+    }
   };
 
-  if (status === "loading" || loading) {
+  const handleUpdateTicket = async (userId: string, ticketStatus: string) => {
+    const res = await fetch(`/api/admin/2026/enrollment/${userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticketStatus }),
+    });
+    if (res.ok) {
+      flash(`Updated pass status to ${ticketStatus}`);
+      fetchAll();
+    }
+  };
+
+  const handleToggleBodyguard = async (userId: string, current: boolean) => {
+    const res = await fetch("/api/admin/bodyguard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, isBodyguard: !current }),
+    });
+    if (res.ok) {
+      flash("Bodyguard role updated");
+      fetchAll();
+    }
+  };
+
+  if (status === "loading" || loading || !data || !settingsForm) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+      <div className="min-h-[70vh] flex items-center justify-center">
         <div className="spinner" />
       </div>
     );
   }
 
-  if (!session?.user?.isAdmin) {
-    return null;
-  }
+  const tabs = [
+    { id: "financials" as const, label: "Financials", icon: BarChart3 },
+    { id: "events" as const, label: "Event Builder", icon: CalendarPlus },
+    { id: "pricing" as const, label: "Pricing & House", icon: Coins },
+    { id: "guests" as const, label: "Guests & Passes", icon: Users },
+    { id: "interactive" as const, label: "Santa & Polls", icon: Gift },
+    { id: "live" as const, label: "Live Party", icon: Radio },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-christmas-gold">
-          👑 Admin Panel
-        </h1>
-        <p className="text-christmas-cream/70 mt-1">
-          Manage users, events, and ticket approvals
-        </p>
-      </div>
-
-      {/* Stats Cards */}
-      {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="christmas-card p-4 text-center">
-            <p className="text-3xl font-bold text-christmas-gold">
-              {stats.totalUsers}
-            </p>
-            <p className="text-sm text-christmas-cream/70">Total Users</p>
-          </div>
-          <div className="christmas-card p-4 text-center">
-            <p className="text-3xl font-bold text-green-400">
-              {stats.tickets.activated}
-            </p>
-            <p className="text-sm text-christmas-cream/70">Activated</p>
-          </div>
-          <div className="christmas-card p-4 text-center">
-            <p className="text-3xl font-bold text-yellow-400">
-              {stats.tickets.pending}
-            </p>
-            <p className="text-sm text-christmas-cream/70">Pending</p>
-          </div>
-          <div className="christmas-card p-4 text-center">
-            <p className="text-3xl font-bold text-red-400">
-              {stats.tickets.notActivated}
-            </p>
-            <p className="text-sm text-christmas-cream/70">Not Activated</p>
-          </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5">
+        <div>
+          <span className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+            <span lang="en">KIKI ’27</span> · yönetim
+          </span>
+          <h1 className="font-serif-editorial text-4xl text-[#ECE9E1] mt-1">
+            Yönetim Paneli
+          </h1>
         </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex gap-2 mb-6 border-b border-christmas-gold/30 pb-2 overflow-x-auto">
-        <button
-          onClick={() => {
-            setActiveTab("users");
-            logAction("CLICK_TAB", "Clicked users tab in admin", { tab: "users" });
-          }}
-          className={`px-4 py-2 rounded-t-lg transition whitespace-nowrap ${
-            activeTab === "users"
-              ? "bg-christmas-gold text-christmas-dark font-medium"
-              : "text-christmas-cream/70 hover:text-christmas-gold"
-          }`}
-        >
-          👥 Users & Tickets
-        </button>
-        <button
-          onClick={() => {
-            setActiveTab("events");
-            logAction("CLICK_TAB", "Clicked events tab in admin", { tab: "events" });
-          }}
-          className={`px-4 py-2 rounded-t-lg transition whitespace-nowrap ${
-            activeTab === "events"
-              ? "bg-christmas-gold text-christmas-dark font-medium"
-              : "text-christmas-cream/70 hover:text-christmas-gold"
-          }`}
-        >
-          🎉 Events
-        </button>
-        <button
-          onClick={() => {
-            setActiveTab("feedback");
-            logAction("CLICK_TAB", "Clicked feedback tab in admin", { tab: "feedback" });
-          }}
-          className={`px-4 py-2 rounded-t-lg transition whitespace-nowrap ${
-            activeTab === "feedback"
-              ? "bg-christmas-gold text-christmas-dark font-medium"
-              : "text-christmas-cream/70 hover:text-christmas-gold"
-          }`}
-        >
-          💬 Feedback ({feedbacks.length})
-        </button>
-        <button
-          onClick={() => {
-            setActiveTab("settings");
-            logAction("CLICK_TAB", "Clicked settings tab in admin", { tab: "settings" });
-          }}
-          className={`px-4 py-2 rounded-t-lg transition whitespace-nowrap ${
-            activeTab === "settings"
-              ? "bg-christmas-gold text-christmas-dark font-medium"
-              : "text-christmas-cream/70 hover:text-christmas-gold"
-          }`}
-        >
-          ⚙️ Settings
-        </button>
+        {feedback && (
+          <div className="px-3.5 py-2 border border-emerald-400/50 bg-emerald-500/10 text-emerald-200 text-xs font-mono-code">
+            ✓ {feedback}
+          </div>
+        )}
       </div>
 
-      {/* Users Tab */}
-      {activeTab === "users" && (
-        <div className="christmas-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="christmas-table">
+      {/* Tab Bar */}
+      <div className="flex flex-wrap border border-[#ECE9E1]/20 divide-x divide-[#ECE9E1]/20 w-fit">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`px-4 py-2 text-xs font-mono-code flex items-center gap-1.5 cursor-pointer transition ${
+                tab === t.id
+                  ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
+                  : "text-[#9A968C] hover:text-[#ECE9E1]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: FINANCIALS */}
+      {tab === "financials" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="club-card p-5">
+              <div className="text-xs font-mono-code text-slate-400">EXPECTED REVENUE</div>
+              <div className="font-mono-code font-bold text-2xl text-white mt-1">
+                {data.stats.totalExpectedRevenue.toLocaleString()} ₺
+              </div>
+            </div>
+            <div className="club-card-crimson p-5">
+              <div className="text-xs font-mono-code text-[#ff8aa8]">COLLECTED (ACTIVATED)</div>
+              <div className="font-mono-code font-bold text-2xl text-white mt-1">
+                {data.stats.totalCollectedRevenue.toLocaleString()} ₺
+              </div>
+            </div>
+            <div className="club-card p-5">
+              <div className="text-xs font-mono-code text-slate-400">ENROLLED / TOTAL</div>
+              <div className="font-mono-code font-bold text-2xl text-white mt-1">
+                {data.stats.enrolledGuestsCount} / {data.stats.totalUsers}
+              </div>
+              <div className="text-[11px] font-mono-code text-slate-400 mt-1">
+                Public landing shows {data.stats.displayEnrolledCount}
+              </div>
+            </div>
+            <div className="club-card p-5">
+              <div className="text-xs font-mono-code text-slate-400">VIP ACTIVATED</div>
+              <div className="font-mono-code font-bold text-2xl text-emerald-300 mt-1">
+                {data.stats.activatedCount}{" "}
+                <span className="text-xs text-amber-300">
+                  ({data.stats.pendingCount} pending)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="club-card p-6 overflow-x-auto">
+            <h2 className="font-display font-bold text-xl text-white mb-4">
+              Per-Event Headcount & Revenue
+            </h2>
+            <table className="w-full min-w-[520px] text-sm text-left">
               <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Phone</th>
-                  <th>Performances</th>
-                  <th>Ticket Status</th>
-                  <th>Bodyguard</th>
-                  <th>Actions</th>
+                <tr className="border-b border-white/10 text-xs font-mono-code text-slate-400">
+                  <th className="py-2.5 pr-4">Event</th>
+                  <th className="py-2.5 pr-4">Category</th>
+                  <th className="py-2.5 pr-4">Mode</th>
+                  <th className="py-2.5 pr-4">Joining</th>
+                  <th className="py-2.5">Projected ₺</th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td>
-                      <div className="flex items-center gap-2">
-                        {user.isAdmin && <span title="Admin">👑</span>}
-                        <span className="font-medium">{user.name}</span>
-                      </div>
+                {data.events.map((ev) => (
+                  <tr key={ev.id} className="border-b border-white/5">
+                    <td className="py-3 pr-4 font-medium text-white">
+                      {ev.icon} {ev.title}
                     </td>
-                    <td className="text-christmas-cream/70">{user.phone}</td>
-                    <td>
-                      {user.registrations.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {user.registrations.map((reg) => (
-                            <span
-                              key={reg.performance.id}
-                              className="bg-christmas-green/30 text-christmas-cream px-2 py-0.5 rounded text-xs"
-                            >
-                              {reg.performance.name}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-christmas-cream/50 text-sm">
-                          None
-                        </span>
-                      )}
+                    <td className="py-3 pr-4 font-mono-code text-xs text-slate-300">
+                      {ev.category}
                     </td>
-                    <td>
-                      {user.ticket ? (
-                        <span
-                          className={`badge ${getStatusBadgeClass(
-                            user.ticket.status
-                          )}`}
-                        >
-                          {user.ticket.status.replace("_", " ")}
-                        </span>
-                      ) : (
-                        <span className="text-christmas-cream/50 text-sm">
-                          No ticket
-                        </span>
-                      )}
+                    <td className="py-3 pr-4 font-mono-code text-xs text-cyan-300">
+                      {ev.pricingMode}
                     </td>
-                    <td>
-                      {!user.isAdmin && (
-                        <button
-                          onClick={() => handleToggleBodyguard(user.id, user.isBodyguard)}
-                          disabled={actionLoading === `bodyguard-${user.id}`}
-                          className={`px-3 py-1 rounded text-xs font-medium transition ${
-                            user.isBodyguard
-                              ? "bg-blue-600 text-white hover:bg-blue-700"
-                              : "bg-christmas-dark border border-christmas-gold/30 text-christmas-cream/70 hover:border-christmas-gold"
-                          }`}
-                        >
-                          {actionLoading === `bodyguard-${user.id}` ? "..." : user.isBodyguard ? "🛡️ Yes" : "No"}
-                        </button>
-                      )}
+                    <td className="py-3 pr-4 font-mono-code text-white">
+                      {ev.joiningCount}
                     </td>
-                    <td>
-                      <div className="flex items-center gap-2">
-                        {user.ticket && !user.isAdmin && (
-                          <select
-                            value={user.ticket.status}
-                            onChange={(e) =>
-                              handleUpdateTicketStatus(user.id, e.target.value)
-                            }
-                            disabled={actionLoading === user.id}
-                            className="input-christmas text-sm py-1 px-2"
-                          >
-                            <option value="NOT_ACTIVATED">Not Activated</option>
-                            <option value="PAYMENT_PENDING">Payment Pending</option>
-                            <option value="ACTIVATED">Activated ✓</option>
-                          </select>
-                        )}
-                        <button
-                          onClick={() => handleViewLogs(user.id, user.name)}
-                          className="text-blue-400 hover:text-blue-300 p-1"
-                          title="View logs"
-                        >
-                          📋
-                        </button>
-                        {!user.isAdmin && (
-                          <button
-                            onClick={() => handleDeleteUser(user.id, user.name)}
-                            disabled={actionLoading === `delete-${user.id}`}
-                            className="text-red-400 hover:text-red-300 p-1"
-                            title="Delete user"
-                          >
-                            🗑️
-                          </button>
-                        )}
-                      </div>
+                    <td className="py-3 font-mono-code text-white">
+                      {ev.projectedRevenue.toLocaleString()} ₺
                     </td>
                   </tr>
                 ))}
@@ -707,442 +401,772 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Events Tab */}
-      {activeTab === "events" && (
-        <div>
-          <div className="flex justify-end mb-4">
-            <button
-              onClick={() => setShowCreateEvent(true)}
-              className="btn-christmas"
-            >
-              ➕ Create Event
+      {/* TAB 2: EVENT BUILDER */}
+      {tab === "events" && (
+        <div className="grid lg:grid-cols-12 gap-6">
+          <form onSubmit={handleCreateEvent} className="lg:col-span-5 club-card p-6 space-y-4">
+            <h2 className="font-display font-bold text-xl text-white">
+              Add 2026 Event / Set
+            </h2>
+            <input
+              type="text"
+              value={evForm.title}
+              onChange={(e) => setEvForm({ ...evForm, title: e.target.value })}
+              placeholder="DJ Performance, Rap Set, Dinner..."
+              className="input-club"
+              required
+            />
+            <textarea
+              value={evForm.description}
+              onChange={(e) =>
+                setEvForm({ ...evForm, description: e.target.value })
+              }
+              rows={2}
+              placeholder="Description..."
+              className="input-club resize-none"
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={evForm.category}
+                onChange={(e) => setEvForm({ ...evForm, category: e.target.value })}
+                className="input-club"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c} className="bg-zinc-900">
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={evForm.icon}
+                onChange={(e) => setEvForm({ ...evForm, icon: e.target.value })}
+                placeholder="Emoji (🎧)"
+                className="input-club"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={evForm.startTime}
+                onChange={(e) =>
+                  setEvForm({ ...evForm, startTime: e.target.value })
+                }
+                placeholder="Start (23:00)"
+                className="input-club"
+              />
+              <input
+                type="text"
+                value={evForm.endTime}
+                onChange={(e) => setEvForm({ ...evForm, endTime: e.target.value })}
+                placeholder="End (02:00)"
+                className="input-club"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              <select
+                value={evForm.pricingMode}
+                onChange={(e) =>
+                  setEvForm({ ...evForm, pricingMode: e.target.value })
+                }
+                className="input-club text-xs"
+              >
+                <option value="FIXED" className="bg-zinc-900">FIXED</option>
+                <option value="SPLIT" className="bg-zinc-900">SPLIT</option>
+                <option value="FREE" className="bg-zinc-900">FREE</option>
+                <option value="TBA" className="bg-zinc-900">TBA</option>
+              </select>
+              <input
+                type="number"
+                value={evForm.price}
+                onChange={(e) =>
+                  setEvForm({ ...evForm, price: Number(e.target.value) })
+                }
+                placeholder="Price ₺"
+                className="input-club text-xs"
+              />
+              <input
+                type="number"
+                value={evForm.capacity}
+                onChange={(e) =>
+                  setEvForm({ ...evForm, capacity: e.target.value })
+                }
+                placeholder="Cap (opt)"
+                className="input-club text-xs"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={evForm.isMandatory}
+                onChange={(e) =>
+                  setEvForm({ ...evForm, isMandatory: e.target.checked })
+                }
+                className="accent-[#ff124f]"
+              />
+              Mandatory for all guests
+            </label>
+            <button type="submit" className="btn-neon w-full">
+              <Plus className="w-4 h-4" />
+              Create Event
             </button>
-          </div>
+          </form>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {events.map((event) => (
-              <div key={event.id} className="christmas-card p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-bold text-christmas-gold">{event.name}</h3>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setEditingEvent(event)}
-                      className="text-christmas-gold hover:text-christmas-cream"
-                      title="Edit"
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      onClick={() => handleDeleteEvent(event.id)}
-                      disabled={actionLoading === event.id}
-                      className="text-red-400 hover:text-red-300"
-                      title="Delete"
-                    >
-                      🗑️
-                    </button>
+          <div className="lg:col-span-7 space-y-3">
+            {data.events.map((ev) => (
+              <div
+                key={ev.id}
+                className="club-card p-5 flex items-start justify-between gap-4"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">{ev.icon}</span>
+                    <span className="font-mono-code text-[10px] px-2 py-0.5 rounded bg-white/10 text-cyan-300">
+                      {ev.category}
+                    </span>
+                    {ev.isMandatory && (
+                      <span className="font-mono-code text-[10px] px-2 py-0.5 rounded bg-[#ff124f]/20 text-[#ff8aa8]">
+                        MANDATORY
+                      </span>
+                    )}
                   </div>
-                </div>
-                {event.description && (
-                  <p className="text-sm text-christmas-cream/70 mb-3">
-                    {event.description}
+                  <h3 className="font-display font-bold text-lg text-white mt-1">
+                    {ev.title}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    {ev.startTime || "--"} • {ev.pricingMode} ({ev.price} ₺) •{" "}
+                    {ev.joiningCount} joining
                   </p>
-                )}
-                
-                {/* Event Settings */}
-                <div className="space-y-2 mb-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-christmas-cream/70">Price</span>
-                    <span className="text-christmas-gold font-medium">
-                      {event.price > 0 ? `${event.price} ₺` : "TBA"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-christmas-cream/70">Status</span>
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                      event.isLocked ? "bg-christmas-gold/20 text-christmas-gold" : "bg-green-900/30 text-green-400"
-                    }`}>
-                      {event.isLocked ? "🔒 Locked" : "🔓 Open"}
-                    </span>
-                  </div>
-                  {event.autoJoin && (
-                    <div className="text-xs text-green-400">
-                      ✓ Auto-joins new users
-                    </div>
-                  )}
                 </div>
-
-                {/* Manage Users Button */}
                 <button
-                  onClick={() => setShowUserEventModal({ event })}
-                  className="w-full py-2 text-sm border border-christmas-gold/30 rounded-lg text-christmas-cream/70 hover:text-christmas-gold hover:border-christmas-gold/50 transition"
+                  onClick={async () => {
+                    if (!confirm("Delete event?")) return;
+                    await fetch(`/api/2026/events/${ev.id}`, {
+                      method: "DELETE",
+                    });
+                    fetchAll();
+                  }}
+                  className="p-2 rounded-lg text-slate-400 hover:text-[#ff124f]"
                 >
-                  👥 Manage Users ({event.registrations.filter(r => r.joining).length} joined)
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             ))}
           </div>
-
-          {/* Create Event Modal */}
-          {showCreateEvent && (
-            <div className="modal-overlay" onClick={() => setShowCreateEvent(false)}>
-              <div className="christmas-card w-full max-w-md p-6 m-4" onClick={(e) => e.stopPropagation()}>
-                <h2 className="text-2xl font-bold text-christmas-gold mb-6">➕ Create Event</h2>
-                <form onSubmit={handleCreateEvent} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-christmas-gold mb-2">Event Name *</label>
-                    <input
-                      type="text"
-                      value={newEvent.name}
-                      onChange={(e) => setNewEvent({ ...newEvent, name: e.target.value })}
-                      className="input-christmas w-full"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-christmas-gold mb-2">Description</label>
-                    <textarea
-                      value={newEvent.description}
-                      onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
-                      className="input-christmas w-full h-24 resize-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-christmas-gold mb-2">Price (₺)</label>
-                    <input
-                      type="number"
-                      value={newEvent.price}
-                      onChange={(e) => setNewEvent({ ...newEvent, price: parseFloat(e.target.value) || 0 })}
-                      min="0"
-                      className="input-christmas w-full"
-                    />
-                  </div>
-                  <div className="space-y-3">
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" checked={newEvent.isLocked} onChange={(e) => setNewEvent({ ...newEvent, isLocked: e.target.checked })} className="w-4 h-4" />
-                      <span className="text-sm text-christmas-cream">🔒 Lock event</span>
-                    </label>
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" checked={newEvent.autoJoin} onChange={(e) => setNewEvent({ ...newEvent, autoJoin: e.target.checked })} className="w-4 h-4" />
-                      <span className="text-sm text-christmas-cream">✓ Auto-join new users</span>
-                    </label>
-                  </div>
-                  <div className="flex gap-3 pt-4">
-                    <button type="button" onClick={() => setShowCreateEvent(false)} className="flex-1 py-2 border border-christmas-gold/50 rounded-lg text-christmas-cream hover:bg-christmas-gold/10">Cancel</button>
-                    <button type="submit" disabled={actionLoading === "create-event"} className="btn-christmas flex-1">{actionLoading === "create-event" ? "Creating..." : "Create"}</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Edit Event Modal */}
-          {editingEvent && (
-            <div className="modal-overlay" onClick={() => setEditingEvent(null)}>
-              <div className="christmas-card w-full max-w-md p-6 m-4" onClick={(e) => e.stopPropagation()}>
-                <h2 className="text-2xl font-bold text-christmas-gold mb-6">✏️ Edit Event</h2>
-                <form onSubmit={handleUpdateEvent} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-christmas-gold mb-2">Event Name *</label>
-                    <input
-                      type="text"
-                      value={editingEvent.name}
-                      onChange={(e) => setEditingEvent({ ...editingEvent, name: e.target.value })}
-                      className="input-christmas w-full"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-christmas-gold mb-2">Description</label>
-                    <textarea
-                      value={editingEvent.description || ""}
-                      onChange={(e) => setEditingEvent({ ...editingEvent, description: e.target.value })}
-                      className="input-christmas w-full h-24 resize-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-christmas-gold mb-2">Price (₺)</label>
-                    <input
-                      type="number"
-                      value={editingEvent.price}
-                      onChange={(e) => setEditingEvent({ ...editingEvent, price: parseFloat(e.target.value) || 0 })}
-                      min="0"
-                      className="input-christmas w-full"
-                    />
-                  </div>
-                  <div className="space-y-3">
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" checked={editingEvent.isLocked} onChange={(e) => setEditingEvent({ ...editingEvent, isLocked: e.target.checked })} className="w-4 h-4" />
-                      <span className="text-sm text-christmas-cream">🔒 Lock event</span>
-                    </label>
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" checked={editingEvent.autoJoin} onChange={(e) => setEditingEvent({ ...editingEvent, autoJoin: e.target.checked })} className="w-4 h-4" />
-                      <span className="text-sm text-christmas-cream">✓ Auto-join new users</span>
-                    </label>
-                  </div>
-                  <div className="flex gap-3 pt-4">
-                    <button type="button" onClick={() => setEditingEvent(null)} className="flex-1 py-2 border border-christmas-gold/50 rounded-lg text-christmas-cream hover:bg-christmas-gold/10">Cancel</button>
-                    <button type="submit" disabled={actionLoading === editingEvent.id} className="btn-christmas flex-1">{actionLoading === editingEvent.id ? "Saving..." : "Save"}</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Manage Users Modal */}
-          {showUserEventModal && (
-            <div className="modal-overlay" onClick={() => setShowUserEventModal(null)}>
-              <div className="christmas-card w-full max-w-lg max-h-[80vh] flex flex-col m-4" onClick={(e) => e.stopPropagation()}>
-                <div className="p-4 border-b border-christmas-gold/30">
-                  <h2 className="text-xl font-bold text-christmas-gold">👥 Manage Users</h2>
-                  <p className="text-sm text-christmas-cream/70">{showUserEventModal.event.name}</p>
-                </div>
-                <div className="flex-1 overflow-y-auto p-4">
-                  <div className="space-y-2">
-                    {users.filter(u => !u.isAdmin).map((user) => {
-                      const isJoined = showUserEventModal.event.registrations.some(r => r.user.id === user.id && r.joining);
-                      return (
-                        <div key={user.id} className="flex items-center justify-between bg-christmas-dark/50 rounded-lg p-3">
-                          <span className="text-christmas-cream">{user.name}</span>
-                          <button
-                            onClick={() => handleJoinUserToEvent(showUserEventModal.event.id, user.id, !isJoined)}
-                            disabled={actionLoading === `${showUserEventModal.event.id}-${user.id}`}
-                            className={`px-3 py-1 rounded text-xs font-medium transition ${
-                              isJoined
-                                ? "bg-green-600 text-white hover:bg-green-700"
-                                : "bg-christmas-dark border border-christmas-gold/30 text-christmas-cream/70 hover:border-christmas-gold"
-                            }`}
-                          >
-                            {isJoined ? "✓ Joined" : "Add"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="p-4 border-t border-christmas-gold/30">
-                  <button onClick={() => setShowUserEventModal(null)} className="w-full py-2 border border-christmas-gold/50 rounded-lg text-christmas-cream hover:bg-christmas-gold/10">Close</button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
-      {/* Feedback Tab */}
-      {activeTab === "feedback" && (
-        <div className="christmas-card p-6">
-          <h2 className="text-xl font-bold text-christmas-gold mb-4">💬 User Feedback</h2>
-          {feedbacks.length === 0 ? (
-            <p className="text-christmas-cream/50 text-center py-8">No feedback submitted yet.</p>
-          ) : (
-            <div className="space-y-4">
-              {feedbacks.map((feedback) => (
-                <div key={feedback.id} className="bg-christmas-dark/50 rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-medium text-christmas-gold">{feedback.user.name}</span>
-                    <span className="text-xs text-christmas-cream/50">{formatDate(feedback.createdAt)}</span>
-                  </div>
-                  <p className="text-christmas-cream">{feedback.content}</p>
+      {/* TAB 3: PRICING & HOUSE TIERS */}
+      {tab === "pricing" && (
+        <div className="club-card p-6 space-y-6">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Event Title
+              </label>
+              <input
+                type="text"
+                value={settingsForm.eventTitle}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, eventTitle: e.target.value })
+                }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Venue Title
+              </label>
+              <input
+                type="text"
+                value={settingsForm.venueTitle}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, venueTitle: e.target.value })
+                }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Secret Venue Address (Shown to Activated VIPs)
+              </label>
+              <input
+                type="text"
+                value={settingsForm.venueAddress || ""}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, venueAddress: e.target.value })
+                }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Payment IBAN
+              </label>
+              <input
+                type="text"
+                value={settingsForm.paymentIban || ""}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, paymentIban: e.target.value })
+                }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Payment Recipient Name
+              </label>
+              <input
+                type="text"
+                value={settingsForm.paymentRecipient || ""}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    paymentRecipient: e.target.value,
+                  })
+                }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Payment Note
+              </label>
+              <input
+                type="text"
+                value={settingsForm.paymentNote || ""}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, paymentNote: e.target.value })
+                }
+                className="input-club"
+              />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 grid sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Base Expense Mode
+              </label>
+              <select
+                value={settingsForm.baseExpensePricingMode}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    baseExpensePricingMode: e.target.value,
+                  })
+                }
+                className="input-club"
+              >
+                <option value="FIXED" className="bg-zinc-900">FIXED (Per Person)</option>
+                <option value="SPLIT" className="bg-zinc-900">SPLIT (Total Pool)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Base Price Per Person (₺)
+              </label>
+              <input
+                type="number"
+                value={settingsForm.baseExpensePrice}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    baseExpensePrice: Number(e.target.value),
+                  })
+                }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Base Total Pool (if SPLIT)
+              </label>
+              <input
+                type="number"
+                value={settingsForm.baseExpenseTotalPool}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    baseExpenseTotalPool: Number(e.target.value),
+                  })
+                }
+                className="input-club"
+              />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 space-y-4">
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                  House Pricing Mode
+                </label>
+                <select
+                  value={settingsForm.housePricingMode}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      housePricingMode: e.target.value,
+                    })
+                  }
+                  className="input-club"
+                >
+                  <option value="TIERED" className="bg-zinc-900">TIERED (Stay Tiers)</option>
+                  <option value="FIXED" className="bg-zinc-900">FIXED (Flat Share)</option>
+                  <option value="SPLIT" className="bg-zinc-900">SPLIT (Villa Pool)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                  House Fixed Price (₺)
+                </label>
+                <input
+                  type="number"
+                  value={settingsForm.houseFixedPrice}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      houseFixedPrice: Number(e.target.value),
+                    })
+                  }
+                  className="input-club"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                  House Total Pool (if SPLIT)
+                </label>
+                <input
+                  type="number"
+                  value={settingsForm.houseTotalPool}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      houseTotalPool: Number(e.target.value),
+                    })
+                  }
+                  className="input-club"
+                />
+              </div>
+            </div>
+
+            {settingsForm.housePricingMode === "TIERED" && (
+              <div className="space-y-3">
+                <div className="text-xs font-mono-code text-cyan-300 uppercase">
+                  Stay Tiers
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Settings Tab */}
-      {activeTab === "settings" && (
-        <div className="space-y-6">
-          {/* Voting Settings */}
-          <div className="christmas-card p-6">
-            <h2 className="text-xl font-bold text-christmas-gold mb-4">⭐ Voting Settings</h2>
-            <p className="text-christmas-cream/70 text-sm mb-4">
-              Enable voting during the party so users can rate performances.
-            </p>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-christmas-cream">Performance Voting</p>
-                <p className="text-xs text-christmas-cream/50">
-                  {settings?.votingEnabled ? "Users can vote for performances" : "Voting is disabled"}
-                </p>
-              </div>
-              <button
-                onClick={handleToggleVoting}
-                disabled={actionLoading === "voting"}
-                className={`px-4 py-2 rounded-lg font-medium transition ${
-                  settings?.votingEnabled
-                    ? "bg-green-600 text-white hover:bg-green-700"
-                    : "bg-christmas-dark border border-christmas-gold/30 text-christmas-cream/70 hover:border-christmas-gold"
-                }`}
-              >
-                {actionLoading === "voting" ? "..." : settings?.votingEnabled ? "✓ Enabled" : "Enable"}
-              </button>
-            </div>
-          </div>
-
-          {/* Sync Performance Event */}
-          <div className="christmas-card p-6">
-            <h2 className="text-xl font-bold text-christmas-gold mb-4">🔄 Sync Performance Event</h2>
-            <p className="text-christmas-cream/70 text-sm mb-4">
-              Automatically add all users who have registered for any performance to the &quot;Performance&quot; event.
-              This ensures all performers are joined to the Performance event.
-            </p>
-            <button
-              onClick={handleSyncPerformanceEvent}
-              disabled={actionLoading === "sync"}
-              className="btn-christmas"
-            >
-              {actionLoading === "sync" ? "Syncing..." : "🔄 Sync Now"}
-            </button>
-          </div>
-
-          {/* Reset Event Notifications */}
-          <div className="christmas-card p-6">
-            <h2 className="text-xl font-bold text-christmas-gold mb-4">🔔 Event Reminder Notifications</h2>
-            <p className="text-christmas-cream/70 text-sm mb-4">
-              Reset all users&apos; event reminder notifications. After resetting, users will see the 
-              &quot;Don&apos;t forget to check events&quot; reminder again when they visit the dashboard.
-            </p>
-            <button
-              onClick={handleResetNotifications}
-              disabled={actionLoading === "reset-notifications"}
-              className="btn-christmas"
-            >
-              {actionLoading === "reset-notifications" ? "Resetting..." : "🔔 Reset All Notifications"}
-            </button>
-          </div>
-
-          {/* Illusion Mode - Performance Feature */}
-          <div className="christmas-card p-6 border-2 border-purple-500/30">
-            <h2 className="text-xl font-bold text-purple-400 mb-4">♠️ Illusion Mode</h2>
-            <p className="text-christmas-cream/70 text-sm mb-4">
-              Trigger the dramatic reveal! When activated, all users will see a mysterious message 
-              that transitions into the Spade 3 card after 10 seconds.
-            </p>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-christmas-cream">Activate Illusion</p>
-                <p className="text-xs text-christmas-cream/50">
-                  {settings?.illusionMode ? "The illusion is active for all users!" : "Click to start the magic"}
-                </p>
-              </div>
-              <button
-                onClick={handleToggleIllusion}
-                disabled={actionLoading === "illusion"}
-                className={`px-4 py-2 rounded-lg font-medium transition ${
-                  settings?.illusionMode
-                    ? "bg-purple-600 text-white hover:bg-purple-700 animate-pulse"
-                    : "bg-christmas-dark border border-purple-500/30 text-purple-400 hover:border-purple-500"
-                }`}
-              >
-                {actionLoading === "illusion" ? "..." : settings?.illusionMode ? "♠️ Active" : "♠️ Activate"}
-              </button>
-            </div>
-            {settings?.illusionMode && (
-              <div className="mt-4 p-3 bg-purple-900/20 rounded-lg border border-purple-500/20">
-                <p className="text-sm text-purple-300">
-                  ✨ The illusion is now showing for all users. Click the button again to deactivate.
-                </p>
+                {settingsForm.stayTiers.map((tier, idx) => (
+                  <div
+                    key={tier.id}
+                    className="p-4 rounded-xl bg-white/[0.03] border border-white/10 grid sm:grid-cols-4 gap-3"
+                  >
+                    <input
+                      type="text"
+                      value={tier.name}
+                      onChange={(e) => {
+                        const next = [...settingsForm.stayTiers];
+                        next[idx] = { ...tier, name: e.target.value };
+                        setSettingsForm({ ...settingsForm, stayTiers: next });
+                      }}
+                      placeholder="English Name"
+                      className="input-club text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={tier.nameTr}
+                      onChange={(e) => {
+                        const next = [...settingsForm.stayTiers];
+                        next[idx] = { ...tier, nameTr: e.target.value };
+                        setSettingsForm({ ...settingsForm, stayTiers: next });
+                      }}
+                      placeholder="Turkish Name"
+                      className="input-club text-xs"
+                    />
+                    <select
+                      value={tier.pricingMode}
+                      onChange={(e) => {
+                        const next = [...settingsForm.stayTiers];
+                        next[idx] = {
+                          ...tier,
+                          pricingMode: e.target.value === "SPLIT" ? "SPLIT" : "FIXED",
+                        };
+                        setSettingsForm({ ...settingsForm, stayTiers: next });
+                      }}
+                      className="input-club text-xs"
+                    >
+                      <option value="FIXED" className="bg-zinc-900">FIXED</option>
+                      <option value="SPLIT" className="bg-zinc-900">SPLIT</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={tier.pricingMode === "SPLIT" ? tier.totalPool : tier.price}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        const next = [...settingsForm.stayTiers];
+                        next[idx] =
+                          tier.pricingMode === "SPLIT"
+                            ? { ...tier, totalPool: val }
+                            : { ...tier, price: val };
+                        setSettingsForm({ ...settingsForm, stayTiers: next });
+                      }}
+                      placeholder="Amount ₺"
+                      className="input-club text-xs"
+                    />
+                  </div>
+                ))}
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => handleSaveSettings()}
+            className="btn-neon"
+          >
+            <Save className="w-4 h-4" />
+            Save All Pricing & House Config
+          </button>
         </div>
       )}
 
-      {/* Logs Modal */}
-      {showLogsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="christmas-card w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between p-6 border-b border-christmas-gold/30">
-              <div>
-                <h2 className="text-2xl font-bold text-christmas-gold">
-                  📋 Activity Logs
-                </h2>
-                <p className="text-christmas-cream/70 text-sm mt-1">
-                  {showLogsModal.userName}
-                </p>
-              </div>
+      {/* TAB 4: GUESTS & TICKETS */}
+      {tab === "guests" && (
+        <div className="club-card p-6 overflow-x-auto space-y-4">
+          {(data.stats.dormant2025Count || 0) > 0 && (
+            <div className="text-xs font-mono-code text-[#9A968C] border border-[#ECE9E1]/15 bg-black/25 px-3 py-2">
+              {data.stats.dormant2025Count} eski 2025 hesabı bu yıl henüz giriş yapmadığı için aktif listelerde gizli — ilk girişlerinde otomatik buraya düşerler.
+            </div>
+          )}
+          <table className="w-full min-w-[600px] text-sm text-left">
+            <thead>
+              <tr className="border-b border-white/10 text-xs font-mono-code text-slate-400">
+                <th className="py-3 pr-4">Guest</th>
+                <th className="py-3 pr-4">Auth</th>
+                <th className="py-3 pr-4">Stay Tier</th>
+                <th className="py-3 pr-4">Owed ₺</th>
+                <th className="py-3 pr-4">VIP Pass Status</th>
+                <th className="py-3">Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.guests.map((g) => (
+                <tr key={g.id} className="border-b border-white/5">
+                  <td className="py-3 pr-4">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar
+                        name={g.name}
+                        avatarUrl={g.avatarUrl}
+                        size="sm"
+                        is2025Member={g.is2025Member}
+                      />
+                      <div>
+                        <div className="font-semibold text-white">{g.name}</div>
+                        <div className="text-[11px] text-slate-400">{g.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-3 pr-4 font-mono-code text-xs text-slate-300">
+                    {g.providers.length > 0 ? g.providers.join(", ") : "credentials"}
+                  </td>
+                  <td className="py-3 pr-4 text-xs text-slate-300">
+                    {g.enrollment?.completed ? g.breakdown.house.stayTierName : "Not enrolled"}
+                  </td>
+                  <td className="py-3 pr-4 font-mono-code font-bold text-white">
+                    {g.breakdown.totalAmount.toLocaleString()} ₺
+                  </td>
+                  <td className="py-3 pr-4">
+                    <select
+                      value={g.enrollment?.ticketStatus || "NOT_ACTIVATED"}
+                      onChange={(e) => handleUpdateTicket(g.id, e.target.value)}
+                      className="input-club py-1.5 text-xs w-40"
+                    >
+                      <option value="NOT_ACTIVATED" className="bg-zinc-900">NOT_ACTIVATED</option>
+                      <option value="PAYMENT_PENDING" className="bg-zinc-900">PAYMENT_PENDING</option>
+                      <option value="ACTIVATED" className="bg-zinc-900">ACTIVATED</option>
+                    </select>
+                  </td>
+                  <td className="py-3">
+                    <button
+                      onClick={() => handleToggleBodyguard(g.id, g.isBodyguard)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-mono-code cursor-pointer ${
+                        g.isBodyguard
+                          ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/40"
+                          : "bg-white/5 text-slate-400"
+                      }`}
+                    >
+                      <Shield className="w-3 h-3 inline mr-1" />
+                      {g.isBodyguard ? "Bodyguard" : "Guest"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* TAB 5: SECRET SANTA, POLLS & AWARDS */}
+      {tab === "interactive" && (
+        <div className="grid lg:grid-cols-2 gap-6">
+          <div className="club-card p-6 space-y-4">
+            <h2 className="font-display font-bold text-xl text-white flex items-center gap-2">
+              <Gift className="w-5 h-5 text-[#ff124f]" />
+              Secret Santa Engine ({data.stats.santaCount} opted in)
+            </h2>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={settingsForm.secretSantaBudget}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    secretSantaBudget: e.target.value,
+                  })
+                }
+                placeholder="500 ₺"
+                className="input-club"
+              />
               <button
-                onClick={() => {
-                  setShowLogsModal(null);
-                  setUserLogs([]);
-                }}
-                className="text-christmas-cream/50 hover:text-christmas-cream transition"
+                onClick={() => handleSaveSettings()}
+                className="btn-ghost shrink-0"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                Save Budget
+              </button>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={async () => {
+                  const res = await fetch("/api/admin/secret-santa/draw", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({}),
+                  });
+                  const d = await res.json();
+                  if (!res.ok) alert(d.error);
+                  else {
+                    flash(`Drew matches for ${d.count} guests!`);
+                    fetchAll();
+                  }
+                }}
+                className="btn-neon flex-1"
+              >
+                Run Secret Santa Draw
+              </button>
+              <button
+                onClick={async () => {
+                  if (!confirm("Reset draw?")) return;
+                  await fetch("/api/admin/secret-santa/draw", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ reset: true }),
+                  });
+                  flash("Draw reset");
+                  fetchAll();
+                }}
+                className="btn-ghost"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div className="club-card p-6 space-y-4">
+            <h2 className="font-display font-bold text-xl text-white flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-amber-400" />
+              Party Awards & Live Polls
+            </h2>
+            <label className="flex items-center gap-2 text-sm text-white">
+              <input
+                type="checkbox"
+                checked={settingsForm.awardsVotingEnabled}
+                onChange={(e) =>
+                  handleSaveSettings({ awardsVotingEnabled: e.target.checked })
+                }
+                className="accent-[#ff124f]"
+              />
+              Enable Party Awards Voting
+            </label>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={awardEmoji}
+                onChange={(e) => setAwardEmoji(e.target.value)}
+                className="input-club w-16 text-center"
+              />
+              <input
+                type="text"
+                value={awardTitle}
+                onChange={(e) => setAwardTitle(e.target.value)}
+                placeholder="New Award Category..."
+                className="input-club flex-1"
+              />
+              <button
+                onClick={async () => {
+                  if (!awardTitle.trim()) return;
+                  await fetch("/api/awards", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ title: awardTitle, emoji: awardEmoji }),
+                  });
+                  setAwardTitle("");
+                  fetchAll();
+                }}
+                className="btn-chrome px-4 text-xs"
+              >
+                Add
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6">
-              {logsLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="spinner" />
-                </div>
-              ) : userLogs.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-christmas-cream/50">No logs found for this user.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {userLogs.map((log) => {
-                    let metadata = null;
-                    try {
-                      if (log.metadata) {
-                        metadata = JSON.parse(log.metadata);
-                      }
-                    } catch (e) {
-                      // Ignore parse errors
-                    }
-
-                    return (
-                      <div
-                        key={log.id}
-                        className="bg-christmas-dark/50 border border-christmas-gold/20 rounded-lg p-4 hover:border-christmas-gold/40 transition"
-                      >
-                        <div className="flex items-start gap-3">
-                          <span className="text-2xl">{getActionIcon(log.action)}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-medium text-christmas-gold">
-                                {log.action.replace(/_/g, " ")}
-                              </span>
-                              <span className="text-xs text-christmas-cream/50">
-                                {formatDateTime(log.createdAt)}
-                              </span>
-                            </div>
-                            {log.details && (
-                              <p className="text-christmas-cream/80 text-sm mb-2">
-                                {log.details}
-                              </p>
-                            )}
-                            {metadata && Object.keys(metadata).length > 0 && (
-                              <div className="mt-2 pt-2 border-t border-christmas-gold/10">
-                                <details className="text-xs">
-                                  <summary className="text-christmas-cream/50 cursor-pointer hover:text-christmas-cream/70">
-                                    View Details
-                                  </summary>
-                                  <pre className="mt-2 text-christmas-cream/60 bg-christmas-dark/50 p-2 rounded overflow-x-auto">
-                                    {JSON.stringify(metadata, null, 2)}
-                                  </pre>
-                                </details>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+            <div className="flex flex-wrap gap-2">
+              {awards.map((a) => (
+                <span
+                  key={a.id}
+                  className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs flex items-center gap-1.5"
+                >
+                  {a.emoji} {a.title} ({a.totalVotes})
+                  <button
+                    onClick={async () => {
+                      await fetch(`/api/awards/${a.id}`, { method: "DELETE" });
+                      fetchAll();
+                    }}
+                    className="text-slate-400 hover:text-[#ff124f]"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
             </div>
 
-            <div className="p-6 border-t border-christmas-gold/30">
-              <p className="text-xs text-christmas-cream/50 text-center">
-                Showing {userLogs.length} most recent logs (max 500)
+            <div className="pt-3 border-t border-white/10 space-y-2">
+              <input
+                type="text"
+                value={pollQuestion}
+                onChange={(e) => setPollQuestion(e.target.value)}
+                placeholder="Create a Live Poll question..."
+                className="input-club text-xs"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={pollOptions}
+                  onChange={(e) => setPollOptions(e.target.value)}
+                  placeholder="Comma-separated options"
+                  className="input-club text-xs flex-1"
+                />
+                <button
+                  onClick={async () => {
+                    await fetch("/api/polls", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        question: pollQuestion,
+                        options: pollOptions.split(",").map((s) => s.trim()),
+                      }),
+                    });
+                    setPollQuestion("");
+                    fetchAll();
+                  }}
+                  className="btn-neon px-4 text-xs"
+                >
+                  Add Poll
+                </button>
+              </div>
+              {polls.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between text-xs text-slate-300 bg-white/[0.03] px-3 py-2 rounded-lg"
+                >
+                  <span>{p.question} ({p.totalVotes} votes)</span>
+                  <button
+                    onClick={async () => {
+                      await fetch(`/api/polls/${p.id}`, { method: "DELETE" });
+                      fetchAll();
+                    }}
+                    className="text-[#ff8aa8]"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "interactive" && <AdminGamesManager onFlash={flash} />}
+
+      {/* TAB 6: LIVE PARTY CONTROLS */}
+      {tab === "live" && (
+        <div className="club-card-crimson p-6 sm:p-8 space-y-6 max-w-2xl">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display font-bold text-2xl text-white flex items-center gap-2">
+                <Flame className="w-6 h-6 text-[#ff124f]" />
+                Party-Night Live Controls
+              </h2>
+              <p className="text-xs text-slate-300 mt-1">
+                Control live tickers and trigger celebratory effects for everyone connected.
               </p>
             </div>
+            <button
+              onClick={() =>
+                handleSaveSettings({
+                  partyNightMode: !settingsForm.partyNightMode,
+                })
+              }
+              className={`px-4 py-2 rounded-xl font-mono-code text-xs font-bold cursor-pointer ${
+                settingsForm.partyNightMode
+                  ? "bg-emerald-500 text-black"
+                  : "bg-white/10 text-white"
+              }`}
+            >
+              {settingsForm.partyNightMode ? "PARTY MODE: ON" : "PARTY MODE: OFF"}
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <label className="block text-xs font-mono-code uppercase text-slate-300">
+              Live Announcement Banner (leave empty to clear)
+            </label>
+            <input
+              type="text"
+              value={settingsForm.liveAnnouncement || ""}
+              onChange={(e) =>
+                setSettingsForm({
+                  ...settingsForm,
+                  liveAnnouncement: e.target.value,
+                })
+              }
+              placeholder="Dinner is served on the ground floor! / Midnight countdown in 5 mins!"
+              className="input-club"
+            />
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={notifyGuests}
+                onChange={(e) => setNotifyGuests(e.target.checked)}
+                className="accent-[#ff124f]"
+              />
+              Also send in-app notification to all guests
+            </label>
+            <button
+              onClick={() => handleSaveSettings()}
+              className="btn-chrome text-sm"
+            >
+              Publish Announcement
+            </button>
+          </div>
+
+          <div className="pt-5 border-t border-[#ECE9E1]/15">
+            <button
+              onClick={() => handleSaveSettings({ triggerFireworks: true })}
+              className="btn-neon w-full py-3.5 text-sm"
+            >
+              <Sparkles className="w-4 h-4" />
+              Gece Yarısı Kutlamasını Tetikle
+            </button>
           </div>
         </div>
       )}

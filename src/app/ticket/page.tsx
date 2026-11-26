@@ -1,341 +1,390 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import TicketStatus from "@/components/TicketStatus";
 import Link from "next/link";
+import { Check, Copy, Lock, MapPin, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { QRCodeSVG } from "qrcode.react";
-import { logAction } from "@/lib/logger";
+import { PricingBreakdown } from "@/lib/pricing2026";
+import Avatar from "@/components/Avatar";
+import PassStamps from "@/components/PassStamps";
+import FestiveQRCode, { QRVariant } from "@/components/FestiveQRCode";
 
-interface Ticket {
-  id: string;
-  status: string;
-  createdAt: string;
-  user: {
-    name: string;
-    phone: string;
-    registrations: {
-      performance: {
-        id: string;
-        name: string;
-        description: string | null;
-      };
-    }[];
-    eventRegistrations: {
-      event: {
-        id: string;
-        name: string;
-        price: number;
-      };
-      joining: boolean;
-    }[];
+interface TicketPayload {
+  enrollment: {
+    id: string;
+    completed: boolean;
+    stayTierId: string;
+    ticketStatus: string;
+    vipNumber: number | null;
+    checkedInAt: string | null;
   };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    avatarUrl: string | null;
+    is2025Member: boolean;
+    inSecretSanta?: boolean;
+    kikiPoints?: number;
+    completedMissionsCount?: number;
+  };
+  payment: {
+    iban: string | null;
+    recipient: string | null;
+    note: string | null;
+    venueTitle: string;
+    venueAddress: string | null;
+    eventTitle: string;
+    eventDate: string;
+  };
+  breakdown: PricingBreakdown;
 }
 
 export default function TicketPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { t, language } = useLanguage();
-  const [ticket, setTicket] = useState<Ticket | null>(null);
-  const [events, setEvents] = useState<any[]>([]);
+  const { language, t26 } = useLanguage();
+
+  const [data, setData] = useState<TicketPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [showQRModal, setShowQRModal] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [qrVariant, setQrVariant] = useState<QRVariant>("champagne");
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/login");
+      router.replace("/login?next=/ticket");
     }
   }, [status, router]);
 
   useEffect(() => {
-    if (session) {
-      fetchTicket();
-      fetchEvents();
-      logAction("VIEW_TICKET", "Viewed ticket page");
+    if (session?.user?.id) {
+      fetch("/api/2026/ticket")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setData(d))
+        .finally(() => setLoading(false));
     }
-  }, [session]);
-
-  const fetchTicket = async () => {
-    try {
-      const res = await fetch("/api/ticket");
-      const data = await res.json();
-      setTicket(data);
-    } catch (error) {
-      console.error("Failed to fetch ticket:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchEvents = async () => {
-    try {
-      const res = await fetch("/api/events");
-      const data = await res.json();
-      setEvents(data);
-    } catch (error) {
-      console.error("Failed to fetch events:", error);
-    }
-  };
+  }, [session?.user?.id]);
 
   if (status === "loading" || loading) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+      <div className="min-h-[70vh] flex items-center justify-center">
         <div className="spinner" />
       </div>
     );
   }
 
-  if (!session || !ticket) {
-    return null;
-  }
+  if (!session || !data) return null;
 
-  const joiningEvents =
-    ticket.user?.eventRegistrations?.filter((reg) => reg.joining) || [];
-  
-  const allEvents = ticket.user?.eventRegistrations || [];
+  const { enrollment, user, payment, breakdown } = data;
+  const isActivated = enrollment.ticketStatus === "ACTIVATED";
+  const qrValue = `${
+    typeof window !== "undefined" ? window.location.origin : ""
+  }/verify/${enrollment.id}`;
 
-  // Calculate total price for joined events
-  // Performance is mandatory for everyone, so always include its price
-  const totalPrice = (() => {
-    let total = joiningEvents.reduce((sum, reg) => {
-      // Skip Performance here, we'll add it separately
-      if (reg.event.name === "Performance") return sum;
-      return sum + (reg.event.price > 0 ? reg.event.price : 0);
-    }, 0);
-    
-    // Always add Performance price (it's mandatory for everyone)
-    // First try to find it in user's event registrations
-    let performanceEvent = allEvents.find(reg => reg.event.name === "Performance");
-    
-    // If found in registrations, use its price
-    if (performanceEvent && performanceEvent.event.price > 0) {
-      total += performanceEvent.event.price;
-    } else {
-      // If not found in registrations, get it from all events list
-      const performanceEventFromList = events.find(e => e.name === "Performance");
-      if (performanceEventFromList && performanceEventFromList.price > 0) {
-        total += performanceEventFromList.price;
-      }
-    }
-    
-    return total;
-  })();
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: (0.5 - y) * 8,
+      ry: (x - 0.5) * 8,
+    });
+  };
 
   return (
-    <div className="max-w-2xl mx-auto p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold text-christmas-gold text-center mb-8">
-        🎫 {t("ticketTitle")}
-      </h1>
-
-      {/* Ticket Card */}
-      <div className="christmas-card overflow-hidden">
-        {/* Ticket Header */}
-        <div className="bg-gradient-to-r from-christmas-red to-christmas-green p-6 text-center relative">
-          <div className="absolute top-0 left-0 right-0 h-2 bg-christmas-gold" />
-          <h2 className="text-2xl font-bold text-white mb-1">
-            🎄 KIKI Christmas Event 2025 🎄
-          </h2>
-          <p className="text-white/80 text-sm">
-            {language === "tr" ? "31 Aralık 2025 • Saat 18:00" : "December 31, 2025 • 6:00 PM"}
-          </p>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-10">
+      <div className="flex items-end justify-between border-b border-[#ECE9E1]/15 pb-5">
+        <div>
+          <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+            <span lang="en">KIKI ’27</span> · giriş kartı
+          </div>
+          <h1 className="font-serif-editorial text-4xl text-[#ECE9E1] mt-1">
+            {t26("vipPassTitle")}
+          </h1>
         </div>
-
-        {/* Ticket Body */}
-        <div className="p-6">
-          {/* Guest Info */}
-          <div className="border-b border-christmas-gold/30 pb-4 mb-4">
-            <p className="text-sm text-christmas-gold mb-1">{t("guest")}</p>
-            <p className="text-2xl font-bold text-christmas-cream">
-              {ticket.user?.name || session.user.name}
-            </p>
-            <p className="text-christmas-cream/60 text-sm">
-              {ticket.user?.phone || session.user.phone}
-            </p>
-          </div>
-
-          {/* Ticket Status */}
-          <div className="border-b border-christmas-gold/30 pb-4 mb-4">
-            <p className="text-sm text-christmas-gold mb-2">{t("ticketStatus")}</p>
-            <TicketStatus status={ticket.status} showMessage />
-          </div>
-
-          {/* Performances */}
-          <div className="border-b border-christmas-gold/30 pb-4 mb-4">
-            <p className="text-sm text-christmas-gold mb-2">{t("myPerformancesTicket")}</p>
-            {ticket.user?.registrations?.length > 0 ? (
-              <ul className="space-y-2">
-                {ticket.user.registrations.map((reg) => (
-                  <li
-                    key={reg.performance.id}
-                    className="flex items-center gap-2"
-                  >
-                    <span className="text-christmas-gold">🎭</span>
-                    <span className="text-christmas-cream">
-                      {reg.performance.name}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-christmas-cream/60 text-sm">
-                {t("noPerformancesRegistered")}{" "}
-                <Link
-                  href="/performances"
-                  className="text-christmas-gold hover:underline"
-                >
-                  {t("registerNow")}
-                </Link>
-              </p>
-            )}
-          </div>
-
-          {/* Events */}
-          <div className="border-b border-christmas-gold/30 pb-4 mb-4">
-            <p className="text-sm text-christmas-gold mb-2">{t("eventsJoining")}</p>
-            {joiningEvents.length > 0 ? (
-              <ul className="space-y-2">
-                {joiningEvents.map((reg) => (
-                  <li
-                    key={reg.event.id}
-                    className="flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="text-christmas-gold">🎉</span>
-                      <span className="text-christmas-cream">
-                        {reg.event.name}
-                      </span>
-                    </span>
-                    <span className={`text-sm ${reg.event.price > 0 ? 'text-christmas-gold font-medium' : 'text-christmas-cream/50'}`}>
-                      {reg.event.price > 0 ? `${reg.event.price.toLocaleString()} ₺` : t("tba")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-christmas-cream/60 text-sm">
-                {t("noEventsSelected")}{" "}
-                <Link
-                  href="/events"
-                  className="text-christmas-gold hover:underline"
-                >
-                  {t("browseEvents")}
-                </Link>
-              </p>
-            )}
-          </div>
-
-          {/* Estimated Price */}
-          <div className="bg-christmas-gold/10 border border-christmas-gold/30 rounded-lg p-4 mb-4">
-            <div className="flex items-center justify-between">
-              <span className="text-christmas-cream font-medium">
-                {t("estimatedTotal")}
-              </span>
-              <span className="text-christmas-gold font-bold text-lg">
-                {totalPrice > 0 ? `${totalPrice.toLocaleString()} ₺` : t("tba")}
-              </span>
-            </div>
-            <p className="text-christmas-cream/50 text-xs mt-2">
-              {t("finalPriceNote")}
-            </p>
-          </div>
-
-          {/* QR Code Section */}
-          <div className="bg-christmas-dark/50 rounded-lg p-6 text-center">
-            <p className="text-sm text-christmas-gold mb-4 font-medium">
-              {language === "tr" ? "Giriş için QR Kodunuz" : "Your Entry QR Code"}
-            </p>
-            <button 
-              onClick={() => {
-                setShowQRModal(true);
-                logAction("OPEN_MODAL", "Opened QR code modal");
-              }}
-              className="inline-block bg-white p-4 rounded-lg shadow-lg hover:shadow-xl transition-all hover:scale-105 cursor-pointer"
-            >
-              <QRCodeSVG 
-                value={`${typeof window !== 'undefined' ? window.location.origin : ''}/verify/${ticket.id}`}
-                size={180}
-                level="H"
-                includeMargin={true}
-                bgColor="#ffffff"
-                fgColor="#1a1a2e"
-              />
-            </button>
-            <p className="text-christmas-gold text-sm mt-4 font-medium">
-              👆 {language === "tr" ? "Büyütmek için tıkla" : "Tap to enlarge"}
-            </p>
-            <p className="text-christmas-cream/40 text-xs mt-3">
-              {language === "tr" 
-                ? "Parti girişinde bu QR kodu gösterin" 
-                : "Show this QR code at party entrance"}
-            </p>
-          </div>
-        </div>
-
-        {/* Decorative Footer */}
-        <div className="bg-christmas-gold h-3" />
+        <Link href="/enroll" className="btn-ghost text-xs">
+          {language === "tr" ? "Seçimleri düzenle" : "Edit choices"}
+        </Link>
       </div>
 
-      {/* QR Code Modal */}
-      {showQRModal && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90"
-          onClick={() => setShowQRModal(false)}
-        >
-          <div 
-            className="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-center">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">
-                {language === "tr" ? "🎫 Giriş QR Kodu" : "🎫 Entry QR Code"}
-              </h3>
-              <div className="flex justify-center">
-                <QRCodeSVG 
-                  value={`${typeof window !== 'undefined' ? window.location.origin : ''}/verify/${ticket.id}`}
-                  size={280}
-                  level="H"
-                  includeMargin={true}
-                  bgColor="#ffffff"
-                  fgColor="#1a1a2e"
-                />
-              </div>
-              <p className="text-gray-600 font-medium mt-4">
-                {ticket.user?.name || session.user.name}
-              </p>
-              <button
-                onClick={() => {
-                  setShowQRModal(false);
-                  logAction("CLOSE_MODAL", "Closed QR code modal");
-                }}
-                className="mt-6 w-full py-3 bg-christmas-green text-white font-bold rounded-lg hover:bg-green-700 transition"
-              >
-                {language === "tr" ? "Kapat" : "Close"}
-              </button>
-            </div>
+      {!enrollment.completed && (
+        <div className="club-card-crimson p-5 flex items-center justify-between gap-4">
+          <div className="text-sm text-[#ECE9E1]">
+            {language === "tr"
+              ? "Kartının aktif olması için kaydını tamamlaman gerekiyor."
+              : "Finish your enrollment steps to activate your pass."}
           </div>
+          <Link href="/enroll" className="btn-neon text-xs shrink-0">
+            {t26("completeEnrollmentCta")}
+          </Link>
         </div>
       )}
 
-      {/* Payment Info */}
-      {ticket.status === "PAYMENT_PENDING" && (
-        <div className="christmas-card p-6 mt-6">
-          <h3 className="text-xl font-bold text-christmas-gold mb-4">
-            💳 {t("paymentInstructions")}
-          </h3>
-          <p className="text-christmas-cream/80 mb-4">
-            {t("paymentPendingDesc")}
-          </p>
-          <div className="bg-christmas-dark/50 rounded-lg p-4">
-            <p className="text-christmas-gold font-medium mb-1">{t("estimatedAmount")}</p>
-            <p className="text-2xl font-bold text-christmas-cream">
-              {totalPrice > 0 ? `${totalPrice.toLocaleString()} ₺` : t("tba")}
-            </p>
+      {/* HEAVYWEIGHT MATTE CARDSTOCK PASS */}
+      <div className="perspective-1000">
+        <div
+          onPointerMove={handlePointerMove}
+          onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
+          style={{
+            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+            transition: "transform 180ms ease-out",
+          }}
+          className="relative bg-[#151513] border border-[#ECE9E1]/25 p-6 sm:p-8 shadow-2xl"
+        >
+          {/* Top Lanyard Slot Cutout */}
+          <div className="w-16 h-2.5 mx-auto mb-6 rounded-full bg-[#0E0E0D] border border-[#ECE9E1]/25" />
+
+          <div className="flex items-start justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5 mb-6">
+            <div>
+              <div className="font-mono-code text-[11px] tracking-widest text-[#9A968C]">
+                {payment.eventTitle}
+              </div>
+              <div className="font-serif-editorial text-3xl sm:text-4xl text-[#ECE9E1] mt-1">
+                No. {String(enrollment.vipNumber || 0).padStart(3, "0")}
+              </div>
+              <div className="font-mono-code text-xs text-[#9A968C] mt-1">
+                31.12.2026 · 20:00 → 2027
+              </div>
+            </div>
+
+            <span
+              className={`px-3 py-1 font-mono-code text-[11px] font-semibold border ${
+                isActivated
+                  ? "border-emerald-400/50 text-emerald-300 bg-emerald-500/10"
+                  : enrollment.ticketStatus === "PAYMENT_PENDING"
+                  ? "border-amber-400/50 text-amber-300 bg-amber-500/10"
+                  : "border-[#ECE9E1]/20 text-[#9A968C]"
+              }`}
+            >
+              {enrollment.ticketStatus}
+            </span>
           </div>
-          <p className="text-sm text-christmas-cream/60 mt-4">
-            {t("paymentConfirmNote")}
-          </p>
+
+          <div className="grid sm:grid-cols-12 gap-6 items-center">
+            <div className="sm:col-span-7 space-y-4">
+              <div className="flex items-center gap-3.5">
+                <Avatar
+                  name={user.name}
+                  avatarUrl={user.avatarUrl}
+                  size="lg"
+                  is2025Member={user.is2025Member}
+                />
+                <div>
+                  <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
+                    MİSAFİR
+                  </div>
+                  <div className="font-display font-bold text-xl text-[#ECE9E1]">
+                    {user.name}
+                  </div>
+                  {user.phone && (
+                    <div className="font-mono-code text-xs text-[#9A968C]">
+                      {user.phone}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="border-t border-[#ECE9E1]/15 pt-4 space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="font-mono-code text-[#9A968C]">KALIŞ</span>
+                  <span className="text-[#ECE9E1] font-medium">
+                    {language === "tr"
+                      ? breakdown.house.stayTierNameTr
+                      : breakdown.house.stayTierName}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-mono-code text-[#9A968C]">EV</span>
+                  <span className="text-[#ECE9E1] font-medium flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-[#E52E2D]" />
+                    {payment.venueTitle}
+                  </span>
+                </div>
+                {isActivated && payment.venueAddress ? (
+                  <div className="text-xs text-emerald-300 pt-2 border-t border-[#ECE9E1]/10">
+                    {payment.venueAddress}
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-[#9A968C] pt-2 border-t border-[#ECE9E1]/10 flex items-center gap-1.5">
+                    <Lock className="w-3 h-3" />
+                    {language === "tr"
+                      ? "Açık adres ödeme onayında burada görünür."
+                      : "Address appears here once payment is confirmed."}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="sm:col-span-5 flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => setShowQRModal(true)}
+                className="hover:scale-[1.02] transition cursor-pointer"
+              >
+                <FestiveQRCode
+                  value={qrValue}
+                  size={156}
+                  variant={qrVariant}
+                  vipLabel={`NO.${String(enrollment.vipNumber || 0).padStart(3, "0")} · KIKI ’27`}
+                />
+              </button>
+              <span className="text-[11px] font-mono-code text-[#9A968C] mt-2">
+                {language === "tr" ? "büyütmek / tema seçmek için tıkla" : "tap to enlarge / style"}
+              </span>
+            </div>
+          </div>
+
+          <PassStamps
+            events={breakdown.events}
+            stayTierName={
+              language === "tr"
+                ? breakdown.house.stayTierNameTr
+                : breakdown.house.stayTierName
+            }
+            is2025Member={user.is2025Member}
+            inSecretSanta={Boolean(user.inSecretSanta)}
+            kikiPoints={user.kikiPoints}
+            completedMissionsCount={user.completedMissionsCount}
+          />
+        </div>
+      </div>
+
+      {/* PRINTED PAPER RECEIPT */}
+      <div className="paper-receipt p-6 sm:p-8 font-mono-code">
+        <div className="flex items-center justify-between border-b border-dashed border-black/30 pb-3 mb-4">
+          <span className="font-bold text-sm">HESAP DÖKÜMÜ</span>
+          <span className="text-xl font-bold">
+            {breakdown.totalAmount.toLocaleString()} ₺
+          </span>
+        </div>
+
+        <div className="space-y-2 text-xs">
+          <div className="flex justify-between">
+            <span>Ortak ev giderleri</span>
+            <span>
+              {breakdown.baseExpense.isTba
+                ? "Netleşecek"
+                : `${breakdown.baseExpense.amount.toLocaleString()} ₺`}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span>
+              {language === "tr"
+                ? breakdown.house.stayTierNameTr
+                : breakdown.house.stayTierName}
+            </span>
+            <span>
+              {breakdown.house.isTba
+                ? "Netleşecek"
+                : `${breakdown.house.amount.toLocaleString()} ₺`}
+            </span>
+          </div>
+          {breakdown.events.map((ev) => (
+            <div key={ev.eventId} className="flex justify-between text-black/75">
+              <span>+ {ev.title}</span>
+              <span>
+                {ev.isTba
+                  ? "Netleşecek"
+                  : ev.amount === 0
+                  ? "Dahil"
+                  : `${ev.amount.toLocaleString()} ₺`}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {!isActivated && (payment.iban || payment.note) && (
+          <div className="mt-5 pt-4 border-t border-dashed border-black/30 space-y-2">
+            <div className="text-[11px] font-bold text-[#E52E2D] uppercase">
+              ÖDEME BİLGİSİ
+            </div>
+            {payment.note && (
+              <p className="text-xs font-sans text-black/80">{payment.note}</p>
+            )}
+            {payment.iban && (
+              <div className="flex items-center justify-between gap-2 bg-black/5 p-2.5 border border-black/15">
+                <div className="min-w-0">
+                  {payment.recipient && (
+                    <div className="text-[11px] font-semibold">{payment.recipient}</div>
+                  )}
+                  <div className="text-xs break-all">{payment.iban}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(payment.iban || "");
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className="p-1.5 border border-black/20 shrink-0 cursor-pointer"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {showQRModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setShowQRModal(false)}
+        >
+          <div
+            className="bg-[#FAF7F0] text-[#0E0E0D] p-6 max-w-sm w-full text-center space-y-4 border border-black/20"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono-code font-bold text-xs">
+                kiki ’27 · No. {String(enrollment.vipNumber || 0).padStart(3, "0")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowQRModal(false)}
+                className="cursor-pointer"
+                aria-label="Kapat"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex justify-center">
+              <FestiveQRCode
+                value={qrValue}
+                size={246}
+                variant={qrVariant}
+                vipLabel={`NO.${String(enrollment.vipNumber || 0).padStart(3, "0")} · KIKI ’27`}
+              />
+            </div>
+            <div className="flex items-center justify-center gap-1.5 pt-1">
+              {(
+                [
+                  { id: "champagne", tr: "Şampanya", en: "Champagne" },
+                  { id: "crimson", tr: "Kızıl Gece", en: "Crimson" },
+                  { id: "classic", tr: "Klasik", en: "Classic" },
+                ] as const
+              ).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setQrVariant(v.id)}
+                  className={`px-2.5 py-1 text-[10px] font-mono-code border cursor-pointer transition ${
+                    qrVariant === v.id
+                      ? "bg-[#141311] text-[#FAF7F0] border-[#141311]"
+                      : "bg-transparent text-black/65 border-black/20 hover:border-black/50"
+                  }`}
+                >
+                  {language === "tr" ? v.tr : v.en}
+                </button>
+              ))}
+            </div>
+            <div className="font-bold">{user.name}</div>
+          </div>
         </div>
       )}
     </div>

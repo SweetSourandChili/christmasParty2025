@@ -1,15 +1,23 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import { AlertTriangle, CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
 
-interface TicketData {
+interface VerifyResponse {
   valid: boolean;
+  is2026?: boolean;
+  isLegacy2025?: boolean;
+  message?: string;
   ticket?: {
     id: string;
     status: string;
+    vipNumber?: number | null;
+    stayTierName?: string;
+    checkedInAt?: string | null;
+    joinedEvents?: { id: string; title: string; icon: string }[];
     user: {
       name: string;
       phone: string;
@@ -23,280 +31,156 @@ export default function VerifyTicketPage() {
   const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const ticketId = params.ticketId as string;
-  
-  const [loading, setLoading] = useState(true);
-  const [ticketData, setTicketData] = useState<TicketData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [soundPlayed, setSoundPlayed] = useState(false);
-  
-  const successAudioRef = useRef<HTMLAudioElement | null>(null);
-  const deniedAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Check authentication
+  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<VerifyResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
     if (authStatus === "unauthenticated") {
-      // Redirect to login with return URL
-      router.push(`/login?callbackUrl=/verify/${ticketId}`);
+      router.push(`/login?next=/verify/${ticketId}`);
     }
   }, [authStatus, router, ticketId]);
 
-  // Verify ticket when authenticated
   useEffect(() => {
     if (authStatus === "authenticated" && session?.user && ticketId) {
-      // Check if user is bodyguard or admin
       if (!session.user.isBodyguard && !session.user.isAdmin) {
-        setError("Access denied. Only bodyguards can verify tickets.");
+        setError("Sadece kapı görevlileri ve yöneticiler bilet kontrolü yapabilir.");
         setLoading(false);
         return;
       }
-      verifyTicket();
-    }
-  }, [authStatus, session, ticketId]);
 
-  // Play sound when result is received
-  useEffect(() => {
-    if (ticketData && !soundPlayed) {
-      playResultSound(ticketData.valid);
-      setSoundPlayed(true);
-    }
-  }, [ticketData, soundPlayed]);
-
-  const playResultSound = (isValid: boolean) => {
-    try {
-      if (isValid) {
-        // Success sound - pleasant chime
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
-        
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-        
-        oscillator.frequency.setValueAtTime(880, audioContext.currentTime); // A5
-        oscillator.frequency.setValueAtTime(1108.73, audioContext.currentTime + 0.1); // C#6
-        oscillator.frequency.setValueAtTime(1318.51, audioContext.currentTime + 0.2); // E6
-        
-        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
-        
-        oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.4);
-      } else {
-        // Denied sound - low buzz
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
-        
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-        
-        oscillator.type = 'square';
-        oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
-        oscillator.frequency.setValueAtTime(150, audioContext.currentTime + 0.15);
-        
-        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-        
-        oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.3);
-      }
-    } catch (err) {
-      console.log("Audio not supported");
-    }
-  };
-
-  const verifyTicket = async () => {
-    setLoading(true);
-    setError(null);
-    setSoundPlayed(false);
-
-    try {
-      const res = await fetch("/api/ticket/verify", {
+      fetch("/api/ticket/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ticketId }),
-      });
-
-      const data = await res.json();
-      setTicketData(data);
-    } catch (err) {
-      setError("Failed to verify ticket");
-    } finally {
-      setLoading(false);
+      })
+        .then((r) => r.json())
+        .then((d) => setResult(d))
+        .catch(() => setError("Bilet doğrulanamadı"))
+        .finally(() => setLoading(false));
     }
-  };
+  }, [authStatus, session, ticketId]);
 
-  // Loading auth state
-  if (authStatus === "loading") {
+  if (authStatus === "loading" || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-christmas-dark to-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="spinner mb-4" />
-          <p className="text-christmas-cream">Checking access...</p>
-        </div>
+      <div className="min-h-[80vh] flex items-center justify-center">
+        <div className="spinner" />
       </div>
     );
   }
 
-  // Not authenticated - will redirect
-  if (authStatus === "unauthenticated") {
+  if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-christmas-dark to-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="spinner mb-4" />
-          <p className="text-christmas-cream">Redirecting to login...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Access denied - not bodyguard
-  if (error === "Access denied. Only bodyguards can verify tickets.") {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-christmas-dark to-black flex items-center justify-center p-4">
-        <div className="christmas-card p-8 max-w-sm w-full text-center">
-          <div className="text-6xl mb-4">🚫</div>
-          <h1 className="text-2xl font-bold text-red-400 mb-2">Access Denied</h1>
-          <p className="text-christmas-cream/70 mb-4">
-            Only bodyguards can verify tickets.
-          </p>
-          <Link href="/dashboard" className="btn-christmas inline-block">
-            Go to Dashboard
+      <div className="min-h-[80vh] flex items-center justify-center p-4">
+        <div className="club-card p-8 max-w-sm w-full text-center space-y-4">
+          <ShieldAlert className="w-10 h-10 text-[#E52E2D] mx-auto" />
+          <h1 className="font-serif-editorial text-3xl text-[#ECE9E1]">Erişim Yok</h1>
+          <p className="text-sm text-[#9A968C]">{error}</p>
+          <Link href="/dashboard" className="btn-chrome w-full text-xs">
+            Ana sayfaya dön
           </Link>
         </div>
       </div>
     );
   }
 
-  // Loading ticket verification
-  if (loading) {
+  if (!result || !result.ticket) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-christmas-dark to-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="spinner mb-4" />
-          <p className="text-christmas-cream">Verifying ticket...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Error State
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-christmas-dark to-black flex items-center justify-center p-4">
-        <div className="christmas-card p-8 max-w-sm w-full text-center">
-          <div className="text-6xl mb-4">❌</div>
-          <h1 className="text-2xl font-bold text-red-400 mb-2">Error</h1>
-          <p className="text-christmas-cream/70">{error}</p>
-          <button 
-            onClick={() => verifyTicket()} 
-            className="btn-christmas mt-4"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Ticket Not Found
-  if (ticketData && !ticketData.ticket) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-red-950 to-black flex items-center justify-center p-4">
-        <div className="bg-red-900/50 border-4 border-red-500 rounded-2xl p-8 max-w-sm w-full text-center">
-          <div className="text-8xl mb-4">❌</div>
-          <h1 className="text-3xl font-bold text-red-400 mb-2">
-            INVALID TICKET
+      <div className="min-h-[80vh] flex items-center justify-center p-4">
+        <div className="club-card-crimson p-8 max-w-sm w-full text-center space-y-4">
+          <XCircle className="w-12 h-12 text-[#E52E2D] mx-auto" />
+          <h1 className="font-serif-editorial text-3xl text-[#E52E2D]">
+            GEÇERSİZ KART
           </h1>
-          <p className="text-red-300/70">
-            This ticket does not exist
-          </p>
-          <button
-            onClick={() => window.close()}
-            className="mt-6 w-full py-3 bg-white/20 hover:bg-white/30 text-white rounded-lg transition"
-          >
-            Close
-          </button>
+          <p className="text-sm text-[#9A968C]">2027 listesinde böyle bir kayıt bulunamadı.</p>
         </div>
       </div>
     );
   }
 
-  // Ticket Result
-  if (ticketData?.ticket) {
-    const isActivated = ticketData.ticket.status === "ACTIVATED";
-    const isPending = ticketData.ticket.status === "PAYMENT_PENDING";
-    
-    return (
-      <div className={`min-h-screen flex items-center justify-center p-4 ${
-        isActivated 
-          ? "bg-gradient-to-b from-green-950 to-black" 
-          : "bg-gradient-to-b from-red-950 to-black"
-      }`}>
-        <div className={`rounded-2xl p-8 max-w-sm w-full text-center ${
-          isActivated 
-            ? "bg-green-900/50 border-4 border-green-500" 
-            : "bg-red-900/50 border-4 border-red-500"
-        }`}>
-          {/* Big Status Icon */}
-          <div className="text-9xl mb-4">
-            {isActivated ? "✅" : "❌"}
+  const isGranted = result.valid && result.is2026;
+
+  return (
+    <div className="min-h-[85vh] flex items-center justify-center p-4">
+      <div
+        className={`max-w-md w-full p-8 text-center space-y-5 border ${
+          isGranted
+            ? "bg-[#111914] border-emerald-400/60"
+            : result.isLegacy2025
+            ? "bg-[#18150E] border-amber-400/60"
+            : "bg-[#1A1010] border-[#E52E2D]"
+        }`}
+      >
+        {isGranted ? (
+          <CheckCircle2 className="w-16 h-16 text-emerald-400 mx-auto" />
+        ) : result.isLegacy2025 ? (
+          <AlertTriangle className="w-16 h-16 text-amber-400 mx-auto" />
+        ) : (
+          <XCircle className="w-16 h-16 text-[#E52E2D] mx-auto" />
+        )}
+
+        <div>
+          <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#9A968C]">
+            {result.isLegacy2025 ? (
+              "ESKİ 2025 QR KODU"
+            ) : (
+              <>
+                KAPI KONTROLÜ · <span lang="en">KIKI ’27</span>
+              </>
+            )}
           </div>
-          
-          {/* Status Text */}
-          <h1 className={`text-4xl font-bold mb-4 ${
-            isActivated ? "text-green-400" : "text-red-400"
-          }`}>
-            {isActivated ? "ENTRY OK" : "NO ENTRY"}
+          <h1
+            className={`font-serif-editorial text-4xl mt-1 ${
+              isGranted
+                ? "text-emerald-300"
+                : result.isLegacy2025
+                ? "text-amber-300"
+                : "text-[#E52E2D]"
+            }`}
+          >
+            {isGranted
+              ? "Giriş Onaylı"
+              : result.isLegacy2025
+              ? "2025 Arşiv Bileti"
+              : "Onaysız Kart"}
           </h1>
-          
-          {/* Guest Details */}
-          <div className={`rounded-xl p-4 mt-4 ${
-            isActivated ? "bg-green-950/50" : "bg-red-950/50"
-          }`}>
-            <p className="text-white text-2xl font-bold">
-              {ticketData.ticket.user.name}
-            </p>
-            <p className="text-white/60 mt-1">
-              📞 {ticketData.ticket.user.phone}
-            </p>
+        </div>
+
+        <div className="p-4 bg-[#0E0E0D] border border-[#ECE9E1]/15 space-y-1">
+          <div className="font-display font-bold text-2xl text-[#ECE9E1]">
+            {result.ticket.user.name}
           </div>
-          
-          {/* Status Badge */}
-          <div className={`mt-4 inline-block px-4 py-2 rounded-full text-sm font-bold ${
-            isActivated 
-              ? "bg-green-500 text-white" 
-              : isPending
-                ? "bg-yellow-500 text-black"
-                : "bg-red-500 text-white"
-          }`}>
-            {isActivated 
-              ? "✓ ACTIVATED" 
-              : isPending 
-                ? "⏳ PAYMENT PENDING" 
-                : "✗ NOT ACTIVATED"}
-          </div>
-          
-          {/* Additional Message */}
-          {!isActivated && (
-            <p className="mt-4 text-white/70 text-sm">
-              {isPending 
-                ? "Guest needs to complete payment" 
-                : "Ticket has not been activated"}
-            </p>
+          {result.ticket.vipNumber && (
+            <div className="font-mono-code text-xs text-[#9A968C]">
+              NO. {String(result.ticket.vipNumber).padStart(3, "0")} ·{" "}
+              {result.ticket.stayTierName}
+            </div>
           )}
-          
-          {/* Close Button */}
-          <button
-            onClick={() => window.close()}
-            className="mt-6 w-full py-3 bg-white/20 hover:bg-white/30 text-white rounded-lg transition"
-          >
-            Close
-          </button>
+          {result.ticket.user.phone && (
+            <div className="font-mono-code text-xs text-[#9A968C]">
+              {result.ticket.user.phone}
+            </div>
+          )}
+        </div>
+
+        {result.ticket.joinedEvents && result.ticket.joinedEvents.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {result.ticket.joinedEvents.map((ev) => (
+              <span
+                key={ev.id}
+                className="px-2 py-0.5 border border-[#ECE9E1]/15 text-xs text-[#ECE9E1]"
+              >
+                {ev.title}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="font-mono-code text-xs text-[#9A968C]">
+          {result.message}
         </div>
       </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }

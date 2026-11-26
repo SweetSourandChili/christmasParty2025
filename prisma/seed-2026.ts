@@ -1,0 +1,309 @@
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log("Seeding kiki '26 (non-destructive)...");
+
+  const existingSettings = await prisma.edition2026Settings.findFirst();
+  if (!existingSettings) {
+    await prisma.edition2026Settings.create({
+      data: {
+        eventTitle: "kiki ’26 — yılbaşı evi",
+        eventDate: "2026-12-31T20:00:00+03:00",
+        venueTitle: "Yılbaşı Evi · İstanbul",
+        venueAddress: "Konum, kaydı onaylanan misafirlere burada açılacak",
+        venueTeaser:
+          "İki katlı ev, sağlam ses sistemi, açık teras ve sabah kahvaltısına kadar süre sınırı yok.",
+        baseExpensePrice: 1200,
+        baseExpensePricingMode: "FIXED",
+        baseExpenseTotalPool: 0,
+        housePricingMode: "TIERED",
+        houseFixedPrice: 0,
+        houseTotalPool: 0,
+        paymentNote:
+          "Ödemeyi FAST/IBAN ile gönderirken açıklama kısmına adını yazmayı unutma.",
+        secretSantaBudget: "500 ₺",
+        gamesPrizeTitle: "Büyük Ödül: Gece İçecek Payı Bizden + 2026 Şampiyonluk Kupası",
+        gamesPrizeDescription:
+          "31 Aralık gecesi 03:00 itibarıyla KIKI Puanı lideri olan kişi ödülü alır. Gizli görevler ve İddia Borsası ile puan topla.",
+      },
+    });
+    console.log("Created default Edition2026Settings");
+  }
+
+  const existingEventsCount = await prisma.event2026.count();
+  if (existingEventsCount === 0) {
+    const starterEvents = [
+      {
+        title: "Yılbaşı Akşam Yemeği",
+        description:
+          "Masa etrafında uzun yılbaşı yemeği, sıcak mezeler ve gece yarısı sonrası atıştırmalıklar.",
+        category: "DINNER",
+        icon: "🍽",
+        startTime: "20:30",
+        endTime: "22:30",
+        sortOrder: 1,
+        pricingMode: "FIXED",
+        price: 650,
+        isMandatory: false,
+        isActive: true,
+        isFeatured: true,
+      },
+      {
+        title: "Ortak Bar & İçecek Havuzu",
+        description:
+          "Gece boyu ortak kokteyller, mikserler, buz ve 00:00 şampanya kadehi.",
+        category: "DRINKS",
+        icon: "🥂",
+        startTime: "20:00",
+        endTime: "04:00",
+        sortOrder: 2,
+        pricingMode: "FIXED",
+        price: 850,
+        isMandatory: false,
+        isActive: true,
+        isFeatured: true,
+      },
+      {
+        title: "Canlı Rap Seti",
+        description: "Gece yarısına doğru alt katta yüksek tempolu canlı rap seti.",
+        category: "RAP",
+        icon: "🎤",
+        startTime: "22:45",
+        endTime: "23:45",
+        sortOrder: 3,
+        pricingMode: "FREE",
+        price: 0,
+        isMandatory: false,
+        isActive: true,
+        isFeatured: true,
+      },
+      {
+        title: "00:00 Geri Sayım & DJ Kabini",
+        description: "Yeni yıla giriş ve sabaha kadar kesintisiz DJ setleri.",
+        category: "DJ",
+        icon: "🎧",
+        startTime: "23:55",
+        endTime: "05:00",
+        sortOrder: 4,
+        pricingMode: "FREE",
+        price: 0,
+        isMandatory: true,
+        isActive: true,
+        isFeatured: true,
+      },
+    ];
+
+    for (const ev of starterEvents) {
+      await prisma.event2026.create({ data: ev });
+    }
+    console.log(`Created ${starterEvents.length} starter 2026 events`);
+  }
+
+  const existingAwardsCount = await prisma.awardCategory.count();
+  if (existingAwardsCount === 0) {
+    const awards = [
+      { title: "Gecenin Kombini", description: "En iyi giyinen", emoji: "🖤" },
+      { title: "Pistten İnmeyen", description: "Hoparlörün önünden ayrılmayan", emoji: "🔥" },
+      { title: "Kaos Mimarı", description: "Her efsane anı başlatan", emoji: "⚡" },
+      { title: "Sabahçı", description: "Kahvaltıya kadar ayakta kalan", emoji: "☕" },
+    ];
+    for (const a of awards) {
+      await prisma.awardCategory.create({ data: a });
+    }
+  }
+
+  const admin = await prisma.user.findFirst({ where: { isAdmin: true } });
+
+  const existingPollsCount = await prisma.poll.count();
+  if (existingPollsCount === 0 && admin) {
+    await prisma.poll.create({
+      data: {
+        question: "Bu sene gece yarısı sonrası nasıl bir müzik ağırlığı olsun?",
+        optionsJson: JSON.stringify([
+          { id: "opt1", label: "House & Melodic Techno" },
+          { id: "opt2", label: "Türkçe Rap & Trap" },
+          { id: "opt3", label: "2000ler & Karışık Club" },
+        ]),
+        isActive: true,
+        createdById: admin.id,
+      },
+    });
+  }
+
+  // Starter Mission Templates
+  const existingMissions = await prisma.missionTemplate.count();
+  if (existingMissions === 0) {
+    const missions = [
+      {
+        title: "DJ Kabinine İlk Dokunuş",
+        description: "Kabine gidip 1 şarkı öner ve en az 2 kişiden oy al.",
+        difficulty: "EASY",
+        points: 100,
+        phase: "PREPARTY",
+        needsTarget: false,
+      },
+      {
+        title: "İlan Panosunu İşaretle",
+        description: "Ana sayfadaki etkileşimli ilan panosuna komik bir not veya iddia yapıştır.",
+        difficulty: "EASY",
+        points: 80,
+        phase: "PREPARTY",
+        needsTarget: false,
+      },
+      {
+        title: "Duvara İlk Kare",
+        description: "Duvar’a kombini, hazırlığı veya eski bir 2025 anısını anlatan paylaşım bırak.",
+        difficulty: "MEDIUM",
+        points: 140,
+        phase: "PREPARTY",
+        needsTarget: false,
+      },
+      {
+        title: "2025 Nostalji Tuzağı",
+        description: "Hedef kişiye hiç çaktırmadan 2025 partisinden bir olayı kendi ağzıyla anlattır.",
+        difficulty: "MEDIUM",
+        points: 200,
+        phase: "PARTY",
+        needsTarget: true,
+      },
+      {
+        title: "Aynı Anda Kadeh",
+        description: "Hedef kişiyle göz göze gelip tam aynı saniyede kadeh kaldır, başka kimseye çaktırma.",
+        difficulty: "EASY",
+        points: 120,
+        phase: "PARTY",
+        needsTarget: true,
+      },
+      {
+        title: "Gizli Selfie",
+        description: "Hedef kişi kadrajdayken ama farkında değilken fotoğraf çekip Duvar’a yükle.",
+        difficulty: "CHAOS",
+        points: 260,
+        phase: "PARTY",
+        needsTarget: true,
+      },
+      {
+        title: "Yanlış Şarkı Savunması",
+        description: "Herkesin önünde en alakasız şarkının o gecenin en iyi parçası olduğunu 30 saniye ciddiyetle savun.",
+        difficulty: "MEDIUM",
+        points: 180,
+        phase: "PARTY",
+        needsTarget: false,
+      },
+      {
+        title: "Gizli DJ Talebi",
+        description: "Hedef kişiye kendi adını vermeden onun adına kabine şarkı ekletmesini sağla.",
+        difficulty: "CHAOS",
+        points: 250,
+        phase: "PARTY",
+        needsTarget: true,
+      },
+    ];
+    for (const m of missions) {
+      await prisma.missionTemplate.create({ data: m });
+    }
+    console.log(`Created ${missions.length} starter MissionTemplate items`);
+  }
+
+  // Starter Prediction Markets
+  const existingPredictions = await prisma.predictionMarket.count();
+  if (existingPredictions === 0 && admin) {
+    const markets = [
+      {
+        question: "31 Aralık gecesi eve en son kim adım atar?",
+        description: "Kapı QR okutma saatine göre belirlenir.",
+        optionsJson: JSON.stringify([
+          { id: "p1_a", label: "22:00 öncesi herkes içeride olur" },
+          { id: "p1_b", label: "22:00 – 23:30 arası son gelen çıkar" },
+          { id: "p1_c", label: "00:00'ı dışarıda yakalayan mutlaka olur" },
+        ]),
+        createdById: admin.id,
+      },
+      {
+        question: "Saat 03:30'da hâlâ ayakta kaç kişi kalır?",
+        description: "Salonda müzik dinleyen veya mutfakta sohbet eden herkes sayılır.",
+        optionsJson: JSON.stringify([
+          { id: "p2_a", label: "5 kişiden az (erken dağılırız)" },
+          { id: "p2_b", label: "5 – 12 kişi arası (sağlam çekirdek)" },
+          { id: "p2_c", label: "12+ kişi (sabah kahvaltısı garanti)" },
+        ]),
+        createdById: admin.id,
+      },
+      {
+        question: "Gece ilk kadehi / bardağı kim düşürür?",
+        description: "Ufak kazalar puan kazandırır.",
+        optionsJson: JSON.stringify([
+          { id: "p3_a", label: "00:00 öncesi mutfakta gider" },
+          { id: "p3_b", label: "00:00 – 02:00 arası pistte gider" },
+          { id: "p3_c", label: "Hiçbir şey kırılmaz (imkansız ama)" },
+        ]),
+        createdById: admin.id,
+      },
+      {
+        question: "DJ kabininde geceye damga vuran tür hangisi olur?",
+        description: "En çok kalabalık toplayan set.",
+        optionsJson: JSON.stringify([
+          { id: "p4_a", label: "Türkçe Rap & Trap" },
+          { id: "p4_b", label: "House / Melodic Techno" },
+          { id: "p4_c", label: "2000'ler Türkçe Pop (her zaman kazanır)" },
+        ]),
+        createdById: admin.id,
+      },
+    ];
+    for (const m of markets) {
+      await prisma.predictionMarket.create({ data: m });
+    }
+    console.log(`Created ${markets.length} starter PredictionMarket items`);
+  }
+
+  // Starter Bulletin Board Notes
+  const existingBoard = await prisma.boardNote.count();
+  if (existingBoard === 0 && admin) {
+    const notes = [
+      {
+        authorId: admin.id,
+        content: "Bu sene sahne performansı yok — erken gelip yemek masasını kuran kazanır.",
+        color: "cream",
+        sticker: "★ 2026",
+        posX: 8,
+        posY: 14,
+        rotation: -2.5,
+      },
+      {
+        authorId: admin.id,
+        content: "Büyük ödül açıklandı: 03:00 lideri içecek payını bizden alıyor. İddia Borsası açık.",
+        color: "vermilion",
+        sticker: "ÖDÜL",
+        posX: 38,
+        posY: 22,
+        rotation: 2,
+      },
+      {
+        authorId: admin.id,
+        content: "Sabah kahvaltısı için sucuk + filtre kahve lobisi kuruluyor, not bırakın.",
+        color: "kraft",
+        sticker: "06:00",
+        posX: 66,
+        posY: 12,
+        rotation: -1.5,
+      },
+    ];
+    for (const n of notes) {
+      await prisma.boardNote.create({ data: n });
+    }
+    console.log(`Created ${notes.length} starter BoardNote pins`);
+  }
+
+  console.log("2026 seed complete.");
+}
+
+main()
+  .catch((e) => {
+    console.error("2026 seed failed:", e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

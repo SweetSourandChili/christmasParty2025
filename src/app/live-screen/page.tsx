@@ -1,0 +1,358 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Maximize2, Minimize2 } from "lucide-react";
+import Countdown2026 from "@/components/Countdown2026";
+
+interface LiveScreenPayload {
+  settings: {
+    eventTitle: string;
+    eventDate: string;
+    venueTitle: string;
+    partyNightMode: boolean;
+    liveAnnouncement: string | null;
+    gamesPrizeTitle: string;
+    missionsLiveMode: boolean;
+  };
+  enrolledCount: number;
+  realEnrolledCount: number;
+  checkedInCount: number;
+  events: {
+    id: string;
+    title: string;
+    category: string;
+    startTime: string | null;
+    endTime: string | null;
+  }[];
+  nowPlaying: {
+    id: string;
+    title: string;
+    artist: string;
+    requestedBy: string;
+  } | null;
+  upNext: {
+    id: string;
+    title: string;
+    artist: string;
+    votes: number;
+  }[];
+  photos: {
+    id: string;
+    imageUrl: string | null;
+    caption: string;
+    authorName: string;
+  }[];
+  boardNotes: {
+    id: string;
+    content: string;
+    color: string;
+    sticker: string | null;
+    authorName: string;
+  }[];
+  leaderboard: {
+    id: string;
+    name: string;
+    kikiPoints: number;
+  }[];
+  markets: {
+    id: string;
+    question: string;
+    totalPool: number;
+    options: { id: string; label: string; pct: number }[];
+  }[];
+}
+
+export default function LiveScreenPage() {
+  const [data, setData] = useState<LiveScreenPayload | null>(null);
+  const [error, setError] = useState(false);
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const [clock, setClock] = useState("");
+  const [isFs, setIsFs] = useState(false);
+
+  const load = async () => {
+    try {
+      const res = await fetch("/api/2026/live-screen", { cache: "no-store" });
+      if (!res.ok) {
+        setError(true);
+        return;
+      }
+      setData(await res.json());
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    const poll = setInterval(load, 10000);
+    return () => clearInterval(poll);
+  }, []);
+
+  useEffect(() => {
+    const tick = () =>
+      setClock(
+        new Date().toLocaleTimeString("tr-TR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      );
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (!data?.photos?.length) return;
+    const t = setInterval(
+      () => setPhotoIdx((i) => (i + 1) % data.photos.length),
+      7000
+    );
+    return () => clearInterval(t);
+  }, [data?.photos?.length]);
+
+  const toggleFullscreen = async () => {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.();
+      setIsFs(true);
+    } else {
+      await document.exitFullscreen?.();
+      setIsFs(false);
+    }
+  };
+
+  if (!data) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
+        {error ? (
+          <>
+            <p className="text-sm text-[#9A968C]">
+              Canlı ekran verisi şu an yüklenemedi.
+            </p>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={load} className="btn-neon text-xs">
+                Tekrar Dene
+              </button>
+              <Link href="/" className="btn-ghost text-xs">
+                ← Ana Sayfa
+              </Link>
+            </div>
+          </>
+        ) : (
+          <div className="spinner" />
+        )}
+      </div>
+    );
+  }
+
+  const currentPhoto =
+    data.photos.length > 0 ? data.photos[photoIdx % data.photos.length] : null;
+
+  return (
+    <div className="min-h-screen bg-[#0E0E0D] text-[#ECE9E1] flex flex-col justify-between p-4 sm:p-6">
+      {/* Top Broadcast Strip */}
+      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ECE9E1]/15">
+        <div className="flex items-center gap-4">
+          <Link
+            href="/"
+            className="text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] flex items-center gap-1"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            kiki ’27
+          </Link>
+          <span className="font-mono-code text-xs px-2 py-0.5 bg-[#E52E2D] text-white uppercase tracking-widest">
+            CANLI PARTİ EKRANI
+          </span>
+          <span className="font-mono-code text-xs text-[#9A968C]">
+            {data.checkedInCount > 0
+              ? `${data.checkedInCount} / ${data.realEnrolledCount} kişi kapıdan geçti`
+              : `${data.enrolledCount} kişi listede`}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <span className="font-mono-code text-lg sm:text-2xl font-bold tabular-nums">
+            {clock}
+          </span>
+          <button
+            onClick={toggleFullscreen}
+            className="p-2 border border-[#ECE9E1]/20 text-[#9A968C] hover:text-[#ECE9E1] cursor-pointer"
+            title="Tam Ekran"
+          >
+            {isFs ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        </div>
+      </header>
+
+      {data.settings.liveAnnouncement && (
+        <div className="my-3 py-2 px-4 bg-[#E52E2D] text-white font-mono-code text-sm text-center">
+          DUYURU: {data.settings.liveAnnouncement}
+        </div>
+      )}
+
+      {/* Main 12-Col TV Layout */}
+      <div className="flex-1 grid lg:grid-cols-12 gap-5 py-5">
+        {/* Left: Countdown + DJ Booth + Timetable */}
+        <div className="lg:col-span-4 flex flex-col justify-between gap-5">
+          <div className="club-card p-5 space-y-3">
+            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+              00:00 GERİ SAYIM
+            </div>
+            <Countdown2026 targetDate={data.settings.eventDate} compact />
+          </div>
+
+          <div className="club-card-crimson p-5 space-y-3">
+            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
+              DJ KABİNİ
+            </div>
+            {data.nowPlaying ? (
+              <div>
+                <div className="font-serif-editorial text-2xl text-[#ECE9E1]">
+                  {data.nowPlaying.title}
+                </div>
+                <div className="text-xs text-[#9A968C]">
+                  {data.nowPlaying.artist} · {data.nowPlaying.requestedBy}
+                </div>
+              </div>
+            ) : (
+              <div className="text-sm text-[#9A968C]">Kabin sırada bekliyor...</div>
+            )}
+
+            {data.upNext.length > 0 && (
+              <div className="pt-3 border-t border-[#ECE9E1]/15 space-y-1.5">
+                <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
+                  Sıradaki parçalar
+                </div>
+                {data.upNext.map((s, idx) => (
+                  <div key={s.id} className="flex justify-between text-xs">
+                    <span className="truncate pr-2">
+                      {idx + 1}. {s.title} — {s.artist}
+                    </span>
+                    <span className="font-mono-code text-[#9A968C] shrink-0">
+                      ▲ {s.votes}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="club-card p-5 space-y-2">
+            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+              GECENİN AKIŞI
+            </div>
+            {data.events.map((ev) => (
+              <div
+                key={ev.id}
+                className="flex items-center justify-between text-xs py-1.5 border-b border-[#ECE9E1]/10"
+              >
+                <span className="font-medium text-[#ECE9E1]">{ev.title}</span>
+                <span className="font-mono-code text-[#9A968C]">
+                  {ev.startTime || ev.category}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Center: Live Photo Reel */}
+        <div className="lg:col-span-5 club-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C] mb-3">
+            <span>DUVARDAN CANLI KARELER</span>
+            <span>
+              {data.photos.length > 0
+                ? `${(photoIdx % data.photos.length) + 1} / ${data.photos.length}`
+                : "0 FOTOĞRAF"}
+            </span>
+          </div>
+
+          {currentPhoto?.imageUrl ? (
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="bg-[#F2EFE9] text-[#141412] p-3 pb-5">
+                <img
+                  src={currentPhoto.imageUrl}
+                  alt={currentPhoto.caption}
+                  className="w-full max-h-[380px] object-cover"
+                />
+                <div className="mt-3 flex items-center justify-between font-mono-code text-xs">
+                  <span className="truncate pr-2">{currentPhoto.caption}</span>
+                  <span className="opacity-65 shrink-0">— {currentPhoto.authorName}</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-sm text-[#9A968C] text-center px-6">
+              Duvar’a fotoğraf yüklendikçe burada otomatik dönecek.
+            </div>
+          )}
+        </div>
+
+        {/* Right: Leaderboard + Live Prediction Odds + Board */}
+        <div className="lg:col-span-3 flex flex-col justify-between gap-5">
+          <div className="club-card p-5 space-y-2.5">
+            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
+              OYUN LİDERLERİ · KP
+            </div>
+            {data.leaderboard.map((u, idx) => (
+              <div
+                key={u.id}
+                className="flex items-center justify-between text-xs py-1 border-b border-[#ECE9E1]/10"
+              >
+                <span className="text-[#ECE9E1]">
+                  {idx + 1}. {u.name}
+                </span>
+                <span className="font-mono-code font-bold text-[#ECE9E1]">
+                  {u.kikiPoints} KP
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {data.markets[0] && (
+            <div className="club-card p-5 space-y-3">
+              <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+                CANLI İDDİA BORSASI
+              </div>
+              <div className="font-semibold text-sm text-[#ECE9E1]">
+                {data.markets[0].question}
+              </div>
+              <div className="space-y-1.5">
+                {data.markets[0].options.map((o) => (
+                  <div key={o.id} className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="truncate pr-2 text-[#ECE9E1]">{o.label}</span>
+                      <span className="font-mono-code text-[#9A968C]">{o.pct}%</span>
+                    </div>
+                    <div className="h-1.5 bg-[#0E0E0D]">
+                      <div
+                        className="h-full bg-[#E52E2D]"
+                        style={{ width: `${o.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="club-card p-5 space-y-2">
+            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+              PANO NOTLARI
+            </div>
+            {data.boardNotes.slice(0, 3).map((n) => (
+              <div
+                key={n.id}
+                className="p-2.5 bg-[#F2EFE9] text-[#141412] text-[11px]"
+              >
+                {n.content}{" "}
+                <span className="font-mono-code opacity-60">— {n.authorName}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

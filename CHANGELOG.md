@@ -1,0 +1,125 @@
+# KIKI // AFTER HOURS 2026 — Changelog
+
+All notable updates to this repository are recorded here chronologically.
+
+---
+
+## [2026-11-26] Vercel Build Script & Release Prep
+- **Prisma Generate on Build (`package.json`)**: Updated `scripts.build` to `prisma generate && next build` and added `"postinstall": "prisma generate"` so Vercel always regenerates the Prisma Client for 2026/2027 models during deployment.
+
+---
+
+## [2026-11-26] Auth Error Mapping, Show/Hide Password & Flexible Turkish Phone Matching
+- **Human Auth Error Mapping (`src/lib/authErrors.ts`, `src/lib/auth.ts`, `src/app/login/page.tsx`, `src/app/register/page.tsx`)**: Replaced raw server exception strings with clean auth codes (`MISSING_CREDENTIALS`, `USER_NOT_FOUND`, `OAUTH_ONLY`, `EMAIL_NOT_VERIFIED`, `INVALID_PASSWORD`), mapped all login/registration errors into friendly `TR`/`EN` messages, and added show/hide password eye toggles.
+- **Flexible Phone Matching (`src/lib/phone.ts`, `src/lib/userLookup.ts`, `src/app/api/auth/register/route.ts`)**: Added `extractTurkishCore10` and `getPhoneLookupVariants` so login and duplicate-checks match seamlessly across `+905...`, `905...`, `05...`, bare `5...` (10-digit legacy format), and formatted numbers with spaces/dashes/parentheses.
+
+---
+
+## [2026-11-26] Live Screen Dev Prisma HMR Singleton Fix & Resilience
+- **Prisma HMR Refresh (`src/lib/prisma.ts`)**: Bumped dev singleton key to `prisma2027v2` (disconnecting stale prior HMR clients) so schema updates like `User.lastLogin2026At` work immediately in running dev servers without manual restart crashes.
+- **Hardened Live Screen (`src/app/api/2026/live-screen/route.ts`, `src/app/live-screen/page.tsx`)**: Added safe author fallbacks, fallback leaderboard query guard, and an explicit retry / back-home state instead of an infinite spinner when `/api/2026/live-screen` errors.
+
+---
+
+## [2026-11-26] Mobile Login Navigation Fix & Active 2027 User Filtering (`lastLogin2026At`)
+- **Mobile "Katıl" & Back-Loop Fix (`MobileBottomNav.tsx`, `login/page.tsx`, `register/page.tsx`, protected pages)**: Kept bottom nav visible on `/login` & `/register`, pointed logged-out `Katıl` directly to `/register?next=/enroll`, added `← Ana sayfaya dön` exit links, and converted unauthenticated client redirects from `router.push` to `router.replace`.
+- **Dormant 2025 Account Filtering (`prisma/schema.prisma`, `src/lib/activeUsers2026.ts`, `src/lib/auth.ts`, `register/route.ts`, `link-legacy/route.ts`, `guests`, `missions`, `live-screen`, `awards`, `overview`, `admin`, `notifications`)**: Added nullable `User.lastLogin2026At`, recorded it on sign-in/sign-up/merge, and filtered all 2027 lists, leaderboards, mission targets, mentions, awards, notifications, and counts by `ACTIVE_2026_USER_WHERE` without altering 2025 collections or archive login access.
+
+---
+
+## [2026-11-26] Wired Live `GEMINI_API_KEY` & Switched `/api/chat` to `gemini-3.5-flash-lite`
+- **Environment & Model Fix (`.env`, `src/app/api/chat/route.ts`)**: Added `GEMINI_API_KEY` and `GEMINI_MODEL="gemini-3.5-flash-lite"` to `.env`, and updated `/api/chat`'s default model to `gemini-3.5-flash-lite` after live probing showed `gemini-2.5-flash-lite` returned 404 while `gemini-3.5-flash-lite` returned HTTP 200 with structured JSON output.
+
+---
+
+## [2026-11-26] Mobile-First Ergonomics, Installable PWA & Live-Backend Native Wrapper
+- **PWA & Icons (`src/app/manifest.ts`, `public/sw.js`, `public/icons/*.png`, `src/app/layout.tsx`)**: Added Web App Manifest, non-API-caching service worker, `viewportFit: "cover"`, Apple Web App meta tags, and generated `180/192/512px` KIKI ’27 app icons.
+- **Mobile Navigation & Touch UX (`MobileBottomNav.tsx`, `InstallAppBanner.tsx`, `Navbar.tsx`, `KikiConcierge.tsx`, `SmartGuideNudge.tsx`, `globals.css`, `messages/page.tsx`, `games/page.tsx`, `admin/page.tsx`)**: Added 5-tab thumb-friendly bottom nav bar (`xl:hidden`), Android 1-click install / iPhone Safari 2-step install modal, 16px iOS-zoom-safe inputs, WhatsApp-style DM thread view on mobile, min-width table scrolling, and non-overlapping floating button heights.
+- **Live-Backend Mobile Distribution (`capacitor.config.ts`, `MOBILE_APP.md`)**: Configured Capacitor pointing to a single live backend URL for standalone Android `.apk` generation and documented local Wi-Fi testing + store-less iOS/Android distribution.
+
+---
+
+## [2026-11-26] Navbar Overflow Fix, Pixelify Turkish Font, Dotted-`İ` Cleanup & Free-Tier Gemini Chat
+- **Uniform Pixel Font (`src/app/layout.tsx`, `src/app/globals.css`, `src/lib/themes2026.ts`)**: Replaced `Silkscreen` (missing `Ğ ğ İ ı Ş ş`) with `Pixelify Sans` (verified 100% Turkish glyph support) alongside `Press Start 2P`, and added `latin-ext` subsets to all loaded fonts so every letter renders uniformly.
+- **Navbar Overflow Fix (`src/components/Navbar.tsx`, `src/app/globals.css`)**: Moved desktop navigation to `xl:flex` with inner `overflow-x-auto no-scrollbar`, concise link labels, compact `matrix`/`pixel` nav sizing, and `shrink-0` right controls so icons/buttons never overflow off-screen.
+- **Turkish Dotted-`İ` Fix (`LanguageProvider.tsx`, `dashboard`, `ticket`, `enroll`, `PassStamps.tsx`, `ThemeTransitionOverlay.tsx`, `FestiveQRCode.tsx`, etc.)**: Synced `<html lang>`, replaced `kiki ’27` in `uppercase` headers with ASCII `KIKI ’27`, added `lang="en"` on English uppercase badges/labels, removed CSS `uppercase` from dynamic `.stamp-badge`, and updated `Edition2026Settings.gamesPrizeTitle` to `2027`.
+- **Free-Tier Rate-Limited AI Concierge (`src/app/api/chat/route.ts`, `src/lib/chatRateLimit.ts`, `src/components/KikiConcierge.tsx`)**: Added `/api/chat` wired to `gemini-2.5-flash-lite` under dual free-tier limits (`5/min · 20/day` per user, `10/min · 200/day` global) with live pricing/event context, whitelisted JSON theme/navigation actions, and automatic local NLU fallback when unconfigured or rate-limited.
+
+---
+
+## [2026-11-26] Full-Site Thematic Font Cascade & Choreographed Switch Animations
+- **All-Site Typography Enforcement (`src/app/layout.tsx`, `src/app/globals.css`)**: Added Turkish-ready `Silkscreen`, `Chakra_Petch`, and `Lora` fonts and wired CSS variable cascades across headings, body text, buttons, inputs, and mono labels (making `8-Bit Pixel` 100% pixel across the entire site, `Matrix` 100% monospace, `Doomsday`/`Cyberpunk`/`Arcade` angular tech, and `Dune`/`LOTR`/`Gotham`/`Upside Down` epic serif).
+- **Theme Transition Animations & Audio (`src/components/ThemeTransitionOverlay.tsx`, `src/components/ThemeProvider.tsx`, `src/lib/soundFx.ts`, `src/components/ThemeSwitcher.tsx`, `src/components/KikiConcierge.tsx`)**: Added a ~720ms choreographed portal/pixel-shutter/editorial-curtain transition overlay triggered smoothly on theme switches (`220ms` swap point) along with `playThemeShift()` synthesized sound cues.
+
+---
+
+## [2026-11-26] Full-Site Multi-Theme Overhaul, Chrome Portal Fix, Smarter Bot & `kiki ’27` Rebrand
+- **Chrome Theme Studio Portal Fix (`src/components/ThemeSwitcher.tsx`, `src/components/Navbar.tsx`)**: Moved Theme Studio modal into `createPortal(..., document.body)` with `z-[9999]`, sticky header, and body scroll lock so Chrome nav/bars never clip or crush theme options; tightened desktop navbar spacing and added active universe pill.
+- **Full-Site Theme Transformation (`public/themes/*.png`, `src/app/layout.tsx`, `src/lib/themes2026.ts`, `src/app/globals.css`, `src/components/ClubAtmosphere.tsx`)**: Generated 10 dark widescreen theme artworks (`doomsday`, `dune`, `lotr`, `arcade`, `pixel`, `cyberpunk`, `gotham`, `stranger`, `winter`, `vapor`), added 5 Turkish-ready Google Fonts (`Cinzel`, `Oxanium`, `Audiowide`, `Press Start 2P`, `VT323`), mapped per-theme typography/corner/shadow tokens, and harmonized global utility classes while keeping `/2025`, thermal receipts, and the Theme Studio legible.
+- **Smarter Zero-Cost Local NLU (`src/lib/kikiConcierge.ts`, `src/components/KikiConcierge.tsx`)**: Added Turkish/English stop-word filtering (fixing `"Başka tema nasıl seçebilirim"` vs `"başla"` collisions), restricted typo fuzzy-matching to domain nouns, added conversational `lastIntent` memory, random theme switching, live countdown, and natural party FAQs.
+- **`kiki ’27` / `2027` Rebrand**: Updated user-facing branding, Festive QR center medallion (`’27`), Bulletin stickers, headings, and `Edition2026Settings.eventTitle` to `kiki ’27` / `2027` while leaving MongoDB schema, API paths, and 2025 archive untouched.
+
+---
+
+## [2026-11-26] Zero-Cost Concierge Bot, Festive QR Pass & 12-Theme Atmosphere Engine
+- **Zero-Cost Local Chatbot (`src/lib/kikiConcierge.ts`, `src/components/KikiConcierge.tsx`, `src/components/SmartGuideNudge.tsx`)**: Added an instant bilingual (`TR`/`EN`) site-guide chatbot with fuzzy intent matching, live pricing/lineup/prize awareness, clickable route shortcuts, and direct voice/text theme switching — running 100% locally with `$0` external AI API usage. Repositioned `SmartGuideNudge` above the floating assistant button.
+- **New-Year Designer QR (`src/components/FestiveQRCode.tsx`, `src/app/ticket/page.tsx`)**: Replaced the plain QR box with an ECC-`H` SVG designer QR matrix featuring an Art Deco champagne/crimson New Year filigree frame, ornate finder eyes, `’26` center medallion, and one-tap switcher (`Champagne`, `Crimson`, or `Classic`).
+- **Toggleable 12-Theme Backdrop Studio (`src/lib/themes2026.ts`, `src/components/ThemeProvider.tsx`, `src/components/ThemeSwitcher.tsx`, `src/components/ClubAtmosphere.tsx`, `src/app/globals.css`, `src/components/Navbar.tsx`, `src/app/layout.tsx`)**: Added curated themes (`KIKI Noir`, `Avengers: Doomsday`, `Dune: Arrakis`, `Lord of the Rings`, `80s Arcade`, `8-Bit Pixel`, `The Matrix`, `Night City 2077`, `Gotham Noir`, `Upside Down`, `Alpine Midnight`, `Tokyo After-Hours`) with CSS token theming, custom atmospheric layers, and an explicit Background ON/OFF switch.
+
+---
+
+## [2026-11-26] Pre-Party Games, Interactive Board, Live TV Screen & Tactile UX
+- **Database & Seed (`prisma/schema.prisma`, `prisma/seed-2026.ts`)**:
+  - Added `User.kikiPoints` (`1000` default), `Edition2026Settings` fields (`gamesPrizeTitle`, `gamesPrizeDescription`, `missionsLiveMode`), and 6 new collections (`BoardNote`, `MissionTemplate`, `MissionAssignment`, `PredictionMarket`, `PredictionBet`, `PredictionComment`).
+  - Seeded 8 starter missions, 4 pre-party prediction markets, and 3 starter bulletin notes non-destructively via `npm run seed:2026`.
+- **Games, Board & Live APIs**:
+  - `src/app/api/board/route.ts` & `[id]/route.ts`: Pinned notes CRUD with drag coordinates and +30 KP first-note reward.
+  - `src/app/api/games/missions/route.ts`, `action/route.ts`, & `src/app/api/admin/2026/missions/route.ts`: Pre-party & party secret mission assignment, completion, skipping (max 2), busting (+150 KP / -100 KP), guest suggestions (+50 KP royalty), and admin management.
+  - `src/app/api/games/predictions/route.ts`, `[id]/route.ts`, `[id]/bet/route.ts`, `[id]/comment/route.ts`, `[id]/resolve/route.ts`: Pari-mutuel prediction bourse, atomic KP bets, kulis comments, refunds on delete, and payout settlement.
+  - `src/app/api/2026/live-screen/route.ts`, `src/app/api/2026/ticket/route.ts`, `src/app/api/admin/2026/settings/route.ts`, `src/lib/notifications.ts`: Live screen aggregator, extended ticket telemetry, prize/missions settings persistence, and `MISSION`/`PREDICTION` notifications.
+- **UI, Tactile Animations, Sound & Copywriting**:
+  - Built `/games` (`src/app/games/page.tsx`), `/live-screen` (`src/app/live-screen/page.tsx`), `src/components/BulletinBoard.tsx`, `src/components/PassStamps.tsx`, `src/components/SmartGuideNudge.tsx`, `src/components/AdminGamesManager.tsx`, and `src/lib/soundFx.ts`.
+  - Updated `src/app/globals.css`, `src/app/layout.tsx`, `src/components/Navbar.tsx`, `src/app/page.tsx`, `src/app/enroll/page.tsx`, `src/app/ticket/page.tsx`, `src/app/admin/page.tsx`, `src/app/profile/page.tsx`, and `src/lib/translations2026.ts` with tactile receipt/stamp animations, synthesized audio feedback, dynamic event stamps on passes, smart guide popups, and confident/witty copy.
+
+---
+
+## [2026-11-26] Post-Login Redirect & Form Clearing Fix
+- **Auth Redirect & State Reset (`src/app/login/page.tsx`, `src/app/register/page.tsx`)**: Sanitized `next` / `callbackUrl` targets (defaulting login to `/`), cleared form inputs upon successful credentials login/registration, and switched to full `window.location.assign(nextUrl)` navigation so the NextAuth session cookie hydrates immediately without bouncing back to `/login`.
+
+---
+
+## [2026-11-26] Login MongoDB Regex Fix, Loading UI & Navigation Speedup
+- **MongoDB Error 51111 Fix (`src/lib/userLookup.ts`)**: Added `findUserByEmailSafe` and `findUserByIdentifierSafe` and removed all `mode: "insensitive"` Prisma filters from `src/lib/auth.ts`, `src/app/api/auth/link-legacy/route.ts`, `src/app/api/auth/register/route.ts`, and `src/app/api/auth/send-code/route.ts` so phone logins containing `+` never fail `$regexMatch`.
+- **Loading UX & Speed (`src/app/loading.tsx`, `src/components/NavigationProgress.tsx`, `next.config.ts`, `src/components/Navbar.tsx`)**: Added an editorial loading screen and instant top progress bar, set `devIndicators: false` to hide the `"Compiling"` badge, and removed redundant badge re-fetches on every route change.
+
+---
+
+## [2026-11-26] Editorial Print Redesign & Natural Human Copywriting
+- **Visual System (`src/app/layout.tsx`, `src/app/globals.css`, `ClubAtmosphere.tsx`)**: Replaced neon-glow/glassmorphism styling with an editorial club-poster aesthetic (`#0E0E0D` warm ink-black, `#ECE9E1` paper bone, `#E52E2D` matte vermilion, `Instrument Serif` + `Bricolage Grotesque` + `IBM Plex Mono`, 35mm film grain texture, serrated thermal `.paper-receipt` cards, and sharp hairline borders).
+- **Navigation, Countdown & Live Bar (`Navbar.tsx`, `Countdown2026.tsx`, `PartyLiveOverlay.tsx`)**: Replaced glowing boxes with typographic `kiki ’26` wordmark, hairline tabular countdown, and clean announcement ticker.
+- **Natural Copy & Page Layouts (`src/lib/translations2026.ts`, `prisma/seed-2026.ts`, `page.tsx`, `login/page.tsx`, `register/page.tsx`, `enroll/page.tsx`, `dashboard/page.tsx`, `social/page.tsx`, `lineup/page.tsx`, `playground/page.tsx`, `ticket/page.tsx`, `messages/page.tsx`, `profile/page.tsx`, `admin/page.tsx`, `verify/[ticketId]/page.tsx`, `Link2025Widget.tsx`)**: Rewrote all Turkish & English UI copy in a natural, human friend-group tone and redesigned layouts into asymmetric poster grids, Resident Advisor–style hairline tables, printed receipts, and heavyweight cardstock guest passes.
+
+---
+
+## [2026-11-26] Smart Public Guest Count & Project Governance Docs
+- **Smart Guest Count Curve (`src/lib/guestCount.ts`)**: Added `getDisplayEnrolledCount(realCount)` so public landing metrics show `6` initially and scale smoothly (`0→6`, `3→7`, ..., `14→14`) until reaching `15+`, after which the exact real count is shown.
+- **API & Admin Visibility**:
+  - Updated `src/app/api/2026/overview/route.ts` to expose the curved count for public landing display.
+  - Updated `src/app/api/admin/2026/overview/route.ts` and `src/app/admin/page.tsx` so admin sees both the true enrolled count (`realCount`, used for all financial & split math) and `(public shows X)`.
+- **Documentation & Antigravity Auto-Rules**:
+  - Added `AGENTS.md` at repository root so every future Antigravity chat reads project rules, preserves 2025 data, and updates docs after each step.
+  - Added `SPEC.md`, `TODO.md`, and `CHANGELOG.md`.
+
+---
+
+## [2026-11-26] KIKI // AFTER HOURS 2026 Full Rebuild & 2025 Archive
+- **Database & Seed (`prisma/schema.prisma`, `prisma/seed-2026.ts`)**:
+  - Extended Prisma MongoDB schema with 2026 models (`OAuthAccount`, `Edition2026Settings`, `Event2026`, `Event2026Registration`, `Enrollment2026`, `SocialPost`, `SocialComment`, `SocialReaction`, `SongRequest`, `SongVote`, `SecretSantaParticipant`, `Poll`, `PollVote`, `AwardCategory`, `AwardVote`, `Notification`, `DirectMessage`, `CarpoolRide`, `CarpoolPassenger`, `Contribution2026`).
+  - Preserved all 2025 models untouched and pushed schema via `npx prisma db push` + `npm run seed:2026`.
+- **Auth & 2025 Account Linking (`src/lib/auth.ts`, `src/lib/linkToken.ts`, `src/lib/phone.ts`, `src/app/api/auth/*`)**:
+  - Added email-or-phone credentials login plus conditional Google/Discord/GitHub OAuth.
+  - Added automatic email matching for 2025 accounts, `POST /api/auth/link-intent`, `POST /api/auth/link-legacy`, and `Link2025Widget.tsx`.
+- **UI & Pages**:
+  - Styled Neon After-Hours Club global shell (`src/app/globals.css`, `src/app/layout.tsx`, `Navbar.tsx`, `ClubAtmosphere.tsx`, `PartyLiveOverlay.tsx`, `Countdown2026.tsx`).
+  - Built `/`, `/login`, `/register`, `/enroll`, `/dashboard`, `/social`, `/lineup`, `/playground`, `/ticket`, `/messages`, `/profile`, `/admin`, `/verify/[ticketId]`, and read-only `/2025` archive.
+  - Redirected legacy routes `/performances` → `/2025`, `/events` → `/lineup`, `/tasks` → `/playground?tab=logistics`.

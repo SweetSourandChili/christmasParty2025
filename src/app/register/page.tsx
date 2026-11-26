@@ -1,55 +1,78 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { mapAuthError } from "@/lib/authErrors";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
-  const { t } = useLanguage();
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get("next") || "/enroll";
+  const nextUrl =
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.startsWith("/register") &&
+    !rawNext.startsWith("/login")
+      ? rawNext
+      : "/enroll";
+  const { language, t26 } = useLanguage();
+
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [step, setStep] = useState<"details" | "verification">("details");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    fetch("/api/auth/providers-status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setGoogleEnabled(Boolean(d.google)))
+      .catch(() => {});
+  }, []);
+
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-
     if (password !== confirmPassword) {
-      setError(t("passwordsNotMatch"));
+      setError(
+        language === "tr" ? "Şifreler eşleşmiyor" : "Passwords do not match"
+      );
       return;
     }
-
     if (password.length < 6) {
-      setError(t("passwordMinLength"));
+      setError(
+        language === "tr"
+          ? "Şifre en az 6 karakter olmalı"
+          : "Password must be at least 6 characters"
+      );
       return;
     }
 
     setLoading(true);
-
     try {
       const res = await fetch("/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
-        throw new Error(data.error || "Failed to process request");
+        setError(mapAuthError(data.error, language));
+        return;
       }
-
       setStep("verification");
-    } catch (err: any) {
-      setError(err.message);
+    } catch {
+      setError(mapAuthError(null, language));
     } finally {
       setLoading(false);
     }
@@ -64,208 +87,263 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, password, verificationCode }),
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          password,
+          verificationCode,
+        }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
-        throw new Error(data.error || "Registration failed");
+        setError(mapAuthError(data.error, language));
+        setLoading(false);
+        return;
       }
 
-      router.push("/login?registered=true");
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
+      const signInRes = await signIn("credentials", {
+        identifier: email,
+        password,
+        redirect: false,
+      });
+
+      setName("");
+      setEmail("");
+      setPhone("");
+      setPassword("");
+      setConfirmPassword("");
+      setVerificationCode("");
+
+      if (signInRes?.ok) {
+        window.location.assign(nextUrl);
+      } else {
+        router.push("/login?registered=true");
+      }
+    } catch {
+      setError(mapAuthError(null, language));
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
-      <div className="christmas-card w-full max-w-md p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-christmas-gold mb-2">
-            🎄 {t("registerTitle")}
-          </h1>
-          <p className="text-christmas-cream/70">
-            {t("registerDesc")}
-          </p>
+    <div className="club-card w-full max-w-md p-6 sm:p-9">
+      <div className="mb-7">
+        <div className="flex items-center justify-between mb-2">
+          <span className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+            <span lang="en">KIKI ’27</span> · yeni kayıt
+          </span>
+          <Link
+            href="/"
+            className="text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] transition"
+          >
+            ← {language === "tr" ? "Ana sayfaya dön" : "Back home"}
+          </Link>
         </div>
+        <h1 className="font-serif-editorial italic text-4xl text-[#ECE9E1]">
+          {language === "tr" ? "Adını yazdır." : "Put your name down."}
+        </h1>
+        <p className="text-sm text-[#9A968C] mt-1.5">
+          {language === "tr"
+            ? "Kayıttan sonra doğrudan konaklama ve gece planı seçimine geçeceksin."
+            : "Right after this you’ll choose your stay and night events."}
+        </p>
+      </div>
 
-        {error && (
-          <div className="bg-red-900/50 border border-red-500 text-red-200 px-4 py-3 rounded-lg mb-6">
-            {error}
+      {googleEnabled && step === "details" && (
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={() => signIn("google", { callbackUrl: nextUrl })}
+            className="w-full py-2.5 px-4 bg-[#ECE9E1] hover:bg-white text-[#0E0E0D] font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            {t26("continueWithGoogle")}
+          </button>
+          <div className="relative flex items-center justify-center my-5">
+            <div className="border-t border-[#ECE9E1]/15 w-full" />
+            <span className="px-3 text-[10px] font-mono-code uppercase text-[#9A968C] bg-[#151513]">
+              veya
+            </span>
+            <div className="border-t border-[#ECE9E1]/15 w-full" />
           </div>
-        )}
+        </div>
+      )}
 
-        {step === "details" ? (
-          <form onSubmit={handleSendCode} className="space-y-6">
+      {error && (
+        <div className="mb-5 p-3 border border-[#E52E2D]/50 bg-[#E52E2D]/10 text-[#f7a8a8] text-xs">
+          {error}
+        </div>
+      )}
+
+      {step === "details" ? (
+        <form onSubmit={handleSendCode} className="space-y-4">
+          <div>
+            <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
+              {language === "tr" ? "Ad Soyad" : "Full Name"}
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Deniz Yılmaz"
+              className="input-club"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
+              E-posta
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="deniz@ornek.com"
+              className="input-club"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
+              {language === "tr" ? "Telefon (isteğe bağlı)" : "Phone (optional)"}
+            </label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+90 555 123 4567"
+              className="input-club"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-christmas-gold mb-2">
-                {t("name")}
+              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
+                {language === "tr" ? "Şifre" : "Password"}
               </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="John Doe"
-                className="input-christmas w-full"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-christmas-gold mb-2">
-                {t("email")}
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="john@example.com"
-                className="input-christmas w-full"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-christmas-gold mb-2">
-                {t("phone")}
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+90 555 123 4567"
-                className="input-christmas w-full"
-                required
-              />
-              <p className="text-xs text-christmas-cream/50 mt-1">
-                {t("phoneHint")}
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-christmas-gold mb-2">
-                {t("password")}
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input-christmas w-full"
-                required
-                minLength={6}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-christmas-gold mb-2">
-                {t("confirmPassword")}
-              </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input-christmas w-full"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-christmas w-full"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="spinner w-5 h-5" />
-                  {t("processing")}
-                </span>
-              ) : (
-                t("continueButton")
-              )}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleRegister} className="space-y-6">
-            <div className="text-center mb-4">
-              <p className="text-christmas-cream/70">
-                {t("completeRegistration")}
-              </p>
-              <p className="text-christmas-gold font-medium">{email}</p>
-            </div>
-
-            {/* Temporary notice */}
-            <div className="bg-blue-900/30 border border-blue-500/50 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <span className="text-xl">📧</span>
-                <div>
-                  <p className="text-blue-200 text-sm font-medium">
-                    {t("emailVerificationSoon")}
-                  </p>
-                  <p className="text-blue-200/70 text-xs mt-1">
-                    {t("tempCode")} <strong className="text-christmas-gold">520260</strong>
-                  </p>
-                </div>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••"
+                  className="input-club pr-9"
+                  required
+                  minLength={6}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#9A968C] hover:text-[#ECE9E1] cursor-pointer"
+                  aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-christmas-gold mb-2">
-                {t("verificationCode")}
+              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
+                {language === "tr" ? "Tekrar" : "Confirm"}
               </label>
               <input
-                type="text"
-                value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value)}
-                placeholder="520260"
-                className="input-christmas w-full text-center text-2xl tracking-widest"
-                maxLength={6}
+                type={showPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••"
+                className="input-club"
                 required
               />
             </div>
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-christmas w-full"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="spinner w-5 h-5" />
-                  {t("creatingAccount")}
-                </span>
-              ) : (
-                t("registerButton")
-              )}
-            </button>
+          <button type="submit" disabled={loading} className="btn-neon w-full py-3 text-sm">
+            <span>
+              {loading
+                ? language === "tr"
+                  ? "Bekle..."
+                  : "Please wait..."
+                : language === "tr"
+                ? "Devam Et"
+                : "Continue"}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={handleRegister} className="space-y-4">
+          <div className="p-3.5 border border-[#ECE9E1]/20 bg-[#0E0E0D] text-xs text-[#ECE9E1]">
+            <div className="font-semibold">{email}</div>
+            <div className="text-[#9A968C] mt-1">
+              {language === "tr"
+                ? "Şimdilik doğrulama kodu olarak şunu yaz: "
+                : "Temporary verification code: "}
+              <strong className="font-mono-code text-[#ECE9E1]">520260</strong>
+            </div>
+          </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStep("details");
-                setVerificationCode("");
-              }}
-              className="w-full text-center text-christmas-cream/70 hover:text-christmas-gold transition"
-            >
-              {t("backToDetails")}
-            </button>
-          </form>
-        )}
+          <div>
+            <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
+              {language === "tr" ? "Doğrulama Kodu" : "Verification Code"}
+            </label>
+            <input
+              type="text"
+              value={verificationCode}
+              onChange={(e) => setVerificationCode(e.target.value)}
+              placeholder="520260"
+              className="input-club text-center font-mono-code text-xl tracking-[0.35em]"
+              maxLength={6}
+              required
+            />
+          </div>
 
-        <div className="mt-8 text-center border-t border-christmas-gold/30 pt-6">
-          <p className="text-christmas-cream/70">
-            {t("haveAccount")}{" "}
-            <Link href="/login" className="text-christmas-gold hover:underline">
-              {t("signIn")}
-            </Link>
-          </p>
-        </div>
+          <button type="submit" disabled={loading} className="btn-neon w-full py-3 text-sm">
+            {loading
+              ? language === "tr"
+                ? "Oluşturuluyor..."
+                : "Creating..."
+              : language === "tr"
+              ? "Kaydı bitir ve devam et →"
+              : "Finish & continue →"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStep("details")}
+            className="w-full text-xs text-[#9A968C] hover:text-[#ECE9E1] py-1 cursor-pointer"
+          >
+            ← {language === "tr" ? "Bilgilere dön" : "Back"}
+          </button>
+        </form>
+      )}
+
+      <div className="mt-6 pt-5 border-t border-[#ECE9E1]/10 text-center text-sm text-[#9A968C]">
+        {language === "tr" ? "Zaten hesabın var mı?" : "Already have an account?"}{" "}
+        <Link href="/login" className="text-[#ECE9E1] hover:text-[#E52E2D] underline underline-offset-4">
+          {language === "tr" ? "Giriş Yap" : "Sign in"}
+        </Link>
       </div>
+    </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 pb-24 xl:pb-12">
+      <Suspense
+        fallback={
+          <div className="flex justify-center py-12">
+            <div className="spinner" />
+          </div>
+        }
+      >
+        <RegisterForm />
+      </Suspense>
     </div>
   );
 }
