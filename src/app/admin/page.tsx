@@ -835,7 +835,7 @@ export default function Admin2026Page() {
         <div className="club-card p-6 overflow-x-auto space-y-4">
           {(data.stats.dormant2025Count || 0) > 0 && (
             <div className="text-xs font-mono-code text-[#9A968C] border border-[#ECE9E1]/15 bg-black/25 px-3 py-2">
-              {data.stats.dormant2025Count} eski 2025 hesabı bu yıl henüz giriş yapmadığı için aktif listelerde gizli — ilk girişlerinde otomatik buraya düşerler.
+              {data.stats.dormant2025Count} eski 2025 misafir hesabı /2025 arşivinde saklanıyor — bu yıl herkes yeni hesap açıyor (Admin hesabı aktif kalır).
             </div>
           )}
           <table className="w-full min-w-[600px] text-sm text-left">

@@ -1,23 +1,44 @@
 import { Prisma } from "@prisma/client";
 
 /**
- * Legacy 2025 accounts stay safely preserved in MongoDB (and remain visible
- * in the /2025 archive and able to sign in anytime), but are excluded from all
- * active 2027 guest lists, leaderboards, @mentions, mission targets, awards,
- * and notifications until they sign in or enroll for the new edition at least once.
+ * Legacy 2025 non-admin accounts stay safely preserved in MongoDB (and remain
+ * visible in the /2025 archive), while `archived2025: true` locks them out of
+ * 2027 sign-in and releases their real email/phone so everyone creates a fresh
+ * KIKI '27 account. Active Admin accounts keep `archived2025: false`.
  */
-export const ACTIVE_2026_USER_WHERE: Prisma.UserWhereInput = {
+export const NOT_ARCHIVED_2025_WHERE: Prisma.UserWhereInput = {
   OR: [
-    { lastLogin2026At: { isSet: true, not: null } },
-    { enrollment2026: { isNot: null } },
+    { archived2025: false },
+    { archived2025: null },
+    { archived2025: { isSet: false } },
+  ],
+};
+
+export const ACTIVE_2026_USER_WHERE: Prisma.UserWhereInput = {
+  AND: [
+    NOT_ARCHIVED_2025_WHERE,
+    {
+      OR: [
+        { lastLogin2026At: { isSet: true, not: null } },
+        { enrollment2026: { isNot: null } },
+      ],
+    },
   ],
 };
 
 export const DORMANT_2025_USER_WHERE: Prisma.UserWhereInput = {
-  AND: [
+  OR: [
+    { archived2025: true },
     {
-      OR: [{ lastLogin2026At: null }, { lastLogin2026At: { isSet: false } }],
+      AND: [
+        {
+          OR: [
+            { lastLogin2026At: null },
+            { lastLogin2026At: { isSet: false } },
+          ],
+        },
+        { enrollment2026: { is: null } },
+      ],
     },
-    { enrollment2026: { is: null } },
   ],
 };

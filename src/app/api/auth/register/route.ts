@@ -4,7 +4,13 @@ import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { verifyEmailCode } from "@/lib/email";
 import { logAction } from "@/lib/serverLogger";
-import { getPhoneLookupVariants, normalizePhone } from "@/lib/phone";
+import { NOT_ARCHIVED_2025_WHERE } from "@/lib/activeUsers2026";
+import {
+  extractTurkishCore10,
+  getPhoneLookupVariants,
+  isPlaceholderPhone,
+  normalizePhone,
+} from "@/lib/phone";
 import { findUserByEmailSafe } from "@/lib/userLookup";
 
 export async function POST(request: NextRequest) {
@@ -47,11 +53,32 @@ export async function POST(request: NextRequest) {
       const phoneVariants = getPhoneLookupVariants(cleanPhone);
       const existingUserByPhone = await prisma.user.findFirst({
         where: {
-          OR: phoneVariants.map((p) => ({ phone: p })),
+          AND: [
+            NOT_ARCHIVED_2025_WHERE,
+            { OR: phoneVariants.map((p) => ({ phone: p })) },
+          ],
         },
       });
 
-      if (existingUserByPhone) {
+      let phoneTaken = Boolean(existingUserByPhone);
+      if (!phoneTaken) {
+        const inputCore10 = extractTurkishCore10(cleanPhone);
+        if (inputCore10) {
+          const activeWithPhones = await prisma.user.findMany({
+            where: {
+              AND: [NOT_ARCHIVED_2025_WHERE, { phone: { not: null } }],
+            },
+            select: { id: true, phone: true },
+          });
+          phoneTaken = activeWithPhones.some(
+            (u) =>
+              !isPlaceholderPhone(u.phone) &&
+              extractTurkishCore10(u.phone || "") === inputCore10
+          );
+        }
+      }
+
+      if (phoneTaken) {
         return NextResponse.json(
           { error: "User with this phone number already exists" },
           { status: 400 }
@@ -68,6 +95,7 @@ export async function POST(request: NextRequest) {
         phone: cleanPhone || `oauth:${crypto.randomUUID()}`,
         password: hashedPassword,
         emailVerified: true,
+        archived2025: false,
         lastLogin2026At: new Date(),
       },
     });

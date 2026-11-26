@@ -10,6 +10,7 @@
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
     "seed:2026": "tsx prisma/seed-2026.ts",
+    "archive:2025-users": "tsx prisma/archive-2025-users.ts",
     "db:reset": "npx prisma migrate reset --force && npm run seed"
   },
   "dependencies": {

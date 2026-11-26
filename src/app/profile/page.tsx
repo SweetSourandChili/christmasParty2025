@@ -5,7 +5,6 @@ import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, Save } from "lucide-react";
 import Avatar from "@/components/Avatar";
-import Link2025Widget from "@/components/Link2025Widget";
 import { compressImageFile } from "@/lib/imageUpload";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -266,11 +265,6 @@ export default function ProfilePage() {
             );
           })}
         </div>
-
-        <Link2025Widget
-          is2025Member={profile.is2025Member}
-          onLinked={fetchProfile}
-        />
 
         <div className="pt-2 flex items-center justify-between text-xs text-[#9A968C]">
           <span>

@@ -99,8 +99,8 @@ function LoginForm() {
         </h1>
         <p className="text-sm text-[#9A968C] mt-1.5">
           {language === "tr"
-            ? "2025 hesabın varsa aynı bilgilerle ya da Google ile direkt devam edebilirsin."
-            : "Sign in with Google or your 2025 credentials."}
+            ? "kiki ’27 hesabınla veya Google ile giriş yap. Bu yıl herkes sıfırdan yeni hesap açıyor."
+            : "Sign in with your kiki ’27 credentials or Google. Everyone creates a fresh account this year."}
         </p>
       </div>
 
@@ -241,8 +241,8 @@ function LoginForm() {
 
       <div className="mt-5 p-3 border border-[#ECE9E1]/15 bg-[#0E0E0D] text-xs text-[#9A968C]">
         {language === "tr"
-          ? "Geçen yıl farklı bir e-postayla kayıt olduysan Google ile girdikten sonra Profil ekranından 2025 hesabını bağlayabilirsin."
-          : "Used a different email in 2025? Sign in with Google and merge your 2025 account from Profile."}
+          ? "Geçen yılki (2025) hesaplar /2025 arşivinde kalır. Bu yıl tüm misafirler aynı mail ve telefonla yeni hesap oluşturabilir."
+          : "2025 accounts stay in the /2025 archive. All guests create a fresh kiki ’27 account this year using their email and phone."}
       </div>
 
       <div className="mt-6 pt-5 border-t border-[#ECE9E1]/10 text-center text-sm text-[#9A968C]">

@@ -13,6 +13,7 @@ import { formatDisplayPhone } from "./phone";
 import {
   findUserByEmailSafe,
   findUserByIdentifierSafe,
+  isArchived2025Identifier,
 } from "./userLookup";
 
 const providers: NextAuthOptions["providers"] = [
@@ -37,6 +38,10 @@ const providers: NextAuthOptions["providers"] = [
       const user = await findUserByIdentifierSafe(rawIdentifier);
 
       if (!user) {
+        const archived = await isArchived2025Identifier(rawIdentifier);
+        if (archived) {
+          throw new Error("ARCHIVED_2025_ACCOUNT");
+        }
         throw new Error("USER_NOT_FOUND");
       }
 
@@ -181,6 +186,9 @@ export const authOptions: NextAuthOptions = {
       });
 
       if (existingOAuth) {
+        if (existingOAuth.user.archived2025) {
+          return false;
+        }
         await prisma.user.update({
           where: { id: existingOAuth.user.id },
           data: {
@@ -244,6 +252,7 @@ export const authOptions: NextAuthOptions = {
           email: safeEmail,
           phone: `oauth:${crypto.randomUUID()}`,
           emailVerified: true,
+          archived2025: false,
           lastLogin2026At: new Date(),
           avatarUrl: user.image || null,
           oauthAccounts: {

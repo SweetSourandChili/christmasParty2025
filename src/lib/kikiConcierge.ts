@@ -653,11 +653,11 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Geçen yılki tüm anılar ve performanslar **/2025** arşivinde duruyor. Eski hesabın farklı maildeyse **/profile** üzerinden birleştirebilirsin."
-          : "All 2025 memories & performances live safely in **/2025**. Need to merge a 2025 account from another email? Visit **/profile**.",
+          ? "Geçen yılki tüm anılar ve performanslar **/2025** arşivinde duruyor. Bu yıl herkes **/register** üzerinden sıfırdan yeni **kiki ’27** hesabı açıyor (aynı mail ve telefonla açabilirsin)."
+          : "All 2025 memories & performances live safely in **/2025**. Everyone creates a fresh **kiki ’27** account via **/register** using their email or phone.",
         links: [
           { label: tr ? "2025 Arşivi" : "2025 Archive", href: "/2025" },
-          { label: tr ? "Profil / Bağla" : "Profile", href: "/profile" },
+          { label: tr ? "Yeni Hesap Aç" : "Create Account", href: "/register" },
         ],
       };
     },

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Copy } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import Link2025Widget from "@/components/Link2025Widget";
 import { calculateUserPricing, StayTier } from "@/lib/pricing2026";
 import Avatar from "@/components/Avatar";
 import { playPaperRip, playStampThud } from "@/lib/soundFx";
@@ -294,11 +293,6 @@ export default function EnrollPage() {
               <p className="text-xs font-mono-code text-[#9A968C]">{data.user.email}</p>
             </div>
           </div>
-
-          <Link2025Widget
-            is2025Member={data.user.is2025Member}
-            onLinked={loadEnrollment}
-          />
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>

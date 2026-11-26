@@ -39,14 +39,20 @@ export function mapAuthError(
       : "Please verify your email before signing in.";
   }
 
+  if (code === "ARCHIVED_2025_ACCOUNT") {
+    return tr
+      ? "Bu yıl herkes yeni hesap açıyor! Geçen yılki hesabın 2025 arşivinde saklanıyor — lütfen 'Hesap oluştur' ile yeni hesabını aç."
+      : "Everyone creates a fresh account this year! Your 2025 account stays in the archive — please use 'Create account' to join kiki ’27.";
+  }
+
   if (
     code === "INVALID_PASSWORD" ||
     code === "Invalid password" ||
     code === "CredentialsSignin"
   ) {
     return tr
-      ? "Şifre hatalı görünüyor. Geçen yılki şifreni hatırlamıyorsan organizatörle iletişime geçebilirsin."
-      : "Incorrect password. Check for typos or contact the host if you forgot last year's password.";
+      ? "Şifre hatalı görünüyor. Yazım hatası olup olmadığını kontrol et."
+      : "Incorrect password. Please double-check your password and try again.";
   }
 
   if (code === "OAuthAccountNotLinked") {
@@ -73,19 +79,33 @@ export function mapAuthError(
       : "An account with this phone number already exists. Try signing in.";
   }
 
-  if (code === "Invalid verification code") {
+  if (
+    code === "Invalid verification code" ||
+    code === "Invalid or expired verification code"
+  ) {
     return tr
-      ? "Doğrulama kodu hatalı. Geçici kodu (520260) kontrol et."
-      : "Invalid verification code.";
+      ? "Doğrulama kodu hatalı veya süresi dolmuş. Geçici kodu (520260) kontrol et."
+      : "Invalid or expired verification code.";
   }
 
   if (
     code === "Name, email, and password are required" ||
-    code === "Name, email and password required"
+    code === "Name, email and password required" ||
+    code === "Name, email, password, and verification code are required" ||
+    code === "Email is required"
   ) {
     return tr
-      ? "Ad, e-posta ve şifre alanları zorunlu."
-      : "Name, email, and password are required.";
+      ? "Ad, e-posta, şifre ve doğrulama kodu alanları zorunlu."
+      : "Please fill in all required fields.";
+  }
+
+  if (
+    code === "Failed to process request" ||
+    code === "Failed to register user"
+  ) {
+    return tr
+      ? "İşlem sırasında sunucu hatası oluştu. Lütfen tekrar dene."
+      : "Server error while processing your request. Please try again.";
   }
 
   if (code.includes("Password must be at least")) {

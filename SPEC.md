@@ -9,11 +9,10 @@
 - **Providers (`src/lib/auth.ts`)**:
   - `CredentialsProvider`: Accepts email OR phone (`identifier`) + password.
   - Conditional OAuth: `Google`, `Discord`, `GitHub` (activated automatically when env credentials exist; `/api/auth/providers-status` exposes availability).
-  - **2025 Account Continuity & Active 2027 Filtering (`src/lib/activeUsers2026.ts`)**:
-    - Same-email OAuth logins automatically match and link to existing 2025 `User` records (`edition2025Member = true`).
-    - Different-email OAuth logins can merge onto a 2025 account via `POST /api/auth/link-legacy` (verifying 2025 password or email code) and `Link2025Widget.tsx` in `/enroll` & `/profile`.
-    - Authenticated credentials users can attach OAuth providers via `POST /api/auth/link-intent` (5-min HMAC cookie `kiki_link_uid`).
-    - `User.lastLogin2026At` tracks when any account signs in/registers/merges for the new edition. Legacy 2025 users with no 2026/2027 sign-in or enrollment stay untouched in MongoDB (still able to log in and preserved in `/2025`), while `ACTIVE_2026_USER_WHERE` excludes them from 2027 guest lists, leaderboards, `@mentions`, mission targets, awards, and notifications until their first sign-in.
+  - **2025 Account Archival & Fresh 2027 Sign-Ups (`src/lib/activeUsers2026.ts`, `prisma/archive-2025-users.ts`)**:
+    - Non-admin 2025 accounts (`17` guests) are non-destructively archived (`archived2025 = true`, `legacy2025Email` preserving the original address, unique `email` moved to `archive2025+<id>@legacy.kiki.local`, `lastLogin2026At = null`) so `/2025` remains 100% intact while their real email & phone numbers are freed for brand-new KIKI '27 accounts via `/register` or OAuth.
+    - Active Admin accounts keep `archived2025 = false` and retain direct login + 2027 access.
+    - Logging in with an archived 2025 email or phone returns `ARCHIVED_2025_ACCOUNT`, guiding the guest to create a fresh 2027 account; `NOT_ARCHIVED_2025_WHERE` + `ACTIVE_2026_USER_WHERE` exclude archived/dormant 2025 users from all 2027 guest lists, leaderboards, `@mentions`, mission targets, awards, and notifications.
 - **MongoDB Legacy Index Guard & Safe Lookup**: `User.phone` is optional (`String?`) without `@unique`; OAuth users without phones receive `oauth:<uuid>` placeholders, filtered by `src/lib/phone.ts`. User lookups use `src/lib/userLookup.ts` (`findUserByEmailSafe`, `findUserByIdentifierSafe`) instead of Prisma `mode: "insensitive"` so phone numbers starting with `+` never trigger MongoDB Error 51111 (`$regexMatch` crash).
 - **Loading & Dev UX**: `next.config.ts` sets `devIndicators: false` to hide dev compile indicators, `src/app/loading.tsx` provides route loading UI, and `src/components/NavigationProgress.tsx` renders an immediate top progress bar during navigation.
 
