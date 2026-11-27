@@ -148,3 +148,67 @@ export function playThemeShift(themeId: string) {
 
   playNote(520, 780, 0, 0.14, "sine", 0.1);
 }
+
+/** Mechanical wheel peg tick */
+export function playWheelTick() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(1050, now);
+  osc.frequency.exponentialRampToValueAtTime(340, now + 0.035);
+  gain.gain.setValueAtTime(0.11, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.045);
+}
+
+/** Crisp playing card flick sound */
+export function playCardFlip() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const duration = 0.09;
+  const sampleRate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const env = 1 - i / data.length;
+    data[i] = (Math.random() * 2 - 1) * env * 0.25;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "highpass";
+  filter.frequency.value = 1400;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.22;
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  src.start();
+}
+
+/** Bright 3-note casino win chime */
+export function playCasinoWin() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+    gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+    gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + idx * 0.08);
+    osc.stop(now + idx * 0.08 + 0.3);
+  });
+}

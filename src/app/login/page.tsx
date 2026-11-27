@@ -241,8 +241,8 @@ function LoginForm() {
 
       <div className="mt-5 p-3 border border-[#ECE9E1]/15 bg-[#0E0E0D] text-xs text-[#9A968C]">
         {language === "tr"
-          ? "Geçen yılki (2025) hesaplar /2025 arşivinde kalır. Bu yıl tüm misafirler aynı mail ve telefonla yeni hesap oluşturabilir."
-          : "2025 accounts stay in the /2025 archive. All guests create a fresh kiki ’27 account this year using their email and phone."}
+          ? "Geçen yılki (2025) hesaplar 2025 arşivinde kalır. Bu yıl tüm misafirler aynı mail ve telefonla yeni hesap oluşturabilir."
+          : "2025 accounts stay safely in the 2025 archive. All guests create a fresh kiki ’27 account this year using their email and phone."}
       </div>
 
       <div className="mt-6 pt-5 border-t border-[#ECE9E1]/10 text-center text-sm text-[#9A968C]">

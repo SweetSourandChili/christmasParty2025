@@ -3,7 +3,8 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AtSign, Check, Gift, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Check, Gift, Plus, Sparkles, Trash2 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -156,11 +157,6 @@ function PlaygroundContent() {
     fetchAll();
   };
 
-  const revealSanta = async () => {
-    await fetch("/api/secret-santa/reveal", { method: "POST" });
-    fetchAll();
-  };
-
   const votePoll = async (pollId: string, optionId: string) => {
     await fetch(`/api/polls/${pollId}/vote`, {
       method: "POST",
@@ -254,33 +250,33 @@ function PlaygroundContent() {
           </h1>
         </div>
 
-        <div className="flex border border-[#ECE9E1]/20 divide-x divide-[#ECE9E1]/20">
+        <div className="grid grid-cols-3 w-full sm:w-auto sm:min-w-[440px] border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
           <button
             onClick={() => setTab("santa")}
-            className={`px-3.5 py-2 text-xs font-mono-code cursor-pointer ${
+            className={`w-full px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "santa"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {t26("secretSantaTitle")}
           </button>
           <button
             onClick={() => setTab("polls")}
-            className={`px-3.5 py-2 text-xs font-mono-code cursor-pointer ${
+            className={`w-full px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "polls"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {t26("pollsAwardsTitle")}
           </button>
           <button
             onClick={() => setTab("logistics")}
-            className={`px-3.5 py-2 text-xs font-mono-code cursor-pointer ${
+            className={`w-full px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "logistics"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {t26("carpoolLogisticsTitle")}
@@ -356,80 +352,37 @@ function PlaygroundContent() {
             </button>
           </form>
 
-          <div className="lg:col-span-6 club-card-crimson p-6 flex flex-col items-center justify-center text-center min-h-[300px]">
-            {!santa.drawn ? (
-              <div className="space-y-3 max-w-xs">
-                <Gift className="w-8 h-8 text-[#E52E2D] mx-auto" />
-                <h3 className="font-serif-editorial text-3xl text-[#ECE9E1]">
-                  {language === "tr" ? "Çekiliş henüz yapılmadı" : "Not drawn yet"}
-                </h3>
-                <p className="text-xs text-[#9A968C]">
-                  {language === "tr"
-                    ? "Kura çekildiğinde kime hediye alacağını burada göreceksin."
-                    : "Once everyone’s in and the draw runs, your match appears here."}
-                </p>
-              </div>
-            ) : !santa.myEntry?.assignedTo ? (
-              <p className="text-sm text-[#9A968C]">
+          <div className="lg:col-span-6 club-card-crimson p-6 sm:p-8 flex flex-col items-center justify-center text-center min-h-[300px] space-y-5">
+            <div className="space-y-2.5 max-w-sm">
+              <Gift className="w-8 h-8 text-[#E52E2D] mx-auto" />
+              <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#FACC15]">
                 {language === "tr"
-                  ? "Bu çekilişte yer almıyorsun."
-                  : "You didn’t join this draw."}
+                  ? "FİZİKSEL KURA · PARTİ GECESİ"
+                  : "PHYSICAL DRAW · PARTY NIGHT"}
+              </div>
+              <h3 className="font-serif-editorial text-3xl text-[#ECE9E1]">
+                {language === "tr"
+                  ? "Çekiliş elde, heyecan salonda."
+                  : "Drawn live in the room."}
+              </h3>
+              <p className="text-xs text-[#9A968C] leading-relaxed">
+                {language === "tr"
+                  ? "Hediye çekilişini bu yıl dijitalde değil parti gecesi canlı yapıyoruz. Yandaki ipuçlarını doldurman yeterli — kendi özel 2027 mesajını görmek için aşağıdaki zarfı açabilirsin!"
+                  : "This year’s Secret Santa is drawn live in person at the party! Just leave your gift hints here — and open your personal 2027 New Year Fortune below."}
               </p>
-            ) : !santa.myEntry.revealedAt ? (
-              <div className="space-y-5">
-                <h3 className="font-serif-editorial italic text-4xl text-[#ECE9E1]">
-                  {language === "tr" ? "Kura çekildi." : "Match ready."}
-                </h3>
-                <button onClick={revealSanta} className="btn-neon px-7 py-3 text-sm">
-                  {language === "tr" ? "Kime çıktığımı gör" : "Open match"}
-                </button>
-              </div>
-            ) : (
-              <div className="w-full space-y-4 text-left">
-                <div className="text-center font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
-                  HEDİYE ALACAĞIN KİŞİ
-                </div>
-                <div className="flex items-center gap-3.5 justify-center">
-                  <Avatar
-                    name={santa.myEntry.assignedTo.name}
-                    avatarUrl={santa.myEntry.assignedTo.avatarUrl}
-                    size="lg"
-                  />
-                  <div>
-                    <div className="font-serif-editorial text-3xl text-[#ECE9E1]">
-                      {santa.myEntry.assignedTo.name}
-                    </div>
-                    {santa.myEntry.assignedTo.instagram && (
-                      <div className="text-xs text-[#9A968C] flex items-center gap-1">
-                        <AtSign className="w-3 h-3" />
-                        {santa.myEntry.assignedTo.instagram}
-                      </div>
-                    )}
-                  </div>
-                </div>
+            </div>
 
-                <div className="p-4 bg-[#0E0E0D] border border-[#ECE9E1]/15 space-y-2 text-xs">
-                  <div>
-                    <span className="font-mono-code text-[#9A968C] uppercase">
-                      İpucu:
-                    </span>
-                    <p className="text-[#ECE9E1] mt-0.5">
-                      {santa.myEntry.assignedTo.wishlist || "Not bırakmamış."}
-                    </p>
-                  </div>
-                  {santa.myEntry.assignedTo.dislikes && (
-                    <div>
-                      <span className="font-mono-code text-[#E52E2D] uppercase">
-                        Olmaması gereken:
-                      </span>
-                      <p className="text-[#9A968C] mt-0.5">
-                        {santa.myEntry.assignedTo.dislikes}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+            <Link
+              href="/fortune"
+              className="btn-neon px-6 py-3 text-xs flex items-center gap-2"
+            >
+              <Sparkles className="w-4 h-4 text-[#FACC15]" />
+              <span>
+                {language === "tr"
+                  ? "2027 Yeni Yıl Mesajımı Gör ✨"
+                  : "Reveal My 2027 Message ✨"}
+              </span>
+            </Link>
           </div>
         </div>
       )}

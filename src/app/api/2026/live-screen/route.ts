@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getOrCreateEditionSettings } from "@/lib/edition2026";
 import { getDisplayEnrolledCount } from "@/lib/guestCount";
-import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
+import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
+import { computePredictionMarketOdds } from "@/lib/predictionOdds";
 
 export async function GET() {
   try {
@@ -27,6 +28,7 @@ export async function GET() {
           id: true,
           title: true,
           category: true,
+          icon: true,
           startTime: true,
           endTime: true,
         },
@@ -47,18 +49,18 @@ export async function GET() {
       prisma.boardNote.findMany({
         include: { author: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
-        take: 6,
+        take: 14,
       }),
       prisma.user
         .findMany({
-          where: ACTIVE_2026_USER_WHERE,
+          where: ACTIVE_GUEST_2026_WHERE,
           select: { id: true, name: true, kikiPoints: true },
           orderBy: { kikiPoints: "desc" },
           take: 5,
         })
         .catch(() =>
           prisma.user.findMany({
-            where: { enrollment2026: { isNot: null } },
+            where: { isAdmin: false, enrollment2026: { isNot: null } },
             select: { id: true, name: true, kikiPoints: true },
             orderBy: { kikiPoints: "desc" },
             take: 5,
@@ -86,7 +88,7 @@ export async function GET() {
     const nowPlaying = sortedSongs.find((s) => s.status === "PLAYING") || null;
     const upNext = sortedSongs
       .filter((s) => s.status === "QUEUED")
-      .slice(0, 4);
+      .slice(0, 6);
 
     const formattedMarkets = markets.map((m) => {
       let options: { id: string; label: string }[] = [];
@@ -96,19 +98,17 @@ export async function GET() {
         options = [];
       }
       const totalPool = m.bets.reduce((s, b) => s + b.amount, 0);
+      const computedOptions = computePredictionMarketOdds(options, m.bets);
       return {
         id: m.id,
         question: m.question,
         totalPool,
-        options: options.map((o) => {
-          const optPool = m.bets
-            .filter((b) => b.optionId === o.id)
-            .reduce((s, b) => s + b.amount, 0);
-          return {
-            ...o,
-            pct: totalPool > 0 ? Math.round((optPool / totalPool) * 100) : 0,
-          };
-        }),
+        options: computedOptions.map((o) => ({
+          id: o.id,
+          label: o.label,
+          pct: o.pct,
+          multiplier: o.multiplier,
+        })),
       };
     });
 
@@ -121,6 +121,11 @@ export async function GET() {
         liveAnnouncement: settings.liveAnnouncement,
         gamesPrizeTitle: settings.gamesPrizeTitle,
         missionsLiveMode: settings.missionsLiveMode,
+        calledEventId: settings.calledEventId,
+        calledEventTitle: settings.calledEventTitle,
+        calledEventIcon: settings.calledEventIcon,
+        calledEventNote: settings.calledEventNote,
+        calledEventStartsAt: settings.calledEventStartsAt,
       },
       enrolledCount: getDisplayEnrolledCount(enrolledCount),
       realEnrolledCount: enrolledCount,
@@ -140,6 +145,7 @@ export async function GET() {
         color: n.color,
         sticker: n.sticker,
         authorName: n.author?.name || "Misafir",
+        createdAt: n.createdAt.toISOString(),
       })),
       leaderboard,
       markets: formattedMarkets,

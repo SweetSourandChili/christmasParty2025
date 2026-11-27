@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { ArrowRight, ArrowUpRight, MapPin, Monitor, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin, Monitor, Sparkles, Trophy } from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
 import BulletinBoard from "@/components/BulletinBoard";
+import EventCalloutBanner from "@/components/EventCalloutBanner";
 import { useLanguage } from "@/components/LanguageProvider";
+import { EventCalloutInput, formatEventCalloutState } from "@/lib/eventCallout";
 
 interface OverviewData {
   settings: {
@@ -19,6 +21,11 @@ interface OverviewData {
     housePricingMode: string;
     houseFixedPrice: number;
     partyNightMode?: boolean;
+    calledEventId?: string | null;
+    calledEventTitle?: string | null;
+    calledEventIcon?: string | null;
+    calledEventNote?: string | null;
+    calledEventStartsAt?: string | null;
     stayTiers: {
       id: string;
       name: string;
@@ -57,16 +64,50 @@ export default function LandingPage() {
   const { data: session } = useSession();
   const { language, t26 } = useLanguage();
   const [data, setData] = useState<OverviewData | null>(null);
+  const [liveCallout, setLiveCallout] = useState<EventCalloutInput | null>(null);
 
   useEffect(() => {
     fetch("/api/2026/overview")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setData(d))
+      .then((d: OverviewData | null) => {
+        if (d) {
+          setData(d);
+          setLiveCallout({
+            calledEventId: d.settings.calledEventId,
+            calledEventTitle: d.settings.calledEventTitle,
+            calledEventIcon: d.settings.calledEventIcon,
+            calledEventNote: d.settings.calledEventNote,
+            calledEventStartsAt: d.settings.calledEventStartsAt,
+          });
+        }
+      })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const pollCallout = () => {
+      fetch("/api/2026/live", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) {
+            setLiveCallout({
+              calledEventId: d.calledEventId,
+              calledEventTitle: d.calledEventTitle,
+              calledEventIcon: d.calledEventIcon,
+              calledEventNote: d.calledEventNote,
+              calledEventStartsAt: d.calledEventStartsAt,
+            });
+          }
+        })
+        .catch(() => {});
+    };
+    const t = setInterval(pollCallout, 15000);
+    return () => clearInterval(t);
   }, []);
 
   const settings = data?.settings;
   const events = data?.events || [];
+  const calloutState = formatEventCalloutState(liveCallout);
 
   const sampleStayPrice =
     settings?.housePricingMode === "TIERED"
@@ -103,6 +144,13 @@ export default function LandingPage() {
           </div>
         </div>
       </div>
+
+      {/* ADMIN LIVE EVENT CALLOUT WITH COUNTDOWN */}
+      <EventCalloutBanner
+        callout={liveCallout}
+        variant="hero"
+        language={language}
+      />
 
       {/* PARTY NIGHT MODE QUICK LAUNCH BANNER */}
       {settings?.partyNightMode && (
@@ -154,10 +202,10 @@ export default function LandingPage() {
                 {t26("heroSubhead")}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link
                   href={session ? "/enroll" : "/login?next=/enroll"}
-                  className="btn-chrome px-7 py-3.5 text-sm"
+                  className="btn-chrome px-7 py-3.5 text-sm w-full sm:w-auto justify-center"
                 >
                   <span>{t26("completeEnrollmentCta")}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -165,15 +213,27 @@ export default function LandingPage() {
 
                 <Link
                   href={session ? "/games" : "/login?next=/games"}
-                  className="btn-neon px-6 py-3.5 text-sm"
+                  className="btn-neon px-6 py-3.5 text-sm w-full sm:w-auto justify-center"
                 >
                   <Trophy className="w-4 h-4" />
                   <span>{language === "tr" ? "Oyunlar & İddia Borsası" : "Games & Odds"}</span>
                 </Link>
 
                 <Link
+                  href={session ? "/fortune" : "/login?next=/fortune"}
+                  className="px-5 py-3.5 text-sm border border-[#FACC15]/55 bg-[#FACC15]/12 hover:bg-[#FACC15]/20 text-[#FEF08A] font-semibold flex items-center justify-center gap-2 transition w-full sm:w-auto"
+                >
+                  <Sparkles className="w-4 h-4 text-[#FACC15]" />
+                  <span>
+                    {language === "tr"
+                      ? "2027 Yeni Yıl Mesajımı Gör"
+                      : "See My 2027 Message"}
+                  </span>
+                </Link>
+
+                <Link
                   href="/2025"
-                  className="btn-ghost px-5 py-3.5 text-sm"
+                  className="btn-ghost px-5 py-3.5 text-sm w-full sm:w-auto justify-center"
                 >
                   <span>2025</span>
                   <ArrowUpRight className="w-4 h-4" />
@@ -212,7 +272,7 @@ export default function LandingPage() {
               <div className="space-y-4 text-sm border-t border-[#ECE9E1]/15 pt-6">
                 <div>
                   <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
-                    {language === "tr" ? "Mekân" : "House"}
+                    {language === "tr" ? "Ev" : "House"}
                   </div>
                   <div className="font-semibold text-[#ECE9E1] mt-0.5 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#E52E2D]" />
@@ -309,6 +369,11 @@ export default function LandingPage() {
               <h2 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1]">
                 {language === "tr" ? "Gecenin akışı" : "What’s happening"}
               </h2>
+              <p className="text-xs text-[#9A968C] mt-1.5">
+                {language === "tr"
+                  ? "Saat saat katı bir takvim yok — her etkinlik sırası geldiğinde ana ekrandan canlı çağrılır."
+                  : "No rigid hourly timetable — each activity is called live with a countdown when it’s time."}
+              </p>
             </div>
             <Link
               href={session ? "/enroll" : "/login?next=/enroll"}
@@ -319,18 +384,30 @@ export default function LandingPage() {
           </div>
 
           <div className="border-t border-[#ECE9E1]/15">
-            {events.map((ev) => (
+            {events.map((ev, idx) => {
+              const isCalled =
+                calloutState.active &&
+                (calloutState.eventId === ev.id ||
+                  calloutState.title?.toLowerCase() === ev.title.toLowerCase());
+              return (
               <div
                 key={ev.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline py-5 border-b border-[#ECE9E1]/15 hover:bg-[#151513] px-2 transition"
+                className={`grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline py-5 border-b border-[#ECE9E1]/15 px-2 transition ${
+                  isCalled ? "bg-[#1f1212] border-l-2 border-l-[#E52E2D]" : "hover:bg-[#151513]"
+                }`}
               >
-                <div className="md:col-span-2 font-mono-code text-xs text-[#9A968C]">
-                  {ev.startTime || "20:00"}
-                  {ev.endTime ? ` — ${ev.endTime}` : ""}
+                <div className="md:col-span-2 font-mono-code text-xs text-[#9A968C] flex items-center gap-2">
+                  <span>{ev.icon || "•"}</span>
+                  <span>{String(idx + 1).padStart(2, "0")}</span>
+                  {isCalled && (
+                    <span className="px-1.5 py-0.5 bg-[#E52E2D] text-white text-[9px] uppercase font-bold animate-pulse">
+                      {calloutState.status === "LIVE_NOW" ? "ŞİMDİ" : calloutState.countdownLabel}
+                    </span>
+                  )}
                 </div>
 
                 <div className="md:col-span-6">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-display font-bold text-lg text-[#ECE9E1]">
                       {ev.title}
                     </span>
@@ -364,7 +441,8 @@ export default function LandingPage() {
                     : t26("freeBadge")}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -399,7 +477,11 @@ export default function LandingPage() {
                   02. {t26("housePricingTitle")}
                 </div>
                 <p className="text-sm text-[#9A968C]">
-                  {language === "tr"
+                  {settings?.housePricingMode === "FIXED"
+                    ? language === "tr"
+                      ? "25.000 ₺ ev kirası 14 kişi üzerinden bölündü — herkes gece konaklamalı (kişi başı 1.786 ₺)."
+                      : "25,000 ₺ villa rent split across 14 guests — everyone stays overnight (1,786 ₺ each)."
+                    : language === "tr"
                     ? "Gece kalacak mısın yoksa sadece partiye mi geleceksin, kayıtta seçiyorsun."
                     : "Pick overnight stay or party-only entry when putting your name down."}
                 </p>
@@ -433,7 +515,9 @@ export default function LandingPage() {
                   ))
                 ) : (
                   <div className="flex justify-between">
-                    <span>{t26("housePricingTitle")}</span>
+                    <span>
+                      {language === "tr" ? "Gece Konaklamalı · Ev" : "Overnight House Stay"}
+                    </span>
                     <span>{sampleStayPrice.toLocaleString()} ₺</span>
                   </div>
                 )}
@@ -443,7 +527,11 @@ export default function LandingPage() {
                     <div key={ev.id} className="flex justify-between">
                       <span className="truncate pr-2">+ {ev.title}</span>
                       <span>
-                        {ev.price > 0 ? `${ev.price.toLocaleString()} ₺` : t26("freeBadge")}
+                        {ev.pricingMode === "TBA"
+                          ? t26("tbaBadge")
+                          : ev.price > 0
+                          ? `${ev.price.toLocaleString()} ₺`
+                          : t26("freeBadge")}
                       </span>
                     </div>
                   ))}

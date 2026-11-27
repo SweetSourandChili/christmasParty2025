@@ -75,6 +75,43 @@ export async function PUT(request: NextRequest) {
     if (body.missionsLiveMode !== undefined)
       data.missionsLiveMode = Boolean(body.missionsLiveMode);
 
+    let triggeredEventCallTitle: string | null = null;
+    if (body.clearEventCall === true) {
+      data.calledEventId = null;
+      data.calledEventTitle = null;
+      data.calledEventIcon = null;
+      data.calledEventNote = null;
+      data.calledEventStartsAt = null;
+    } else if (body.calledEventTitle !== undefined) {
+      const cleanTitle = body.calledEventTitle
+        ? String(body.calledEventTitle).trim().slice(0, 120)
+        : null;
+      data.calledEventTitle = cleanTitle;
+      data.calledEventId = body.calledEventId
+        ? String(body.calledEventId).trim()
+        : null;
+      data.calledEventIcon = body.calledEventIcon
+        ? String(body.calledEventIcon).trim().slice(0, 8)
+        : "⚡";
+      data.calledEventNote = body.calledEventNote
+        ? String(body.calledEventNote).trim().slice(0, 180)
+        : null;
+
+      if (!cleanTitle) {
+        data.calledEventStartsAt = null;
+      } else if (body.calledEventMinutes !== undefined) {
+        const mins = Math.max(0, Math.min(360, Number(body.calledEventMinutes) || 0));
+        data.calledEventStartsAt = new Date(Date.now() + mins * 60_000);
+        triggeredEventCallTitle = cleanTitle;
+      } else if (body.calledEventStartsAt) {
+        const parsed = new Date(String(body.calledEventStartsAt));
+        if (!Number.isNaN(parsed.getTime())) {
+          data.calledEventStartsAt = parsed;
+          triggeredEventCallTitle = cleanTitle;
+        }
+      }
+    }
+
     const updated = await prisma.edition2026Settings.update({
       where: { id: current.id },
       data,
@@ -82,21 +119,28 @@ export async function PUT(request: NextRequest) {
 
     if (
       body.notifyGuests &&
-      updated.liveAnnouncement &&
-      updated.liveAnnouncement.trim()
+      ((updated.liveAnnouncement && updated.liveAnnouncement.trim()) ||
+        triggeredEventCallTitle)
     ) {
       const users = await prisma.user.findMany({
         where: ACTIVE_2026_USER_WHERE,
         select: { id: true },
       });
+      const notifBody = triggeredEventCallTitle
+        ? `${updated.calledEventIcon || "⚡"} ${triggeredEventCallTitle}${
+            updated.calledEventNote ? ` — ${updated.calledEventNote}` : ""
+          }`
+        : updated.liveAnnouncement || "";
       for (const u of users) {
         await createNotification({
           recipientId: u.id,
           actorId: session.user.id,
           type: "ANNOUNCEMENT",
-          title: "KIKI // 2026 Live Announcement ⚡",
-          body: updated.liveAnnouncement,
-          linkUrl: "/dashboard",
+          title: triggeredEventCallTitle
+            ? "KIKI ’27 · Etkinlik Çağrısı ⚡"
+            : "KIKI ’27 Canlı Duyuru ⚡",
+          body: notifBody,
+          linkUrl: "/",
         });
       }
     }

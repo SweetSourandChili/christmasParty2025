@@ -5,7 +5,11 @@ import prisma from "@/lib/prisma";
 import { computeBreakdownForUser, getPricingContext } from "@/lib/edition2026";
 import { getDisplayEnrolledCount } from "@/lib/guestCount";
 import { parseStayTiers } from "@/lib/pricing2026";
-import { checkAndConsumeChatLimit } from "@/lib/chatRateLimit";
+import {
+  checkAndConsumeChatLimit,
+  isGeminiInCooldown,
+  markGeminiQuotaCooldown,
+} from "@/lib/chatRateLimit";
 import { askKikiConcierge, ConciergeContext } from "@/lib/kikiConcierge";
 import { THEMES_2026, ThemeId } from "@/lib/themes2026";
 
@@ -15,6 +19,9 @@ const VALID_ROUTES = new Set<string>([
   "/enroll",
   "/dashboard",
   "/games",
+  "/games?tab=casino",
+  "/games?tab=predictions",
+  "/fortune",
   "/lineup",
   "/lineup?tab=dj",
   "/social",
@@ -126,7 +133,7 @@ export async function POST(req: NextRequest) {
     };
 
     const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
+    if (!apiKey || isGeminiInCooldown()) {
       const local = askKikiConcierge(message, localCtx);
       return NextResponse.json({
         reply: local.text,
@@ -135,7 +142,6 @@ export async function POST(req: NextRequest) {
         themeAction: local.themeAction ?? null,
         followUps: local.followUps,
         mode: "local",
-        rateLimited: false,
       });
     }
 
@@ -153,8 +159,6 @@ export async function POST(req: NextRequest) {
         themeAction: local.themeAction ?? null,
         followUps: local.followUps,
         mode: "local",
-        rateLimited: true,
-        remainingToday: limit.remainingUserToday,
       });
     }
 
@@ -178,20 +182,23 @@ export async function POST(req: NextRequest) {
       (t) => `${t.id} (${t.nameTr} — ${t.taglineTr})`
     ).join("; ");
 
-    const systemPrompt = `You are "kiki ’27 rehber", the friendly, witty, concise Turkish/English party concierge for kiki ’27 (Dec 31, 2026 -> 2027 New Year's Eve private house party in Istanbul, 20:00 till morning).
+    const systemPrompt = `You are "kiki ’27 rehber", the friendly, witty, concise Turkish/English guide for kiki ’27 (Dec 31, 2026 -> 2027 New Year's Eve friends' house gathering in Istanbul, NOT a commercial venue).
 Respond in ${language === "tr" ? "Turkish" : "English"}. Keep replies warm, natural, sharp, and concise (2-4 short sentences max).
+IMPORTANT RULE: NEVER write raw URL slash paths like "/games", "/enroll", "/ticket", "/live-screen", or "/fortune" inside the "reply" text. Always refer to pages by natural names (e.g., **Oyunlar**, **Canlı Masa**, **Katılım**, **Biletim**, **Yeni Yıl Mesajım**, **Canlı TV Ekranı**) and put the actual route ONLY inside the "links" array buttons!
 Key facts:
-- No stage performances this year; instead proper dinner, rap set, DJ booth queue, and transparent upfront split pricing.
-- Routes:
-  /enroll: 4-step registration (profile/2025 link, stay tier, events, itemized receipt + pass)
-  /games: Pre-party & party games. Everyone starts with 1000 KP. Features Gizli Görevler (House Missions: warmup preparty + party targets, max 2 skips, Bust +150 KP / false alarm -30 KP, suggest +50 KP) and İddia Borsası (pari-mutuel KP prediction bets). Leader at 03:00 wins Grand Prize: "${pricingCtx.settings.gamesPrizeTitle}".
-  /ticket: Festive New Year QR code pass (Champagne/Crimson/Classic) + Dynamic event stamps + IBAN/receipt + street address unlocks when ACTIVATED.
-  /lineup: Timetable & upvotable DJ track queue (/lineup?tab=dj).
-  /social: Party Wall with Polaroid photo uploads, comments, @mentions.
-  /: Home page with Countdown + interactive draggable Bulletin Board (+30 KP first note).
-  /playground: Secret Santa, Live Polls & Awards, Carpool & Bring logistics.
-  /live-screen: Full-screen TV/projector live party tracker.
-  /2025: Preserved 2025 archive. /profile: account & 2025 link. /messages: DMs & alerts. ${session?.user?.isAdmin ? "/admin: admin panel." : ""}
+- No stage performances this year; instead proper dinner, rap set, DJ requests (live playback runs on Rekordbox), and transparent upfront split pricing.
+- Routes to use ONLY inside "links" / "action.href":
+  /enroll -> Katılım (quick single-screen plan: profile, 500 TRY shared house supplies + 1786 TRY house stay, optional events, receipt + ticket)
+  /games -> Oyunlar (1000 KP start: Gizli Görevler wave rotation, İddia Borsası dynamic odds, Canlı Masa Roulette/Blackjack/Çarkıfelek 50x). Leader at 03:00 wins Grand Prize: "${pricingCtx.settings.gamesPrizeTitle}".
+  /games?tab=casino -> Canlı Masa (TV-synced Roulette, Blackjack, Yılbaşı Çarkıfelek)
+  /fortune -> 2027 Yeni Yıl Mesajım (sealed personal New Year fortune with 1-time cheeky reroll)
+  /ticket -> Biletim (Festive QR ticket + stamps + IBAN + house address once confirmed)
+  /lineup -> Program & DJ İstekleri (/lineup?tab=dj)
+  /social -> Parti Duvarı (Polaroid photo uploads, comments, @mentions)
+  / -> Ana Sayfa (Countdown + İlan Panosu +30 KP first note)
+  /playground -> Etkinlik Masası (Secret Santa gift hints + live party draw info, Polls, Carpool & Bring logistics)
+  /live-screen -> Salondaki Canlı TV Ekranı
+  /2025 -> 2025 Arşivi. /profile -> Profil. /messages -> Mesajlar. ${session?.user?.isAdmin ? "/admin -> Admin Paneli." : ""}
 - Live context right now:
   Public enrolled counter: ${displayEnrolled} people
   Active events: ${activeEventTitles.join(", ") || "TBA"}
@@ -253,6 +260,9 @@ Return STRICT JSON only:
       clearTimeout(timeoutId);
 
       if (!geminiRes.ok) {
+        if (geminiRes.status === 429) {
+          markGeminiQuotaCooldown(60_000);
+        }
         throw new Error(`Gemini status ${geminiRes.status}`);
       }
 
@@ -325,8 +335,6 @@ Return STRICT JSON only:
         themeAction,
         followUps: safeFollowUps,
         mode: "gemini",
-        rateLimited: false,
-        remainingToday: limit.remainingUserToday,
       });
     } catch {
       clearTimeout(timeoutId);
@@ -338,8 +346,6 @@ Return STRICT JSON only:
         themeAction: local.themeAction ?? null,
         followUps: local.followUps,
         mode: "local",
-        rateLimited: false,
-        remainingToday: limit.remainingUserToday,
       });
     }
   } catch (error) {

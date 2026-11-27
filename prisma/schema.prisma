@@ -29,6 +29,10 @@ model User {
   archived2025      Boolean?  @default(false)
   legacy2025Email   String?
   kikiPoints        Int       @default(1000)
+  lastBailoutAt     DateTime?
+  fortuneId         String?
+  fortuneRerollUsed Boolean?  @default(false)
+  fortuneAssignedAt DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -74,6 +78,8 @@ model User {
   predictionMarketsCreated PredictionMarket[]
   predictionBets         PredictionBet[]
   predictionComments     PredictionComment[]
+  casinoRoundsStarted    CasinoRound[]
+  casinoEntries          CasinoEntry[]
 }
 
 model OAuthAccount {
@@ -244,16 +250,16 @@ model Edition2026Settings {
   id                     String    @id @default(auto()) @map("_id") @db.ObjectId
   eventTitle             String    @default("KIKI // AFTER HOURS 2026")
   eventDate              String    @default("2026-12-31T20:00:00+03:00")
-  venueTitle             String    @default("The Midnight Villa")
+  venueTitle             String    @default("Yılbaşı Evi · İstanbul")
   venueAddress           String?
   venueTeaser            String?
-  baseExpensePrice       Float     @default(1200)
+  baseExpensePrice       Float     @default(500)
   baseExpensePricingMode String    @default("FIXED") // FIXED | SPLIT
   baseExpenseTotalPool   Float     @default(0)
-  housePricingMode       String    @default("TIERED") // FIXED | SPLIT | TIERED
-  houseFixedPrice        Float     @default(0)
-  houseTotalPool         Float     @default(0)
-  stayTiersJson          String    @default("[{\"id\":\"overnight\",\"name\":\"Overnight VIP Stay\",\"nameTr\":\"Gece Konaklamalı VIP\",\"description\":\"Full villa access + bed/room + morning recovery breakfast\",\"descriptionTr\":\"Tam villa erişimi + konaklama + ertesi gün kahvaltı\",\"pricingMode\":\"FIXED\",\"price\":1800,\"totalPool\":0},{\"id\":\"party-only\",\"name\":\"Party-Only Entry\",\"nameTr\":\"Sadece Parti Girişi\",\"description\":\"Full access to all sets, dinner & midnight countdown until dawn\",\"descriptionTr\":\"Tüm setler, yemek ve gün doğumuna kadar parti erişimi\",\"pricingMode\":\"FIXED\",\"price\":750,\"totalPool\":0}]")
+  housePricingMode       String    @default("FIXED") // FIXED | SPLIT | TIERED
+  houseFixedPrice        Float     @default(1786)
+  houseTotalPool         Float     @default(25000)
+  stayTiersJson          String    @default("[{\"id\":\"overnight\",\"name\":\"Overnight Villa Stay (25,000 ₺ / 14 guests)\",\"nameTr\":\"Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)\",\"description\":\"Full house access + overnight stay + morning breakfast. 25,000 ₺ split across 14 guests; lowered if headcount exceeds 14.\",\"descriptionTr\":\"Tam ev erişimi + gece konaklama + ertesi gün kahvaltı. 25.000 ₺ ev kirası 14 kişi üzerinden bölündü; katılım 14'ü aşarsa kişi başı pay düşürülür.\",\"pricingMode\":\"FIXED\",\"price\":1786,\"totalPool\":25000}]")
   paymentIban            String?
   paymentRecipient       String?
   paymentNote            String?
@@ -262,10 +268,15 @@ model Edition2026Settings {
   fireworksTriggeredAt   DateTime?
   awardsVotingEnabled    Boolean   @default(false)
   secretSantaDrawn       Boolean   @default(false)
-  secretSantaBudget      String    @default("500 ₺")
+  secretSantaBudget      String    @default("400 ₺")
   gamesPrizeTitle        String    @default("Büyük Ödül: Gece İçecek Payı Bizden + 2026 Şampiyonluk Kupası")
   gamesPrizeDescription  String?
   missionsLiveMode       Boolean   @default(false)
+  calledEventId          String?
+  calledEventTitle       String?
+  calledEventIcon        String?
+  calledEventNote        String?
+  calledEventStartsAt    DateTime?
   updatedAt              DateTime  @updatedAt
 }
 
@@ -624,4 +635,44 @@ model PredictionComment {
   author User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([marketId])
+}
+
+model CasinoRound {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  gameType       String    // ROULETTE | BLACKJACK | WHEEL
+  status         String    @default("LOBBY") // LOBBY | PLAYING | SPINNING | RESULT | FINISHED
+  createdById    String    @db.ObjectId
+  lobbyEndsAt    DateTime
+  graceEndsAt    DateTime
+  phaseEndsAt    DateTime?
+  stateJson      String    @default("{}")
+  resultJson     String?
+  payoutsSettled Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  createdBy User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  entries   CasinoEntry[]
+
+  @@index([status, createdAt])
+}
+
+model CasinoEntry {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  roundId    String   @db.ObjectId
+  userId     String   @db.ObjectId
+  betAmount  Int
+  betJson    String   @default("{}")
+  isReady    Boolean  @default(false)
+  handStatus String?  // ACTIVE | STAND | BUST | BLACKJACK (used in Blackjack)
+  payout     Int      @default(0)
+  netDelta   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  round CasinoRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, userId])
+  @@index([roundId])
 }

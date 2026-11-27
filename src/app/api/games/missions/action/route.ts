@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
-import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
+import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
+import { syncPartyMissionWave } from "@/lib/missionWaveServer";
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,6 +74,10 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      if (assignment.template.phase === "PARTY") {
+        await syncPartyMissionWave(session.user.id);
+      }
+
       return NextResponse.json({
         ok: true,
         pointsAdded: pts,
@@ -124,11 +129,16 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      if (assignment.template.phase === "PARTY") {
+        await syncPartyMissionWave(session.user.id);
+        return NextResponse.json({ ok: true });
+      }
+
       if (pool.length > 0) {
         const picked = pool[Math.floor(Math.random() * pool.length)];
         const others = await prisma.user.findMany({
           where: {
-            AND: [ACTIVE_2026_USER_WHERE, { id: { not: session.user.id } }],
+            AND: [ACTIVE_GUEST_2026_WHERE, { id: { not: session.user.id } }],
           },
           select: { id: true },
         });
@@ -206,6 +216,8 @@ export async function POST(request: NextRequest) {
           body: `${session.user.name} senin "${targetMatch.template.title}" görevini fark etti.`,
           linkUrl: "/games",
         });
+
+        await syncPartyMissionWave(session.user.id);
 
         return NextResponse.json({
           busted: true,

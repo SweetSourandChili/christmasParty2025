@@ -268,8 +268,11 @@ export default function BulletinBoard() {
             Pano boş — ilk notu sen as.
           </div>
         ) : (
-          notes.slice(0, 14).map((note) => {
+          notes.slice(0, 18).map((note, idx, arr) => {
             const draggable = canDrag(note);
+            const isRecent = idx < 2;
+            const zBase = 10 + (arr.length - idx);
+            const fadeOpacity = Math.max(0.56, 1 - idx * 0.045);
             return (
               <div
                 key={note.id}
@@ -279,25 +282,32 @@ export default function BulletinBoard() {
                 style={{
                   left: `${note.posX}%`,
                   top: `${note.posY}%`,
-                  transform: `rotate(${note.rotation}deg)`,
+                  transform: `rotate(${note.rotation}deg)${isRecent ? " scale(1.03)" : ""}`,
+                  zIndex: draggingId === note.id ? 50 : zBase,
+                  opacity: draggingId === note.id ? 1 : fadeOpacity,
                 }}
-                className={`absolute w-56 p-3.5 shadow-xl select-none transition-shadow ${
+                className={`absolute w-56 p-3.5 shadow-xl select-none transition-all hover:opacity-100 hover:z-40 ${
                   NOTE_STYLES[note.color] || NOTE_STYLES.cream
-                } ${draggable ? "cursor-grab active:cursor-grabbing hover:z-30" : "z-10"} ${
-                  draggingId === note.id ? "z-40 shadow-2xl scale-[1.03]" : ""
-                }`}
+                } ${isRecent ? "ring-1 ring-[#FACC15]/75 shadow-2xl" : ""} ${
+                  draggable ? "cursor-grab active:cursor-grabbing" : ""
+                } ${draggingId === note.id ? "shadow-2xl scale-[1.05]" : ""}`}
               >
                 {/* Pin tack */}
                 <div className="w-2.5 h-2.5 rounded-full bg-[#E52E2D] border border-black/40 mx-auto -mt-5 mb-2 shadow" />
 
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  {note.sticker ? (
-                    <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-current opacity-85">
-                      {note.sticker}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
+                  <div className="flex items-center gap-1">
+                    {isRecent && (
+                      <span className="font-mono-code text-[8px] font-bold uppercase px-1.5 py-0.5 bg-[#E52E2D] text-white">
+                        YENİ
+                      </span>
+                    )}
+                    {note.sticker && (
+                      <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-current opacity-85">
+                        {note.sticker}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1">
                     {draggable && (
                       <>
@@ -330,19 +340,27 @@ export default function BulletinBoard() {
 
       {/* Mobile Clean Grid Fallback */}
       <div className="grid sm:grid-cols-2 gap-3 md:hidden">
-        {notes.slice(0, 10).map((note) => (
+        {notes.slice(0, 14).map((note, idx) => (
           <div
             key={note.id}
-            className={`p-4 ${NOTE_STYLES[note.color] || NOTE_STYLES.cream}`}
+            style={{ opacity: Math.max(0.62, 1 - idx * 0.04) }}
+            className={`p-4 ${NOTE_STYLES[note.color] || NOTE_STYLES.cream} ${
+              idx < 2 ? "ring-1 ring-[#FACC15]/70" : ""
+            }`}
           >
             <div className="flex items-center justify-between mb-2">
-              {note.sticker ? (
-                <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-current">
-                  {note.sticker}
-                </span>
-              ) : (
-                <span />
-              )}
+              <div className="flex items-center gap-1">
+                {idx < 2 && (
+                  <span className="font-mono-code text-[8px] font-bold uppercase px-1.5 py-0.5 bg-[#E52E2D] text-white">
+                    YENİ
+                  </span>
+                )}
+                {note.sticker && (
+                  <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-current">
+                    {note.sticker}
+                  </span>
+                )}
+              </div>
               {canDrag(note) && (
                 <button
                   type="button"

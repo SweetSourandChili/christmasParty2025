@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
-import { verifyEmailCode } from "@/lib/email";
+import { sendWelcomeEmail, verifyEmailCode } from "@/lib/email";
 import { logAction } from "@/lib/serverLogger";
 import { NOT_ARCHIVED_2025_WHERE } from "@/lib/activeUsers2026";
 import {
@@ -104,6 +104,11 @@ export async function POST(request: NextRequest) {
       email: cleanEmail,
       hasPhone: Boolean(cleanPhone),
     }).catch(() => {});
+
+    // Non-blocking welcome email via Resend when configured
+    void sendWelcomeEmail({ to: cleanEmail, name: cleanName }).catch((err) => {
+      console.error("Welcome email dispatch error:", err);
+    });
 
     return NextResponse.json(
       { message: "User registered successfully", userId: user.id },

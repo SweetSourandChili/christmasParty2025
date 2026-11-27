@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { getOrCreateEditionSettings } from "@/lib/edition2026";
+import { computePredictionMarketOdds } from "@/lib/predictionOdds";
 
 interface MarketOption {
   id: string;
@@ -51,6 +52,7 @@ export async function GET() {
 
       const totalPool = m.bets.reduce((s, b) => s + b.amount, 0);
       const myBet = m.bets.find((b) => b.userId === session.user.id) || null;
+      const computedOptions = computePredictionMarketOdds(options, m.bets);
 
       return {
         id: m.id,
@@ -67,20 +69,7 @@ export async function GET() {
               payout: myBet.payout,
             }
           : null,
-        options: options.map((opt) => {
-          const optBets = m.bets.filter((b) => b.optionId === opt.id);
-          const optPool = optBets.reduce((s, b) => s + b.amount, 0);
-          const multiplier =
-            optPool > 0 && totalPool > 0
-              ? Math.max(1.1, Math.round((totalPool / optPool) * 10) / 10)
-              : 2.0;
-          return {
-            ...opt,
-            pool: optPool,
-            bettors: optBets.length,
-            multiplier,
-          };
-        }),
+        options: computedOptions,
         comments: m.comments,
       };
     });

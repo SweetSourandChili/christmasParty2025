@@ -4,6 +4,60 @@ All notable updates to this repository are recorded here chronologically.
 
 ---
 
+## [2026-11-28] Resend Karşılama Maili Şablonu, Otomatik Kayıt Maili & Test Gönderimi
+- **Resend Karşılama & Doğrulama Maili (`src/lib/email.ts`, `prisma/send-welcome-emails.ts`)**: `KIKI ’27 <noreply@kikichristmas.club>` göndericisiyle editoryal karanlık temalı `buildWelcomeEmail` & `sendWelcomeEmail` fonksiyonları, HTML/metin şablonu ve `--to` / `--target=2027` / `--target=all` destekli tekil & toplu gönderim scripti eklendi.
+- **Yeni Kayıtlara Otomatik Karşılama Maili (`src/app/api/auth/register/route.ts`)**: Yeni hesap oluşturan arkadaşlara kayıt sonrası bloklamayan otomatik karşılama maili (`sendWelcomeEmail`) bağlandı.
+- **Unit Test (`tests/emailTemplate.test.ts`)**: `escapeEmailHtml` ve `buildWelcomeEmail` çıktı kontrolleri eklendi.
+
+---
+
+## [2026-11-28] 500 ₺ Ortak Masraf, Arkadaş Dili/Biletim Terminolojisi, Eşit Sekmeler & Tek Ekran Express `/enroll`
+- **Ortak Ev Masrafı 500 ₺ & Samimi Dil (`prisma/schema.prisma`, `src/lib/edition2026.ts`, `prisma/seed-2026.ts`, `prisma/update-2027-pricing.ts`)**: `baseExpensePrice` `1200 ₺` → `500 ₺`, `venueTitle` `"Yılbaşı Evi · İstanbul"` olarak güncellendi.
+- **Terminoloji & Arkadaş Grubu Dili (`src/lib/translations2026.ts`, `src/lib/pricing2026.ts`, `MobileBottomNav.tsx`, `ticket/page.tsx`, `dashboard/page.tsx`, `page.tsx`, `SmartGuideNudge.tsx`, `kikiConcierge.ts`, `api/chat/route.ts`)**: `"Kartım / Giriş Kartım / Misafir"` terimleri `"Biletim / Katılımcı / Arkadaş"` olarak güncellendi; ham `ACTIVATED`/`PAYMENT_PENDING`/`NOT_ACTIVATED` durum kodları `formatTicketStatusLabel` ile Türkçe/İngilizce okunaklı rozetlere çevrildi.
+- **Eşit Genişlikli Sekme Barları (`games/page.tsx`, `lineup/page.tsx`, `playground/page.tsx`, `admin/page.tsx`, `Navbar.tsx`)**: Tüm sayfalardaki sekme barları eşit kolonlu (`grid`) segmented yapıya geçirildi, masaüstü navbar öğeleri eşit pill boşluklarıyla dengelendi.
+- **Tek Ekran Express Katılım Akışı (`/enroll`) (`src/app/enroll/page.tsx`)**: 4 ayrı adım sihirbazı tek akıcı ekrana indirildi — açılır/kapanır profil özeti, 500 ₺ + 1.786 ₺ sabit paylar, tek dokunuşla seçilen etkinlik kartları, sağda yapışkan fiş/IBAN ve mobilde alt sabit onay barı ile hızlı onay akışı kuruldu.
+
+---
+
+## [2026-11-28] Asistan Kota İyileştirmesi, Tema İmleç & Easter Egg'leri, Etkinlik Çağrısı, Dürüst DJ Sırası & Mobile-First Audit
+- **Asistan Sadeleştirmesi & Kota Düşüşü (`src/lib/chatRateLimit.ts`, `src/app/api/chat/route.ts`, `src/components/KikiConcierge.tsx`)**: Kişi başı `20 hak` sınırı ve `$0` / `ücretsiz kota` etiketleri kaldırıldı; Gemini 429 döndüğünde kısa cooldown (`markGeminiQuotaCooldown`) ile lokal rehber kesintisiz devreye girer.
+- **Tema İmleçleri & 12 Gizli Tema İzi (`src/lib/themes2026.ts`, `src/app/globals.css`, `src/components/ThemeEasterEgg.tsx`, `src/app/layout.tsx`)**: Tüm 12 tema için özel masaüstü SVG imleçleri (`@media (pointer: fine)`), tema renkli `::selection` / scrollbar ve sayfalarda gizli koleksiyon ikonları (`X/12`) eklendi.
+- **Admin Canlı Etkinlik Çağrısı & Esnek Program (`prisma/schema.prisma`, `src/lib/prisma.ts`, `src/lib/eventCallout.ts`, `src/components/EventCalloutBanner.tsx`, `src/components/PartyLiveOverlay.tsx`, `src/app/page.tsx`, `src/app/lineup/page.tsx`, `src/app/enroll/page.tsx`, `src/app/live-screen/page.tsx`, `src/app/admin/page.tsx`, API routes)**: Saat saat katı takvim görünümü kaldırıldı; `/admin` → *Live Party* sekmesinden seçilen etkinlik için canlı geri sayımlı **Etkinlik Çağrısı** başlatma / bitirme eklendi (ana ekran, üst bant ve canlı TV ekranında görünür).
+- **Dürüst DJ İstek Panosu (`src/app/lineup/page.tsx`, `src/app/live-screen/page.tsx`)**: Sahte `"Şu an çalıyor"` durumu kaldırılıp çalınan parçaların Rekordbox üzerinden yönetildiği netleştirildi; en çok oy alan istekler öne çıkarıldı.
+- **Mobile-First Ergonomi (`globals.css`, `games/page.tsx`, `admin/page.tsx`, `playground/page.tsx`, `lineup/page.tsx`, `page.tsx`, `LiveCasinoPanel.tsx`, `SmartGuideNudge.tsx`)**: Yatay taşma kilitlendi, sekme barları mobilde yatay kaydırılabilir & büyük dokunma hedefli yapıldı, hero CTA'lar ve mobil alt boşluklar hizalandı.
+
+---
+
+## [2026-11-28] 2027 House Pricing (25.000 ₺ / 14), 400 ₺ Hediye & KP Ödül Havuzu Tooltip'i
+- **Ev Fiyatlandırması (`src/lib/pricing2026.ts`, `prisma/schema.prisma`, `src/lib/edition2026.ts`, `prisma/seed-2026.ts`, `prisma/update-2027-pricing.ts`)**: `HOUSE_2027_TOTAL_POOL = 25000` ve `HOUSE_2027_BASE_HEADCOUNT = 14` üzerinden kişi başı `1.786 ₺` (`FIXED`) tek gece konaklamalı ev düzenine geçildi; `party-only` kayıtları güvenli şekilde `overnight`'a taşındı ve tek tier başlığı fiş/kayıt ekranına yansıtıldı.
+- **400 ₺ Hediye Çekilişi & KP Büyük Ödül Havuzu Seçeneği (`prisma/update-2027-pricing.ts`, `src/app/admin/page.tsx`)**: `secretSantaBudget` `"400 ₺"` olarak güncellendi; isteğe bağlı `Yılbaşı Hediye Çekilişi` (`400 ₺`) ve `KP Oyunları Büyük Ödül Havuzu` (`TBA` / `GAME`) etkinlikleri eklendi.
+- **Etkileşimli KP & Oyunlar Rehberi (`src/components/KpGamesInfoTooltip.tsx`, `src/app/enroll/page.tsx`, `src/app/lineup/page.tsx`, `src/app/page.tsx`)**: `/enroll` ve `/lineup` üzerindeki KP Ödül Havuzu seçeneğine masaüstü hover + mobil/masaüstü modal destekli `KP & Oyunlar Nedir?` bilgi penceresi eklendi (1.000 KP, Canlı Masa Rulet/Blackjack/Çarkıfelek, İddia Borsası, Gizli Görevler ve 03:00 ödül havuzu mantığı); `/enroll` Adım 2 ve `/` örnek fişi yeni ev kirası ve `TBA` gösterimiyle güncellendi.
+- **Birim Testleri (`tests/pricing2026.test.ts`)**: `25.000 ₺ / 14 = 1.786 ₺` sabitleri, `isKpPrizeEvent` ve KP havuzu + 400 ₺ hediye katılım/katılmama hesapları için unit testler eklendi.
+
+---
+
+## [2026-11-28] Natural Copy, Admin Exclusion, Dynamic Odds, Mission Waves & 2027 Fortune
+- **Admin Exclusion & Natural Navigation Copy (`activeUsers2026.ts`, `kikiConcierge.ts`, `api/chat/route.ts`, `api/social/guests/route.ts`, `api/awards/route.ts`, `api/2026/live-screen/route.ts`, `messages/page.tsx`, `LiveCasinoStage.tsx`, `LiveCasinoPanel.tsx`, `login/page.tsx`)**: Added `ACTIVE_GUEST_2026_WHERE` (`isAdmin: false`) to hide `Admin User` from KP leaderboards, mission assignments/targets, awards, and social guest lists while keeping Admin reachable in Messages (`?includeAdmins=1`); replaced raw `/route` jargon in UI/concierge text with natural labels.
+- **Layered Bulletin Board & TV Message Wall (`BulletinBoard.tsx`, `live-screen/page.tsx`)**: Rendered up to 18 desktop / 14 mobile corkboard notes and 10 TV wall notes with `YENİ` highlight tags, z-index layering, and graceful opacity fade on older notes.
+- **Dynamic Odds & Fair Mission Wave Rotation (`predictionOdds.ts`, `missionRotation.ts`, `missionWaveServer.ts`, `api/games/predictions/*`, `api/games/missions/*`, `games/page.tsx`)**: Added liquidity-seeded parimutuel dynamic odds + live bet-impact preview (`İddia Borsası`), and fair round-robin `PARTY` wave rotation (~35% active agents at once vs ~65% hunters/civilians) with live Wave Radar UI.
+- **Physical Secret Santa & 2027 Fortune Keepsake (`prisma/schema.prisma`, `newYearFortunes.ts`, `api/fortune/route.ts`, `fortune/page.tsx`, `playground/page.tsx`, `page.tsx`)**: Kept Secret Santa wishlist/feedback for the physical live draw, and built the celestial `/fortune` keepsake experience with wax-seal unsealing, persistent 2027 fortune cards, and a 1-time reroll right.
+- **New Unit Tests (`tests/predictionOdds.test.ts`, `tests/missionRotation.test.ts`, `tests/newYearFortunes.test.ts`, updated `tests/conciergeAndThemes.test.ts` & `tests/authAndPhone.test.ts`)**: Added full coverage across odds math, rotation fairness, 36 fortunes, and raw-route-free chatbot replies.
+
+---
+
+## [2026-11-28] 60fps Live Casino Animations & Comprehensive Test Suite
+- **60fps StrictMode-Safe Casino Animations (`src/lib/casinoAnimation.ts`, `src/components/CasinoVisuals.tsx`, `src/components/LiveCasinoStage.tsx`, `src/components/LiveCasinoPanel.tsx`, `src/app/globals.css`)**: Replaced CSS-transition spin logic with pure `requestAnimationFrame` physics (`computeRouletteFrame` with 37-pocket alignment & orbiting ball deflector bounce, `computeWheelFrame` with flexing golden flapper, staggered card-deal & 3D dealer flip reveals, bust shake, confetti burst, and KP count-up).
+- **Automated Unit & Integration Test Suite (`package.json`, `tests/*.test.ts`, `tests/integration/casinoFlow.test.ts`)**: Added `npm test` covering casino payout math, roulette/wheel angular physics, pricing engine, guest display counts, phone/auth error mapping, link tokens, theme definitions, rate limiter, and KIKI concierge, plus `npm run test:integration` for live self-cleaning MongoDB casino lifecycles.
+
+---
+
+## [2026-11-27] KIKI Canlı Masa — TV-Synced Multiplayer Roulette, Blackjack & Yılbaşı Çarkıfelek
+- **Database & Audio (`prisma/schema.prisma`, `src/lib/prisma.ts`, `src/lib/soundFx.ts`)**: Added `User.lastBailoutAt`, `CasinoRound`, and `CasinoEntry` models (`prisma2027v4` HMR client key) plus Web Audio `playWheelTick`, `playCardFlip`, and `playCasinoWin` cues.
+- **Casino Engine & APIs (`src/lib/casinoEngine.ts`, `src/lib/casinoDeck.ts`, `src/lib/casinoServer.ts`, `/api/games/casino/*`)**: Built cryptographic RNG & payout math for European Roulette (`0–36`), Interactive Blackjack (`HIT`/`STAND`/`DOUBLE`), and Yılbaşı Çarkıfelek (`1x–50x`), 30s countdown + post-30s Ready/latecomer grace lobby, `10–500 KP` limits, daily `+200 KP` bailout when `< 10 KP`, and atomic `payoutsSettled` credit locking.
+- **TV Theater Stage & Phone Controller (`CasinoVisuals.tsx`, `LiveCasinoStage.tsx`, `LiveCasinoPanel.tsx`, `live-screen/page.tsx`, `games/page.tsx`, `globals.css`, `kikiConcierge.ts`)**: Added corner-docked ready widget on `/live-screen` that zooms into a full-center TV theater stage (`casinoStageExpand`) during live rounds, plus a synced `Canlı Masa` controller tab in `/games`.
+
+---
+
 ## [2026-11-27] Turbopack Google Fonts Fix (`layout.tsx`, `globals.css`)
 - **Resolved `@vercel/turbopack-next/internal/font/google/font` Module Not Found Crash (`src/app/layout.tsx`, `src/app/globals.css`)**: Replaced `next/font/google` virtual CSS loaders (which triggered Turbopack's *"next/font/google queries have exactly one entry"* failure when Google Fonts returned `/l/font?kit=...&skey=...` URLs containing `&`) with a direct Google Fonts CSS2 `<link>` stylesheet and `:root` `--font-*` CSS variables, keeping all 11 theme font stacks working without Turbopack font query failures.
 

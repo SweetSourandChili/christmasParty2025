@@ -14,6 +14,24 @@ export type ThemeId =
 
 export type ThemeCategory = "editorial" | "cinema" | "retro" | "holiday";
 
+export type EasterEggEffect =
+  | "burst"
+  | "glitch"
+  | "ring"
+  | "bat"
+  | "snow"
+  | "matrix"
+  | "coin";
+
+export interface ThemeEasterEggDef {
+  icon: string;
+  labelTr: string;
+  labelEn: string;
+  secretTr: string;
+  secretEn: string;
+  effect: EasterEggEffect;
+}
+
 export interface ThemeDefinition {
   id: ThemeId;
   nameTr: string;
@@ -26,6 +44,7 @@ export interface ThemeDefinition {
   previewImage?: string;
   fontFamilyPreview: string;
   keywords: string[];
+  easterEgg: ThemeEasterEggDef;
 }
 
 export const THEMES_2026: ThemeDefinition[] = [
@@ -40,6 +59,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     swatches: ["#0E0E0D", "#ECE9E1", "#E52E2D"],
     fontFamilyPreview: "var(--font-serif-display), Georgia, serif",
     keywords: ["noir", "obsidian", "siyah", "varsayilan", "default", "sade", "kiki"],
+    easterEgg: {
+      icon: "✦",
+      labelTr: "35mm Karanlık Oda İzi",
+      labelEn: "35mm Darkroom Relic",
+      secretTr: "Saat 01:00'den sonra slow şarkı çalınması hâlâ kesinlikle yasak — kural değişmedi.",
+      secretEn: "House rule still stands: strictly no slow songs after 01:00.",
+      effect: "burst",
+    },
   },
   {
     id: "doomsday",
@@ -53,6 +80,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/doomsday.png",
     fontFamilyPreview: "var(--font-theme-scifi), sans-serif",
     keywords: ["avengers", "doomsday", "doom", "marvel", "dr doom", "latveria", "yesil"],
+    easterEgg: {
+      icon: "⬡",
+      labelTr: "Latveria Mührü",
+      labelEn: "Latveria Seal",
+      secretTr: "Victor'un yılbaşı protokolü aktif: bu gece herkes aynı evin zaman çizgisinde buluşuyor.",
+      secretEn: "Doomsday protocol online: all timelines converge inside the midnight house tonight.",
+      effect: "glitch",
+    },
   },
   {
     id: "dune",
@@ -66,6 +101,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/dune.png",
     fontFamilyPreview: "var(--font-theme-epic), Georgia, serif",
     keywords: ["dune", "arrakis", "col", "kum", "spice", "baharat", "paul", "atreides"],
+    easterEgg: {
+      icon: "☀",
+      labelTr: "Kum Solucanı Sinyali",
+      labelEn: "Thumper Signal",
+      secretTr: "KP baharat gibidir — ritimsiz yürü ki rulette kasayı yakalama şansın artsın.",
+      secretEn: "KP flows like spice — walk without rhythm and stay lucky at the tables.",
+      effect: "burst",
+    },
   },
   {
     id: "lotr",
@@ -79,6 +122,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/lotr.png",
     fontFamilyPreview: "var(--font-theme-epic), Georgia, serif",
     keywords: ["lotr", "yuzuk", "yuzuklerin", "ring", "mordor", "gandalf", "orta dunya"],
+    easterEgg: {
+      icon: "◎",
+      labelTr: "Tek Yüzük Yazıtı",
+      labelEn: "Script of the One Ring",
+      secretTr: "İkinci kahvaltı 06:00'da kuruluyor — sabahçı ödülüne göz dikenler şimdiden kahveyi demlesin.",
+      secretEn: "Second breakfast at 06:00 — only the Fellowship of Night Owls makes it there.",
+      effect: "ring",
+    },
   },
   {
     id: "arcade",
@@ -92,6 +143,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/arcade.png",
     fontFamilyPreview: "var(--font-theme-arcade), sans-serif",
     keywords: ["arcade", "synthwave", "80ler", "80s", "retro", "neon", "outrun", "atari"],
+    easterEgg: {
+      icon: "◈",
+      labelTr: "Gizli Jeton Yuvası",
+      labelEn: "Insert Coin Slot",
+      secretTr: "INSERT COIN: Canlı Masa'da 50x Yılbaşı Çarkıfelek turunu açmak için 10 KP bile yeter.",
+      secretEn: "INSERT COIN: just 10 KP unlocks the 50x New Year Wheel on the live stage.",
+      effect: "coin",
+    },
   },
   {
     id: "pixel",
@@ -105,6 +164,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/pixel.png",
     fontFamilyPreview: "var(--font-theme-pixel), var(--font-theme-pixel-sans), monospace",
     keywords: ["pixel", "piksel", "8bit", "8-bit", "kartus", "nintendo", "atari"],
+    easterEgg: {
+      icon: "👾",
+      labelTr: "Gizli 1-UP Mantarı",
+      labelEn: "Hidden 1-UP Cartridge",
+      secretTr: "+1UP! Kartuşa üfledin: Gizli Görevler'de yakalanırsan puan gider ama avcı olup +150 KP kapabilirsin.",
+      secretEn: "+1UP! Blow on the cartridge: dodge busts or catch agents in Secret Missions for +150 KP.",
+      effect: "coin",
+    },
   },
   {
     id: "matrix",
@@ -117,6 +184,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     swatches: ["#040A05", "#00E664", "#15803D"],
     fontFamilyPreview: "var(--font-mono-code), monospace",
     keywords: ["matrix", "neo", "kod", "hacker", "terminal"],
+    easterEgg: {
+      icon: "⌘",
+      labelTr: "Beyaz Tavşan Düğümü",
+      labelEn: "White Rabbit Node",
+      secretTr: "Kırmızı hap mı mavi hap mı? Asıl soru 03:00'te KP liderinin kim olacağı.",
+      secretEn: "Wake up, Neo… follow the white rabbit straight to the 03:00 KP leaderboard.",
+      effect: "matrix",
+    },
   },
   {
     id: "cyberpunk",
@@ -130,6 +205,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/cyberpunk.png",
     fontFamilyPreview: "var(--font-theme-scifi), sans-serif",
     keywords: ["cyberpunk", "2077", "night city", "siber", "cyber", "sari"],
+    easterEgg: {
+      icon: "⚡",
+      labelTr: "Siber Kiosk Çipi",
+      labelEn: "Blackwall Shard",
+      secretTr: "Samurai protokolü devrede: DJ istek panosuna bırakılan en yüksek oylu parçalar seti ateşler.",
+      secretEn: "Wake the house up, samurai — top-voted tracks in the DJ board guide the booth.",
+      effect: "glitch",
+    },
   },
   {
     id: "gotham",
@@ -143,6 +226,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/gotham.png",
     fontFamilyPreview: "var(--font-theme-epic), Georgia, serif",
     keywords: ["gotham", "batman", "bruce", "dc", "projektor", "kara sovalye"],
+    easterEgg: {
+      icon: "🦇",
+      labelTr: "Çatı Projektörü",
+      labelEn: "Rooftop Signal",
+      secretTr: "Projektör yandı: parti gecesi ajanları ortaya çıkaran dedektifler +150 KP ödül alır.",
+      secretEn: "Signal lit: detectives who bust undercover agents earn +150 KP.",
+      effect: "bat",
+    },
   },
   {
     id: "stranger",
@@ -156,6 +247,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/stranger.png",
     fontFamilyPreview: "var(--font-theme-epic), Georgia, serif",
     keywords: ["stranger", "upside", "hawkins", "vecna", "kizil firtina"],
+    easterEgg: {
+      icon: "✧",
+      labelTr: "Hawkins Geçidi",
+      labelEn: "Hawkins Rift",
+      secretTr: "Noel ışıkları titredi — saatin ters döndüğü anda Yeni Yıl Mesajını kontrol etmeyi unutma.",
+      secretEn: "The string lights flickered — don't forget to check your sealed 2027 message.",
+      effect: "glitch",
+    },
   },
   {
     id: "winter",
@@ -169,6 +268,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/winter.png",
     fontFamilyPreview: "var(--font-serif-display), Georgia, serif",
     keywords: ["winter", "kar", "yilbasi", "champagne", "sampanya", "alpine", "kis", "christmas"],
+    easterEgg: {
+      icon: "❄",
+      labelTr: "İlk Kar Kristali",
+      labelEn: "Midnight Snowflake",
+      secretTr: "Şampanya soğuyor — 00:00 geri sayımı sıfırlandığında tüm ekranlarda yılbaşı kutlaması açılır.",
+      secretEn: "Champagne is chilling — midnight fireworks fire across every connected screen at 00:00.",
+      effect: "snow",
+    },
   },
   {
     id: "vapor",
@@ -182,6 +289,14 @@ export const THEMES_2026: ThemeDefinition[] = [
     previewImage: "/themes/vapor.png",
     fontFamilyPreview: "var(--font-sans-body), sans-serif",
     keywords: ["tokyo", "vapor", "japan", "sakura", "yagmur", "bokeh", "japonya", "after hours"],
+    easterEgg: {
+      icon: "🏮",
+      labelTr: "Sakura Feneri",
+      labelEn: "Lantern Charm",
+      secretTr: "Gece yağmuru altında gizli dilek: her tema arka plandan başka bir gizli iz saklar.",
+      secretEn: "Midnight lantern wish: every theme hides its own secret relic around the site.",
+      effect: "burst",
+    },
   },
 ];
 

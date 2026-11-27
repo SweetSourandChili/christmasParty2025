@@ -3,17 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
+import EventCalloutBanner from "@/components/EventCalloutBanner";
+import { useLanguage } from "@/components/LanguageProvider";
 
 interface LiveState {
   partyNightMode: boolean;
   liveAnnouncement: string | null;
   fireworksTriggeredAt: string | null;
+  calledEventId?: string | null;
+  calledEventTitle?: string | null;
+  calledEventIcon?: string | null;
+  calledEventNote?: string | null;
+  calledEventStartsAt?: string | null;
 }
 
 const MARKS = ["✦", "26", "*", "—"];
 
 export default function PartyLiveOverlay() {
   const pathname = usePathname();
+  const { language } = useLanguage();
   const [live, setLive] = useState<LiveState | null>(null);
   const [dismissedMsg, setDismissedMsg] = useState<string | null>(null);
   const [showFireworks, setShowFireworks] = useState(false);
@@ -62,13 +70,23 @@ export default function PartyLiveOverlay() {
     };
   }, []);
 
-  if (pathname?.startsWith("/2025")) return null;
+  if (pathname?.startsWith("/2025") || pathname?.startsWith("/live-screen")) {
+    return null;
+  }
 
   const showBanner =
     live?.liveAnnouncement && live.liveAnnouncement !== dismissedMsg;
 
   return (
     <>
+      {pathname !== "/" && (
+        <EventCalloutBanner
+          callout={live}
+          variant="strip"
+          language={language}
+        />
+      )}
+
       {live?.partyNightMode && (
         <div className="bg-[#E52E2D] text-[#ECE9E1] text-[11px] font-mono-code tracking-[0.2em] uppercase py-1 px-4 text-center relative z-30">
           31 ARALIK · GECE BAŞLADI · KAPI AÇIK

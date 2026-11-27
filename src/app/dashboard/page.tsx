@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
 import { useLanguage } from "@/components/LanguageProvider";
-import { PricingBreakdown } from "@/lib/pricing2026";
+import { formatTicketStatusLabel, PricingBreakdown } from "@/lib/pricing2026";
 
 interface DashboardData {
   enrollment: {
@@ -112,8 +112,8 @@ export default function DashboardPage() {
             </h2>
             <p className="text-sm text-[#9A968C] max-w-xl">
               {language === "tr"
-                ? "Kalış şeklini ve gece katılmak istediğin kısımları seç, toplam hesabını gör ve giriş kartını oluştur."
-                : "Pick your stay choice and the parts of the night you want in on to see your tab."}
+                ? "Katılmak istediğin kısımları seç, payını anında gör ve biletini oluştur."
+                : "Pick the parts of the night you want in on to see your share and create your ticket."}
             </p>
           </div>
           <Link href="/enroll" className="btn-neon shrink-0 text-sm px-6 py-3">
@@ -155,7 +155,7 @@ export default function DashboardPage() {
                     : "border-[#ECE9E1]/20 text-[#9A968C]"
                 }`}
               >
-                {ticketStatus}
+                {formatTicketStatusLabel(ticketStatus, language)}
               </span>
             </div>
 
@@ -179,7 +179,7 @@ export default function DashboardPage() {
 
           <div className="flex gap-3">
             <Link href="/ticket" className="btn-chrome flex-1 text-xs">
-              {language === "tr" ? "Kartı ve QR’ı aç" : "Open pass & QR"}
+              {language === "tr" ? "Biletimi ve QR’ı aç" : "Open ticket & QR"}
             </Link>
             <Link href="/enroll" className="btn-ghost text-xs">
               {language === "tr" ? "Düzenle" : "Edit"}
@@ -212,9 +212,11 @@ export default function DashboardPage() {
                     key={ev.id}
                     className="flex items-center justify-between py-2.5 text-sm"
                   >
-                    <span className="text-[#ECE9E1]">{ev.title}</span>
+                    <span className="text-[#ECE9E1]">
+                      {ev.icon} {ev.title}
+                    </span>
                     <span className="font-mono-code text-xs text-[#9A968C]">
-                      {ev.startTime || ev.category}
+                      {ev.category}
                     </span>
                   </div>
                 ))}
@@ -230,8 +232,8 @@ export default function DashboardPage() {
 
           <Link href="/lineup" className="btn-ghost w-full mt-4 text-xs">
             {language === "tr"
-              ? "Program & DJ kabinine bak"
-              : "See schedule & DJ queue"}
+              ? "Program ve DJ isteklerine bak"
+              : "See program & DJ requests"}
           </Link>
         </div>
       </div>
@@ -273,7 +275,7 @@ export default function DashboardPage() {
               title: t26("navMessages"),
               desc:
                 language === "tr"
-                  ? "Misafirlere direkt mesaj at."
+                  ? "Arkadaşlarına direkt mesaj at."
                   : "Direct chat and alerts.",
             },
           ].map((item) => (

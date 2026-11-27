@@ -16,6 +16,8 @@ import {
   Trophy,
 } from "lucide-react";
 import Avatar from "@/components/Avatar";
+import LiveCasinoPanel from "@/components/LiveCasinoPanel";
+import { previewBetImpact } from "@/lib/predictionOdds";
 import { playCoinTick, playStampThud } from "@/lib/soundFx";
 
 interface MissionAssignmentItem {
@@ -40,6 +42,13 @@ interface MissionsPayload {
   prizeDescription: string | null;
   missionsLiveMode: boolean;
   activePhase: string;
+  partyWave?: {
+    activeAgentsCount: number;
+    maxActiveAgents: number;
+    totalGuests: number;
+    amIActiveAgent: boolean;
+    queuePosition: number | null;
+  } | null;
   myPoints: number;
   myAssignments: MissionAssignmentItem[];
   mySuggestedTemplates: {
@@ -100,11 +109,13 @@ function GamesContent() {
   const searchParams = useSearchParams();
   const qTab = searchParams.get("tab");
   const initialTab =
-    qTab === "predictions" || qTab === "leaderboard" ? qTab : "missions";
+    qTab === "predictions" || qTab === "leaderboard" || qTab === "casino"
+      ? qTab
+      : "missions";
 
-  const [tab, setTab] = useState<"missions" | "predictions" | "leaderboard">(
-    initialTab
-  );
+  const [tab, setTab] = useState<
+    "missions" | "predictions" | "leaderboard" | "casino"
+  >(initialTab);
   const [missionsData, setMissionsData] = useState<MissionsPayload | null>(null);
   const [markets, setMarkets] = useState<MarketItem[]>([]);
   const [myPoints, setMyPoints] = useState(1000);
@@ -326,34 +337,45 @@ function GamesContent() {
         </div>
       )}
 
-      {/* TABS */}
-      <div className="flex flex-wrap border border-[#ECE9E1]/20 divide-x divide-[#ECE9E1]/20 w-fit">
+      {/* TABS (Equal-width balanced segmented bar) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 w-full border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
         <button
           onClick={() => setTab("missions")}
-          className={`px-4 py-2 text-xs font-mono-code cursor-pointer ${
+          className={`w-full min-h-[42px] px-2 py-2 text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
             tab === "missions"
               ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-              : "text-[#9A968C] hover:text-[#ECE9E1]"
+              : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
           }`}
         >
           Gizli Görevler ({activeMissions.length})
         </button>
         <button
           onClick={() => setTab("predictions")}
-          className={`px-4 py-2 text-xs font-mono-code cursor-pointer ${
+          className={`w-full min-h-[42px] px-2 py-2 text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
             tab === "predictions"
               ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-              : "text-[#9A968C] hover:text-[#ECE9E1]"
+              : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
           }`}
         >
           İddia Borsası ({markets.length})
         </button>
         <button
+          onClick={() => setTab("casino")}
+          className={`w-full min-h-[42px] px-2 py-2 text-xs font-mono-code flex items-center justify-center gap-1.5 text-center transition cursor-pointer ${
+            tab === "casino"
+              ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
+              : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
+          }`}
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <span>Canlı Masa</span>
+        </button>
+        <button
           onClick={() => setTab("leaderboard")}
-          className={`px-4 py-2 text-xs font-mono-code cursor-pointer ${
+          className={`w-full min-h-[42px] px-2 py-2 text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
             tab === "leaderboard"
               ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-              : "text-[#9A968C] hover:text-[#ECE9E1]"
+              : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
           }`}
         >
           Liderlik Tablosu
@@ -418,6 +440,39 @@ function GamesContent() {
                 Gönder
               </button>
             </form>
+          )}
+
+          {/* Party-Night Wave Rotation Radar */}
+          {missionsData.missionsLiveMode && missionsData.partyWave && (
+            <div className="p-4 border border-[#E52E2D]/40 bg-[#E52E2D]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
+                  SIRA / DALGA ROTASYONU · ODADAKİ AKTİF AJANLAR:{" "}
+                  {missionsData.partyWave.activeAgentsCount} /{" "}
+                  {missionsData.partyWave.maxActiveAgents}
+                </div>
+                <p className="text-xs text-[#ECE9E1] leading-relaxed">
+                  {missionsData.partyWave.amIActiveAgent
+                    ? "Şu an gizli görevli ajanlardan birisin! Hedefini çaktırmadan tamamla ya da biri seni yakalamadan bitir."
+                    : `Şu an Sivil / Avcı modundasın — sıran geldiğinde (${
+                        missionsData.partyWave.queuePosition
+                          ? `${missionsData.partyWave.queuePosition}. sıradaki aday`
+                          : "bir ajan görevini bitirince"
+                      }) gizli görev otomatik düşer. Bu arada şüpheli birini yakalarsan +150 KP senin!`}
+                </p>
+              </div>
+              <span
+                className={`px-3 py-1 font-mono-code text-[11px] font-bold border shrink-0 w-fit ${
+                  missionsData.partyWave.amIActiveAgent
+                    ? "border-[#E52E2D] bg-[#E52E2D] text-white"
+                    : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                }`}
+              >
+                {missionsData.partyWave.amIActiveAgent
+                  ? "AKTİF AJAN"
+                  : "AVCI / SİVİL"}
+              </span>
+            </div>
           )}
 
           {/* Active Mission Cards */}
@@ -625,6 +680,19 @@ function GamesContent() {
                           : 0;
                       const isMine = m.myBet?.optionId === opt.id;
                       const isWinner = m.winningOptionId === opt.id;
+                      const impact =
+                        m.status === "OPEN" && !m.myBet
+                          ? previewBetImpact(
+                              m.options.map((o) => ({ id: o.id, label: o.label })),
+                              m.options.flatMap((o) =>
+                                o.pool > 0
+                                  ? [{ optionId: o.id, amount: o.pool }]
+                                  : []
+                              ),
+                              opt.id,
+                              selectedAmount
+                            )
+                          : null;
                       return (
                         <button
                           key={opt.id}
@@ -645,15 +713,23 @@ function GamesContent() {
                             className="absolute inset-y-0 left-0 bg-[#ECE9E1]/10 transition-all"
                             style={{ width: `${pct}%` }}
                           />
-                          <div className="relative z-10 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs sm:text-sm">
                             <span className="text-[#ECE9E1] font-medium flex items-center gap-2">
                               {isMine && <Check className="w-3.5 h-3.5 text-[#E52E2D]" />}
                               {isWinner && <Trophy className="w-3.5 h-3.5 text-emerald-400" />}
                               {opt.label}
                             </span>
-                            <span className="font-mono-code text-xs text-[#9A968C] shrink-0">
-                              {opt.multiplier}x · {pct}% ({opt.pool} KP)
-                            </span>
+                            <div className="font-mono-code text-xs text-[#9A968C] shrink-0 text-right">
+                              <span className="text-[#ECE9E1] font-semibold">
+                                {opt.multiplier}x
+                              </span>{" "}
+                              · {pct}% ({opt.pool} KP)
+                              {impact && (
+                                <span className="block text-[10px] text-amber-300/90">
+                                  {selectedAmount} KP ile: {impact.afterMultiplier}x → tahmini {impact.estimatedPayout} KP
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </button>
                       );
@@ -752,6 +828,20 @@ function GamesContent() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* TAB 4: LIVE CASINO TABLE */}
+      {tab === "casino" && (
+        <LiveCasinoPanel
+          onPointsChange={(pts) => {
+            setMyPoints((prev) => {
+              if (prev !== pts) {
+                fetchAll();
+              }
+              return pts;
+            });
+          }}
+        />
       )}
     </div>
   );

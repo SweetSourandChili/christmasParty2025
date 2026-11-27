@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, Copy, Lock, MapPin, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { PricingBreakdown } from "@/lib/pricing2026";
+import { formatTicketStatusLabel, PricingBreakdown } from "@/lib/pricing2026";
 import Avatar from "@/components/Avatar";
 import PassStamps from "@/components/PassStamps";
 import FestiveQRCode, { QRVariant } from "@/components/FestiveQRCode";
@@ -101,7 +101,7 @@ export default function TicketPage() {
       <div className="flex items-end justify-between border-b border-[#ECE9E1]/15 pb-5">
         <div>
           <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
-            <span lang="en">KIKI ’27</span> · giriş kartı
+            <span lang="en">KIKI ’27</span> · yılbaşı bileti
           </div>
           <h1 className="font-serif-editorial text-4xl text-[#ECE9E1] mt-1">
             {t26("vipPassTitle")}
@@ -116,8 +116,8 @@ export default function TicketPage() {
         <div className="club-card-crimson p-5 flex items-center justify-between gap-4">
           <div className="text-sm text-[#ECE9E1]">
             {language === "tr"
-              ? "Kartının aktif olması için kaydını tamamlaman gerekiyor."
-              : "Finish your enrollment steps to activate your pass."}
+              ? "Biletinin onaylanması için katılımını tamamlaman gerekiyor."
+              : "Finish your spot selection to confirm your ticket."}
           </div>
           <Link href="/enroll" className="btn-neon text-xs shrink-0">
             {t26("completeEnrollmentCta")}
@@ -161,7 +161,7 @@ export default function TicketPage() {
                   : "border-[#ECE9E1]/20 text-[#9A968C]"
               }`}
             >
-              {enrollment.ticketStatus}
+              {formatTicketStatusLabel(enrollment.ticketStatus, language)}
             </span>
           </div>
 
@@ -176,7 +176,7 @@ export default function TicketPage() {
                 />
                 <div>
                   <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
-                    MİSAFİR
+                    KATILIMCI
                   </div>
                   <div className="font-display font-bold text-xl text-[#ECE9E1]">
                     {user.name}
@@ -257,7 +257,7 @@ export default function TicketPage() {
       {/* PRINTED PAPER RECEIPT */}
       <div className="paper-receipt p-6 sm:p-8 font-mono-code">
         <div className="flex items-center justify-between border-b border-dashed border-black/30 pb-3 mb-4">
-          <span className="font-bold text-sm">HESAP DÖKÜMÜ</span>
+          <span className="font-bold text-sm">PAY DÖKÜMÜN</span>
           <span className="text-xl font-bold">
             {breakdown.totalAmount.toLocaleString()} ₺
           </span>
@@ -265,7 +265,7 @@ export default function TicketPage() {
 
         <div className="space-y-2 text-xs">
           <div className="flex justify-between">
-            <span>Ortak ev giderleri</span>
+            <span>{t26("baseExpensesTitle")}</span>
             <span>
               {breakdown.baseExpense.isTba
                 ? "Netleşecek"

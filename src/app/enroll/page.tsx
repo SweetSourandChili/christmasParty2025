@@ -4,11 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Copy } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, Pencil } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { calculateUserPricing, StayTier } from "@/lib/pricing2026";
+import {
+  calculateUserPricing,
+  HOUSE_2027_BASE_HEADCOUNT,
+  isKpPrizeEvent,
+  StayTier,
+} from "@/lib/pricing2026";
 import Avatar from "@/components/Avatar";
-import { playPaperRip, playStampThud } from "@/lib/soundFx";
+import KpGamesInfoTooltip from "@/components/KpGamesInfoTooltip";
+import { playCoinTick, playPaperRip, playStampThud } from "@/lib/soundFx";
 
 interface EnrollPayload {
   user: {
@@ -69,13 +75,15 @@ export default function EnrollPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [data, setData] = useState<EnrollPayload | null>(null);
   const [error, setError] = useState("");
   const [doneModal, setDoneModal] = useState(false);
   const [tearingReceipt, setTearingReceipt] = useState(false);
   const [stampedReceipt, setStampedReceipt] = useState(false);
   const [copiedIban, setCopiedIban] = useState(false);
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -95,20 +103,25 @@ export default function EnrollPage() {
   const loadEnrollment = async () => {
     try {
       const res = await fetch("/api/2026/enrollment");
-      if (!res.ok) throw new Error("Kayıt bilgileri yüklenemedi");
+      if (!res.ok) throw new Error("Bilgiler yüklenemedi");
       const json: EnrollPayload = await res.json();
       setData(json);
       setName(json.user.name || "");
       setPhone(json.user.phone || "");
       setInstagram(json.user.instagram || "");
       setBio(json.user.bio || "");
+      setProfileOpen(!json.user.name?.trim());
       setStayTierId(
         json.enrollment?.stayTierId ||
           json.settings.stayTiers[0]?.id ||
           "overnight"
       );
-      setDietaryNotes(json.enrollment?.dietaryNotes || "");
-      setPlusOneNote(json.enrollment?.plusOneNote || "");
+      const dNote = json.enrollment?.dietaryNotes || "";
+      const pNote = json.enrollment?.plusOneNote || "";
+      setDietaryNotes(dNote);
+      setPlusOneNote(pNote);
+      setNotesOpen(Boolean(dNote || pNote));
+
       const mandatoryIds = json.events
         .filter((e) => e.isMandatory)
         .map((e) => e.id);
@@ -146,6 +159,7 @@ export default function EnrollPage() {
 
   const toggleEvent = (evId: string, isMandatory: boolean, full: boolean) => {
     if (isMandatory) return;
+    playCoinTick();
     setSelectedEventIds((prev) => {
       if (prev.includes(evId)) return prev.filter((id) => id !== evId);
       if (full) return prev;
@@ -154,6 +168,16 @@ export default function EnrollPage() {
   };
 
   const handleConfirmEnrollment = async () => {
+    if (!name.trim()) {
+      setProfileOpen(true);
+      setError(
+        language === "tr"
+          ? "Lütfen listede görünecek adını yaz."
+          : "Please enter your name."
+      );
+      return;
+    }
+
     setError("");
     setSaving(true);
     try {
@@ -175,7 +199,7 @@ export default function EnrollPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Kayıt kaydedilemedi");
+      if (!res.ok) throw new Error(json.error || "Tercihler kaydedilemedi");
       await update({});
       await loadEnrollment();
       playPaperRip();
@@ -204,468 +228,467 @@ export default function EnrollPage() {
 
   if (!data || !liveBreakdown) return null;
 
-  const steps = [
-    { num: 1 as const, label: t26("enrollStep1") },
-    { num: 2 as const, label: t26("enrollStep2") },
-    { num: 3 as const, label: t26("enrollStep3") },
-    { num: 4 as const, label: t26("enrollStep4") },
-  ];
+  const isTr = language === "tr";
+  const alreadyCompleted = Boolean(data.enrollment?.completed);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-24">
-      {/* Header & Sticky Running Tab */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-7 border-b border-[#ECE9E1]/15 mb-8">
-        <div>
-          <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
-            <span lang="en">KIKI ’27</span> · kayıt
-          </div>
-          <h1 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1] mt-1">
-            {data.enrollment?.completed
-              ? language === "tr"
-                ? "Tercihlerini güncelle"
-                : "Update your plan"
-              : t26("completeEnrollmentCta")}
-          </h1>
-        </div>
-
-        <div className="border border-[#ECE9E1]/25 bg-[#151513] px-5 py-3 flex items-baseline gap-5">
-          <span className="font-mono-code text-[11px] uppercase text-[#9A968C]">
-            {t26("runningTotal")}
-          </span>
-          <span className="font-mono-code font-semibold text-2xl text-[#ECE9E1]">
-            {liveBreakdown.totalAmount.toLocaleString()} ₺
-            {liveBreakdown.hasTba && (
-              <span className="text-xs text-[#E52E2D] ml-1.5">+ netleşecek</span>
-            )}
-          </span>
-        </div>
-      </div>
-
-      {/* Horizontal Index Stepper */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#ECE9E1]/15 divide-x divide-y sm:divide-y-0 divide-[#ECE9E1]/15 mb-8">
-        {steps.map((s) => {
-          const active = step === s.num;
-          const passed = step > s.num;
-          return (
-            <button
-              key={s.num}
-              type="button"
-              onClick={() => setStep(s.num)}
-              className={`p-3.5 text-left transition cursor-pointer ${
-                active
-                  ? "bg-[#ECE9E1] text-[#0E0E0D]"
-                  : passed
-                  ? "bg-[#151513] text-[#ECE9E1]"
-                  : "bg-[#0E0E0D] text-[#9A968C] hover:text-[#ECE9E1]"
-              }`}
-            >
-              <div className="font-mono-code text-[10px] uppercase opacity-75">
-                {s.num}.
-              </div>
-              <div className="text-xs sm:text-sm font-semibold mt-0.5 truncate">
-                {s.label}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {error && (
-        <div className="mb-6 p-3.5 border border-[#E52E2D] bg-[#E52E2D]/10 text-[#f7a8a8] text-sm">
-          {error}
-        </div>
-      )}
-
-      {/* STEP 1 */}
-      {step === 1 && (
-        <div className="club-card p-6 sm:p-8 space-y-6">
-          <div className="flex items-center gap-4 pb-5 border-b border-[#ECE9E1]/10">
-            <Avatar
-              name={name || data.user.name}
-              avatarUrl={data.user.avatarUrl}
-              size="lg"
-              is2025Member={data.user.is2025Member}
-            />
-            <div>
-              <h2 className="font-display font-bold text-xl text-[#ECE9E1]">
-                {language === "tr" ? "Bilgilerin" : "Your details"}
-              </h2>
-              <p className="text-xs font-mono-code text-[#9A968C]">{data.user.email}</p>
+    <>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 pb-44 lg:pb-24 space-y-6">
+        {/* Compact Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#ECE9E1]/15">
+          <div>
+            <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+              <span lang="en">KIKI ’27</span> · 31 ARALIK · {data.settings.venueTitle}
             </div>
+            <h1 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1] mt-1">
+              {alreadyCompleted
+                ? isTr
+                  ? "Tercihlerini güncelle"
+                  : "Update your plan"
+                : isTr
+                ? "30 saniyede yerini ayırt"
+                : "Lock in your spot"}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#9A968C] mt-1.5">
+              {isTr
+                ? "Adım adım uğraşma — aşağıdan katılacağın etkinlikleri dokunarak seç, fişin sağda anında güncellensin."
+                : "Everything in one view — tap the activities you’re joining and confirm."}
+            </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-                {language === "tr" ? "Adın (listede görünecek)" : "Name"}
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="input-club"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-                {language === "tr" ? "Telefon (kapı & acil iletişim)" : "Phone"}
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+90 555 123 4567"
-                className="input-club"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-                Instagram
-              </label>
-              <input
-                type="text"
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                placeholder="kullaniciadi"
-                className="input-club"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-                {language === "tr" ? "Kısa not" : "Short bio"}
-              </label>
-              <input
-                type="text"
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder={
-                  language === "tr"
-                    ? "Örn: Gece 11 gibi evdeyim"
-                    : "e.g. Bringing film camera"
-                }
-                className="input-club"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <button type="button" onClick={() => setStep(2)} className="btn-chrome text-sm">
-              <span>{language === "tr" ? "Devam: Ev & konaklama" : "Next: House & stay"}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          <div className="hidden md:flex border border-[#ECE9E1]/25 bg-[#151513] px-5 py-3 items-baseline gap-4 shrink-0">
+            <span className="font-mono-code text-[11px] uppercase text-[#9A968C]">
+              {t26("runningTotal")}
+            </span>
+            <span className="font-mono-code font-bold text-2xl text-[#ECE9E1] tabular-nums">
+              {liveBreakdown.totalAmount.toLocaleString()} ₺
+              {liveBreakdown.hasTba && (
+                <span className="text-xs text-[#E52E2D] ml-1.5">+ netleşecek</span>
+              )}
+            </span>
           </div>
         </div>
-      )}
 
-      {/* STEP 2 */}
-      {step === 2 && (
-        <div className="space-y-6">
-          <div className="club-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D] mb-1">
-                {t26("mandatoryBadge")}
-              </div>
-              <h2 className="font-display font-bold text-xl text-[#ECE9E1]">
-                {t26("baseExpensesTitle")}
-              </h2>
-              <p className="text-sm text-[#9A968C] mt-1">
-                {language === "tr"
-                  ? "Evdeki ortak market, atıştırmalık, süsleme ve ses sistemi masrafları."
-                  : "Shared food, snacks, decor, and sound system essentials."}
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <div className="font-mono-code font-semibold text-2xl text-[#ECE9E1]">
-                {liveBreakdown.baseExpense.isTba
-                  ? "Netleşecek"
-                  : `${liveBreakdown.baseExpense.amount.toLocaleString()} ₺`}
-              </div>
-              <div className="font-mono-code text-[10px] text-[#9A968C]">
-                {data.settings.baseExpensePricingMode === "SPLIT"
-                  ? t26("splitBadge")
-                  : t26("fixedBadge")}
-              </div>
-            </div>
+        {error && (
+          <div className="p-3.5 border border-[#E52E2D] bg-[#E52E2D]/10 text-[#f7a8a8] text-sm">
+            {error}
           </div>
+        )}
 
-          <div className="club-card p-6 sm:p-8 space-y-6">
-            <div>
-              <div className="font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
-                {data.settings.venueTitle}
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* LEFT: EXPRESS CONTROLS */}
+          <div className="lg:col-span-7 space-y-5">
+            {/* 1. COMPACT PROFILE CARD */}
+            <div className="club-card p-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Avatar
+                    name={name || data.user.name}
+                    avatarUrl={data.user.avatarUrl}
+                    size="md"
+                    is2025Member={data.user.is2025Member}
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+                      01 · {t26("enrollStep1")}
+                    </div>
+                    <div className="font-display font-bold text-base text-[#ECE9E1] truncate">
+                      {name || data.user.email}
+                    </div>
+                    <div className="font-mono-code text-xs text-[#9A968C] truncate">
+                      {phone || data.user.email}
+                      {instagram ? ` · @${instagram.replace(/^@/, "")}` : ""}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((v) => !v)}
+                  className="btn-ghost text-xs py-1.5 px-3 shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{profileOpen ? (isTr ? "Gizle" : "Hide") : isTr ? "Düzenle" : "Edit"}</span>
+                </button>
               </div>
-              <h2 className="font-display font-bold text-2xl text-[#ECE9E1]">
-                {t26("housePricingTitle")}
-              </h2>
+
+              {profileOpen && (
+                <div className="grid sm:grid-cols-2 gap-3.5 pt-3 border-t border-[#ECE9E1]/10">
+                  <div>
+                    <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
+                      {isTr ? "Adın (listede görünecek)" : "Name"}
+                    </label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="input-club text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
+                      {isTr ? "Telefon (grup içi iletişim)" : "Phone"}
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+90 555 123 4567"
+                      className="input-club text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
+                      Instagram
+                    </label>
+                    <input
+                      type="text"
+                      value={instagram}
+                      onChange={(e) => setInstagram(e.target.value)}
+                      placeholder="kullaniciadi"
+                      className="input-club text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
+                      {isTr ? "Kısa not" : "Short note"}
+                    </label>
+                    <input
+                      type="text"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder={
+                        isTr ? "Örn: Gece 11 gibi evdeyim" : "e.g. Bringing film camera"
+                      }
+                      className="input-club text-sm"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
-            {data.settings.housePricingMode === "TIERED" ? (
-              <div className="grid sm:grid-cols-2 gap-4">
-                {data.settings.stayTiers.map((tier) => {
-                  const active = stayTierId === tier.id;
+            {/* 2. SHARED FIXED COSTS AT A GLANCE */}
+            <div className="club-card p-5 space-y-4">
+              <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+                02 · {isTr ? "SABİT ORTAK PAYLAR" : "SHARED ESSENTIALS & HOUSE"}
+              </div>
+
+              <div className="flex items-start justify-between gap-4 pb-3.5 border-b border-[#ECE9E1]/10">
+                <div>
+                  <div className="font-display font-bold text-base text-[#ECE9E1]">
+                    {t26("baseExpensesTitle")}
+                  </div>
+                  <p className="text-xs text-[#9A968C] mt-0.5">
+                    {isTr
+                      ? "Evdeki ortak market, atıştırmalık, süsleme ve ses sistemi masrafı."
+                      : "Shared food, snacks, decor, and sound essentials."}
+                  </p>
+                </div>
+                <div className="text-right shrink-0 font-mono-code">
+                  <div className="font-bold text-lg text-[#ECE9E1]">
+                    {liveBreakdown.baseExpense.isTba
+                      ? t26("tbaBadge")
+                      : `${liveBreakdown.baseExpense.amount.toLocaleString()} ₺`}
+                  </div>
+                  <div className="text-[10px] text-[#9A968C]">
+                    {t26("mandatoryBadge")}
+                  </div>
+                </div>
+              </div>
+
+              {data.settings.housePricingMode === "TIERED" ? (
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {data.settings.stayTiers.map((tier) => {
+                    const active = stayTierId === tier.id;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => setStayTierId(tier.id)}
+                        className={`p-4 border text-left transition cursor-pointer ${
+                          active
+                            ? "border-[#ECE9E1] bg-[#1C1C19]"
+                            : "border-[#ECE9E1]/15 bg-[#0E0E0D] hover:border-[#ECE9E1]/35"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="font-display font-bold text-sm text-[#ECE9E1]">
+                            {isTr ? tier.nameTr : tier.name}
+                          </span>
+                          <span
+                            className={`w-4 h-4 border flex items-center justify-center ${
+                              active
+                                ? "bg-[#E52E2D] border-[#E52E2D] text-white"
+                                : "border-[#9A968C]"
+                            }`}
+                          >
+                            {active && <Check className="w-3 h-3" />}
+                          </span>
+                        </div>
+                        <div className="font-mono-code font-semibold text-base text-[#ECE9E1]">
+                          {tier.price.toLocaleString()} ₺
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display font-bold text-base text-[#ECE9E1]">
+                        {isTr
+                          ? liveBreakdown.house.stayTierNameTr
+                          : liveBreakdown.house.stayTierName}
+                      </span>
+                      <span className="font-mono-code text-[9px] uppercase tracking-widest px-1.5 py-0.5 border border-[#E52E2D]/50 text-[#E52E2D]">
+                        {isTr ? "HERKES KONAKLAMALI" : "EVERYONE OVERNIGHT"}
+                      </span>
+                    </div>
+                    {data.settings.houseTotalPool > 0 && (
+                      <p className="text-xs text-[#9A968C] leading-relaxed">
+                        {isTr
+                          ? `${data.settings.houseTotalPool.toLocaleString()} ₺ toplam ev kirası · ${HOUSE_2027_BASE_HEADCOUNT} kişi üzerinden bölündü; ${HOUSE_2027_BASE_HEADCOUNT} kişiyi aşarsak pay düşürülür.`
+                          : `${data.settings.houseTotalPool.toLocaleString()} ₺ total house rent split across ${HOUSE_2027_BASE_HEADCOUNT} friends; drops if more join.`}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0 font-mono-code">
+                    <div className="font-bold text-lg text-[#ECE9E1]">
+                      {liveBreakdown.house.isTba
+                        ? t26("tbaBadge")
+                        : `${liveBreakdown.house.amount.toLocaleString()} ₺`}
+                    </div>
+                    <div className="text-[10px] text-[#9A968C]">
+                      {isTr ? "kişi başı" : "per person"}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3. INSTANT TAP-TO-TOGGLE EVENTS */}
+            <div className="club-card p-5 space-y-4">
+              <div>
+                <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+                  03 · {isTr ? "GECE ETKİNLİKLERİNİ SEÇ" : "PICK YOUR NIGHT ACTIVITIES"}
+                </div>
+                <p className="text-xs text-[#9A968C] mt-1">
+                  {isTr
+                    ? "Katılmak istediklerine dokun — biletin ve payın sağda anında güncellenir."
+                    : "Tap anything you want in on — your ticket & share update immediately."}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {data.events.map((ev) => {
+                  const selected =
+                    ev.isMandatory || selectedEventIds.includes(ev.id);
+                  const isFull =
+                    Boolean(ev.capacity) &&
+                    ev.joiningCount >= (ev.capacity || 0) &&
+                    !selected;
+
                   return (
-                    <button
-                      key={tier.id}
-                      type="button"
-                      onClick={() => setStayTierId(tier.id)}
-                      className={`p-5 border text-left transition cursor-pointer ${
-                        active
-                          ? "border-[#ECE9E1] bg-[#1C1C19]"
-                          : "border-[#ECE9E1]/15 bg-[#0E0E0D] hover:border-[#ECE9E1]/35"
+                    <div
+                      key={ev.id}
+                      role="button"
+                      tabIndex={isFull ? -1 : 0}
+                      aria-pressed={selected}
+                      aria-disabled={isFull || undefined}
+                      onClick={() => toggleEvent(ev.id, ev.isMandatory, isFull)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleEvent(ev.id, ev.isMandatory, isFull);
+                        }
+                      }}
+                      className={`w-full text-left p-3.5 min-h-[68px] border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition cursor-pointer ${
+                        selected
+                          ? "border-[#E52E2D]/70 bg-[#1C1C19]"
+                          : isFull
+                          ? "border-[#ECE9E1]/10 opacity-45 cursor-not-allowed"
+                          : "border-[#ECE9E1]/15 bg-[#0E0E0D]/70 hover:border-[#ECE9E1]/35"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className="font-display font-bold text-lg text-[#ECE9E1]">
-                          {language === "tr" ? tier.nameTr : tier.name}
-                        </span>
+                      <div className="flex items-start gap-3">
                         <span
-                          className={`w-4 h-4 border flex items-center justify-center ${
-                            active
+                          className={`mt-0.5 w-5 h-5 border flex items-center justify-center shrink-0 transition ${
+                            selected
                               ? "bg-[#E52E2D] border-[#E52E2D] text-white"
                               : "border-[#9A968C]"
                           }`}
                         >
-                          {active && <Check className="w-3 h-3" />}
+                          {selected && <Check className="w-3.5 h-3.5" />}
+                        </span>
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-base leading-none">
+                              {ev.icon || "✦"}
+                            </span>
+                            <span className="font-display font-bold text-sm sm:text-base text-[#ECE9E1]">
+                              {ev.title}
+                            </span>
+                            {ev.isMandatory && (
+                              <span className="font-mono-code text-[9px] uppercase px-1.5 py-0.5 bg-[#E52E2D]/15 text-[#E52E2D] border border-[#E52E2D]/40">
+                                {t26("mandatoryBadge")}
+                              </span>
+                            )}
+                            {isKpPrizeEvent(ev) && (
+                              <KpGamesInfoTooltip language={language} />
+                            )}
+                          </div>
+                          {ev.description && (
+                            <p className="text-xs text-[#9A968C] leading-relaxed">
+                              {ev.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 pl-8 sm:pl-0 shrink-0 font-mono-code">
+                        <span className="text-[11px] text-[#9A968C]">
+                          {ev.joiningCount}
+                          {ev.capacity ? `/${ev.capacity}` : ""} kişi
+                        </span>
+                        <span
+                          className={`text-xs sm:text-sm font-bold px-2 py-0.5 border ${
+                            selected
+                              ? "border-[#ECE9E1]/30 text-[#ECE9E1]"
+                              : "border-[#ECE9E1]/10 text-[#9A968C]"
+                          }`}
+                        >
+                          {ev.pricingMode === "FREE"
+                            ? t26("freeBadge")
+                            : ev.pricingMode === "TBA"
+                            ? t26("tbaBadge")
+                            : ev.pricingMode === "SPLIT"
+                            ? ev.price > 0
+                              ? `~${Math.ceil(
+                                  ev.price / Math.max(1, ev.joiningCount)
+                                ).toLocaleString()} ₺`
+                              : t26("tbaBadge")
+                            : `${ev.price.toLocaleString()} ₺`}
                         </span>
                       </div>
-                      <p className="text-xs text-[#9A968C] mb-4">
-                        {language === "tr" ? tier.descriptionTr : tier.description}
-                      </p>
-                      <div className="font-mono-code font-semibold text-lg text-[#ECE9E1]">
-                        {tier.pricingMode === "SPLIT"
-                          ? tier.totalPool > 0
-                            ? `${tier.totalPool.toLocaleString()} ₺ havuz`
-                            : "Bölüşüm"
-                          : `${tier.price.toLocaleString()} ₺`}
-                      </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
-            ) : (
-              <div className="p-5 border border-[#ECE9E1]/25 flex items-center justify-between">
-                <span className="font-semibold text-[#ECE9E1]">
-                  {language === "tr"
-                    ? liveBreakdown.house.stayTierNameTr
-                    : liveBreakdown.house.stayTierName}
-                </span>
-                <span className="font-mono-code font-bold text-xl text-[#ECE9E1]">
-                  {liveBreakdown.house.isTba
-                    ? "Netleşecek"
-                    : `${liveBreakdown.house.amount.toLocaleString()} ₺`}
-                </span>
-              </div>
-            )}
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-                  {language === "tr"
-                    ? "Alerji / yemek notu (isteğe bağlı)"
-                    : "Dietary note (optional)"}
-                </label>
-                <input
-                  type="text"
-                  value={dietaryNotes}
-                  onChange={(e) => setDietaryNotes(e.target.value)}
-                  placeholder="Vejetaryen, fındık alerjisi..."
-                  className="input-club"
-                />
-              </div>
-              <div>
-                <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-                  {language === "tr"
-                    ? "Geliş saati / oda notu (isteğe bağlı)"
-                    : "Arrival / room note (optional)"}
-                </label>
-                <input
-                  type="text"
-                  value={plusOneNote}
-                  onChange={(e) => setPlusOneNote(e.target.value)}
-                  placeholder="21:00 gibi geliyorum..."
-                  className="input-club"
-                />
-              </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-[#ECE9E1]/10">
-              <button type="button" onClick={() => setStep(1)} className="btn-ghost text-sm">
-                <ArrowLeft className="w-4 h-4" />
-                {language === "tr" ? "Geri" : "Back"}
+            {/* 4. COLLAPSIBLE OPTIONAL NOTES */}
+            <div className="club-card p-4 sm:p-5">
+              <button
+                type="button"
+                onClick={() => setNotesOpen((v) => !v)}
+                className="w-full flex items-center justify-between text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] cursor-pointer"
+              >
+                <span>
+                  {isTr
+                    ? "+ Alerji, yemek veya geliş saati notu ekle (isteğe bağlı)"
+                    : "+ Add dietary or arrival note (optional)"}
+                </span>
+                {notesOpen ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
               </button>
-              <button type="button" onClick={() => setStep(3)} className="btn-chrome text-sm">
-                {language === "tr" ? "Devam: Gece planı" : "Next: Night plan"}
-                <ArrowRight className="w-4 h-4" />
-              </button>
+
+              {notesOpen && (
+                <div className="grid sm:grid-cols-2 gap-3.5 pt-4 mt-3 border-t border-[#ECE9E1]/10">
+                  <div>
+                    <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
+                      {isTr ? "Alerji / yemek notu" : "Dietary note"}
+                    </label>
+                    <input
+                      type="text"
+                      value={dietaryNotes}
+                      onChange={(e) => setDietaryNotes(e.target.value)}
+                      placeholder="Vejetaryen, fındık alerjisi..."
+                      className="input-club text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1">
+                      {isTr ? "Tahmini geliş saati" : "Estimated arrival"}
+                    </label>
+                    <input
+                      type="text"
+                      value={plusOneNote}
+                      onChange={(e) => setPlusOneNote(e.target.value)}
+                      placeholder="21:00 gibi geliyorum..."
+                      className="input-club text-sm"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* STEP 3 */}
-      {step === 3 && (
-        <div className="club-card p-6 sm:p-8 space-y-6">
-          <div>
-            <h2 className="font-display font-bold text-2xl text-[#ECE9E1]">
-              {language === "tr"
-                ? "Gecede nelerde varsın?"
-                : "What are you joining?"}
-            </h2>
-            <p className="text-sm text-[#9A968C] mt-1">
-              {language === "tr"
-                ? "Katılmak istediklerini işaretle, toplam hesap sağ üstte güncellensin."
-                : "Select the parts of the night you want in on."}
-            </p>
-          </div>
-
-          <div className="border-t border-[#ECE9E1]/15">
-            {data.events.map((ev) => {
-              const selected = ev.isMandatory || selectedEventIds.includes(ev.id);
-              const isFull =
-                Boolean(ev.capacity) &&
-                ev.joiningCount >= (ev.capacity || 0) &&
-                !selected;
-
-              return (
-                <button
-                  key={ev.id}
-                  type="button"
-                  onClick={() => toggleEvent(ev.id, ev.isMandatory, isFull)}
-                  className={`w-full text-left py-4 px-3 border-b border-[#ECE9E1]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition cursor-pointer ${
-                    selected
-                      ? "bg-[#1C1C19]"
-                      : isFull
-                      ? "opacity-45 cursor-not-allowed"
-                      : "hover:bg-[#1C1C19]/50"
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span
-                      className={`mt-1 w-5 h-5 border flex items-center justify-center shrink-0 ${
-                        selected
-                          ? "bg-[#E52E2D] border-[#E52E2D] text-white"
-                          : "border-[#9A968C]"
-                      }`}
-                    >
-                      {selected && <Check className="w-3.5 h-3.5" />}
-                    </span>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display font-bold text-base text-[#ECE9E1]">
-                          {ev.title}
-                        </span>
-                        <span lang="en" className="font-mono-code text-[10px] uppercase px-1.5 py-0.5 border border-[#ECE9E1]/20 text-[#9A968C]">
-                          {ev.category}
-                        </span>
-                        {ev.startTime && (
-                          <span className="font-mono-code text-xs text-[#9A968C]">
-                            {ev.startTime}
-                            {ev.endTime ? `–${ev.endTime}` : ""}
-                          </span>
-                        )}
-                      </div>
-                      {ev.description && (
-                        <p className="text-xs text-[#9A968C] mt-1">{ev.description}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-4 pl-8 sm:pl-0 shrink-0 font-mono-code">
-                    <span className="text-xs text-[#9A968C]">
-                      {ev.joiningCount}
-                      {ev.capacity ? `/${ev.capacity}` : ""} kişi
-                    </span>
-                    <span className="text-sm font-semibold text-[#ECE9E1]">
-                      {ev.pricingMode === "FREE"
-                        ? t26("freeBadge")
-                        : ev.pricingMode === "TBA"
-                        ? t26("tbaBadge")
-                        : ev.pricingMode === "SPLIT"
-                        ? ev.price > 0
-                          ? `~${Math.ceil(ev.price / Math.max(1, ev.joiningCount)).toLocaleString()} ₺`
-                          : t26("tbaBadge")
-                        : `${ev.price.toLocaleString()} ₺`}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <button type="button" onClick={() => setStep(2)} className="btn-ghost text-sm">
-              <ArrowLeft className="w-4 h-4" />
-              {language === "tr" ? "Geri" : "Back"}
-            </button>
-            <button type="button" onClick={() => setStep(4)} className="btn-chrome text-sm">
-              {language === "tr" ? "Devam: Hesap özeti" : "Next: Review tab"}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 4: THERMAL PAPER RECEIPT */}
-      {step === 4 && (
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 flex justify-center">
+          {/* RIGHT: STICKY RECEIPT & CONFIRMATION */}
+          <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
             <div
-              className={`paper-receipt w-full p-6 sm:p-8 font-mono-code relative overflow-hidden ${
+              className={`paper-receipt w-full p-6 font-mono-code relative overflow-hidden ${
                 tearingReceipt ? "receipt-tearing" : ""
               }`}
             >
               {stampedReceipt && (
-                <div className="stamp-slam absolute top-10 right-6 z-20 px-4 py-2 border-4 border-double border-[#E52E2D] text-[#E52E2D] font-mono-code font-bold text-sm uppercase tracking-widest bg-[#F2EFE9]/90 pointer-events-none">
+                <div className="stamp-slam absolute top-8 right-5 z-20 px-4 py-2 border-4 border-double border-[#E52E2D] text-[#E52E2D] font-mono-code font-bold text-sm uppercase tracking-widest bg-[#F2EFE9]/90 pointer-events-none">
                   LİSTEDESİN · <span lang="en">KIKI ’27</span>
                 </div>
               )}
+
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-dashed border-black/30">
                 <div>
-                  <div className="font-bold text-sm">KIKI ’27 · HESAP FİŞİ</div>
-                  <div className="text-[11px] text-black/60">MİSAFİR: {name}</div>
+                  <div className="font-bold text-sm">KIKI ’27 · PAY FİŞİ</div>
+                  <div className="text-[11px] text-black/60">
+                    KATILIMCI: {name || data.user.name}
+                  </div>
                 </div>
                 <span className="px-2 py-0.5 border border-[#E52E2D] text-[#E52E2D] text-[10px] font-bold">
                   31 ARALIK
                 </span>
               </div>
 
-              <div className="space-y-2.5 text-xs sm:text-sm">
+              <div className="space-y-2 text-xs sm:text-sm">
                 <div className="flex justify-between">
                   <span>01. {t26("baseExpensesTitle")}</span>
                   <span className="font-semibold">
                     {liveBreakdown.baseExpense.isTba
-                      ? "Netleşecek"
+                      ? t26("tbaBadge")
                       : `${liveBreakdown.baseExpense.amount.toLocaleString()} ₺`}
                   </span>
                 </div>
 
-                <div className="flex justify-between">
-                  <span>
+                <div className="flex justify-between gap-2">
+                  <span className="truncate">
                     02.{" "}
-                    {language === "tr"
+                    {isTr
                       ? liveBreakdown.house.stayTierNameTr
                       : liveBreakdown.house.stayTierName}
                   </span>
-                  <span className="font-semibold">
+                  <span className="font-semibold shrink-0">
                     {liveBreakdown.house.isTba
-                      ? "Netleşecek"
+                      ? t26("tbaBadge")
                       : `${liveBreakdown.house.amount.toLocaleString()} ₺`}
                   </span>
                 </div>
 
                 <div className="pt-2.5 mt-2.5 border-t border-dashed border-black/25 space-y-1.5">
                   <div className="text-[11px] text-black/60 uppercase">
-                    Seçtiğin etkinlikler ({liveBreakdown.events.length})
+                    {isTr
+                      ? `Seçili etkinlikler (${liveBreakdown.events.length})`
+                      : `Selected events (${liveBreakdown.events.length})`}
                   </div>
                   {liveBreakdown.events.map((ev) => (
-                    <div key={ev.eventId} className="flex justify-between text-xs">
-                      <span>{ev.title}</span>
-                      <span>
+                    <div key={ev.eventId} className="flex justify-between text-xs gap-2">
+                      <span className="truncate">{ev.title}</span>
+                      <span className="shrink-0">
                         {ev.isTba
-                          ? "Netleşecek"
+                          ? t26("tbaBadge")
                           : ev.amount === 0
                           ? t26("freeBadge")
                           : `${ev.amount.toLocaleString()} ₺`}
@@ -674,63 +697,58 @@ export default function EnrollPage() {
                   ))}
                 </div>
 
-                <div className="pt-4 mt-4 border-t-2 border-black flex items-baseline justify-between">
+                <div className="pt-3.5 mt-3.5 border-t-2 border-black flex items-baseline justify-between">
                   <span className="font-bold text-base">TOPLAM</span>
-                  <span className="text-2xl font-bold">
+                  <span className="text-2xl font-bold tabular-nums">
                     {liveBreakdown.totalAmount.toLocaleString()} ₺
                   </span>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="lg:col-span-5 club-card p-6 sm:p-7 space-y-5">
-            <h3 className="font-display font-bold text-xl text-[#ECE9E1]">
-              {language === "tr" ? "Ödeme ve onay" : "Confirm your spot"}
-            </h3>
-            <p className="text-xs text-[#9A968C] leading-relaxed">
-              {data.settings.paymentNote ||
-                (language === "tr"
-                  ? "Onayladığında giriş kartın oluşturulur. Ödemen kontrol edildiğinde kapı QR kodun ve evin açık adresi açılır."
-                  : "Confirming saves your spot and creates your pass. Once payment is checked, the house address and door QR activate.")}
-            </p>
+            <div className="club-card p-5 space-y-4">
+              <p className="text-xs text-[#9A968C] leading-relaxed">
+                {data.settings.paymentNote ||
+                  (isTr
+                    ? "Onayladığında biletin oluşturulur. Payın onaylandığında kapı QR kodun ve evin açık konumu Biletim sayfasında açılır."
+                    : "Confirming saves your selections and generates your ticket. House location unlocks once payment is confirmed.")}
+              </p>
 
-            {data.settings.paymentIban && (
-              <div className="p-3.5 border border-[#ECE9E1]/15 bg-[#0E0E0D] space-y-1.5">
-                <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
-                  IBAN / FAST
-                </div>
-                {data.settings.paymentRecipient && (
-                  <div className="text-xs font-semibold text-[#ECE9E1]">
-                    {data.settings.paymentRecipient}
+              {data.settings.paymentIban && (
+                <div className="p-3 border border-[#ECE9E1]/15 bg-[#0E0E0D] space-y-1.5">
+                  <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
+                    IBAN / FAST
                   </div>
-                )}
-                <div className="flex items-center justify-between gap-2">
-                  <code className="text-xs font-mono-code text-[#ECE9E1] break-all">
-                    {data.settings.paymentIban}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(
-                        data.settings.paymentIban || ""
-                      );
-                      setCopiedIban(true);
-                      setTimeout(() => setCopiedIban(false), 2000);
-                    }}
-                    className="p-1.5 border border-[#ECE9E1]/20 text-[#ECE9E1] shrink-0 cursor-pointer"
-                  >
-                    {copiedIban ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  {data.settings.paymentRecipient && (
+                    <div className="text-xs font-semibold text-[#ECE9E1]">
+                      {data.settings.paymentRecipient}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-xs font-mono-code text-[#ECE9E1] break-all">
+                      {data.settings.paymentIban}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          data.settings.paymentIban || ""
+                        );
+                        setCopiedIban(true);
+                        setTimeout(() => setCopiedIban(false), 2000);
+                      }}
+                      className="p-1.5 border border-[#ECE9E1]/20 text-[#ECE9E1] shrink-0 cursor-pointer"
+                    >
+                      {copiedIban ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="space-y-2.5 pt-2">
               <button
                 type="button"
                 onClick={handleConfirmEnrollment}
@@ -738,51 +756,80 @@ export default function EnrollPage() {
                 className="btn-neon w-full py-3.5 text-sm"
               >
                 {saving
-                  ? language === "tr"
+                  ? isTr
                     ? "Kaydediliyor..."
                     : "Saving..."
-                  : language === "tr"
-                  ? "Kaydı onayla"
-                  : "Confirm & save spot"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="btn-ghost w-full text-xs"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                {language === "tr" ? "Seçimleri değiştir" : "Edit selection"}
+                  : alreadyCompleted
+                  ? isTr
+                    ? `Tercihleri Güncelle · ${liveBreakdown.totalAmount.toLocaleString()} ₺`
+                    : `Save Changes · ${liveBreakdown.totalAmount.toLocaleString()} ₺`
+                  : isTr
+                  ? `Katılımımı Onayla · ${liveBreakdown.totalAmount.toLocaleString()} ₺`
+                  : `Confirm Spot · ${liveBreakdown.totalAmount.toLocaleString()} ₺`}
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* MOBILE STICKY EXPRESS CONFIRM BAR */}
+      <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-[var(--bg-ink)]/95 backdrop-blur-md border-t border-[#ECE9E1]/20 px-4 py-2.5 flex items-center justify-between gap-3">
+        <div>
+          <div className="font-mono-code text-[10px] uppercase text-[#9A968C]">
+            {t26("runningTotal")}
+          </div>
+          <div className="font-mono-code font-bold text-lg text-[#ECE9E1] tabular-nums">
+            {liveBreakdown.totalAmount.toLocaleString()} ₺
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleConfirmEnrollment}
+          disabled={saving}
+          className="btn-neon px-5 py-2.5 text-xs shrink-0"
+        >
+          <span>
+            {saving
+              ? isTr
+                ? "Kaydediliyor..."
+                : "Saving..."
+              : alreadyCompleted
+              ? isTr
+                ? "Güncelle →"
+                : "Update →"
+              : isTr
+              ? "Katılımımı Onayla →"
+              : "Confirm →"}
+          </span>
+        </button>
+      </div>
 
       {doneModal && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="club-card max-w-md w-full p-8 text-center space-y-5">
             <div className="font-mono-code text-xs uppercase text-[#E52E2D]">
-              KAYIT TAMAM
+              TAMAMLANDI
             </div>
             <h2 className="font-serif-editorial italic text-4xl text-[#ECE9E1]">
-              {language === "tr" ? "Listedesin." : "You’re on the list."}
+              {isTr ? "Listedesin." : "You’re on the list."}
             </h2>
             <p className="text-sm text-[#9A968C]">
-              {language === "tr"
-                ? `Tahmini hesabın ${liveBreakdown.totalAmount.toLocaleString()} ₺. Giriş kartın hazır.`
-                : `Estimated tab: ${liveBreakdown.totalAmount.toLocaleString()} ₺. Your pass is ready.`}
+              {isTr
+                ? `Toplam payın ${liveBreakdown.totalAmount.toLocaleString()} ₺. Biletin ve QR kodun hazır.`
+                : `Total share: ${liveBreakdown.totalAmount.toLocaleString()} ₺. Your ticket is ready.`}
             </p>
             <div className="flex flex-col gap-2.5">
               <Link href="/ticket" className="btn-chrome w-full text-sm">
-                {language === "tr" ? "Giriş kartıma git" : "View my pass"}
+                {isTr ? "Biletime git" : "View my ticket"}
               </Link>
               <Link href="/social" className="btn-ghost w-full text-sm">
-                {language === "tr" ? "Duvara göz at" : "Go to the Wall"}
+                {isTr ? "Duvara göz at" : "Go to the Wall"}
               </Link>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

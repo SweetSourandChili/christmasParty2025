@@ -401,10 +401,10 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "3 adımda **kiki ’27**:\n1) **Kayıt Ol (`/enroll`)**: Kalış opsiyonunu ve katılacağın etkinlikleri seç; kişi başı hesabın anında çıksın.\n2) **Parti Öncesi Hype**: Ana sayfadaki İlan Panosuna not as (+30 KP), `/games` altında **1.000 KP** ile İddia Borsası & Gizli Görevlere gir.\n3) **Giriş Kartı (`/ticket`)**: Yılbaşı tasarımlı QR kartını kapıda okut; katıldığın her etkinlik kartına otomatik mühürlensin."
-          : "**kiki ’27** in 3 quick steps:\n1) **Enroll (`/enroll`)**: Pick your stay tier & events to see your exact split tab.\n2) **Pre-Party Hype**: Pin a note on `/` (+30 KP), play Secret Missions & Prediction Bourse on `/games` with 1,000 KP.\n3) **Guest Pass (`/ticket`)**: Scan your festive QR at the door and collect dynamic event stamps.",
+          ? "3 adımda **kiki ’27**:\n1) **Katılım**: Katılacağın etkinlikleri seç; kişi başı payın anında çıksın.\n2) **Parti Öncesi & Canlı Oyunlar**: Ana sayfadaki İlan Panosuna not as (**+30 KP**), **Oyunlar** bölümünde **1.000 KP** ile İddia Borsası, Gizli Görevler ve Rulet/Blackjack oyna.\n3) **Biletim**: Yılbaşı tasarımlı QR biletini kapıda göster; katıldığın her etkinlik biletine otomatik damgalansın."
+          : "**kiki ’27** in 3 quick steps:\n1) **Join**: Pick your events to see your exact split share.\n2) **Pre-Party & Games**: Pin a note on the Home Bulletin Board (+30 KP), and play Secret Missions, Prediction Bourse & Live Casino under **Games**.\n3) **My Ticket**: Show your festive QR at the door and collect dynamic event stamps.",
         links: [
-          { label: tr ? "Kayda Geç" : "Go to Enroll", href: "/enroll" },
+          { label: tr ? "Katılıma Geç" : "Go to Join", href: "/enroll" },
           { label: tr ? "Oyunlara Bak" : "Open Games", href: "/games" },
         ],
       };
@@ -464,28 +464,28 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Kaydı 4. adımda tamamladıktan sonra **/ticket** sayfasındaki fişin altında **IBAN** ve alıcı açıklaması açılır. Ödeme onaylandığında biletin **ACTIVATED** olur ve evin açık adresi görünür."
-          : "Finish `/enroll` Step 4 to unlock the **IBAN** and transfer note on `/ticket`. Once confirmed, your pass turns **ACTIVATED** and reveals the street address.",
-        links: [{ label: tr ? "Kart & Fişe Git" : "Open Pass & Receipt", href: "/ticket" }],
+          ? "Katılımını onayladıktan sonra **Biletim** sayfasındaki fişin altında **IBAN** ve açıklama bilgisi açılır. Ödemen onaylandığında evin açık konumu da orada görünür."
+          : "Once confirmed, the **IBAN** and transfer note unlock on **My Ticket**. Once confirmed by the organizer, the house address reveals there too.",
+        links: [{ label: tr ? "Bilet & Fişe Git" : "Open Ticket & Receipt", href: "/ticket" }],
       };
     },
   },
   {
     id: "ticket_qr",
     phrases: ["qr kod", "giris karti", "kapi kontrol", "muhurler ne"],
-    strongWords: ["qr", "bilet", "kart", "pass", "ticket", "muhur", "muhurler", "damga", "stamp", "bodyguard"],
+    strongWords: ["qr", "bilet", "biletim", "kart", "pass", "ticket", "muhur", "muhurler", "damga", "stamp", "bodyguard"],
     respond: (ctx) => {
       const tr = ctx.language === "tr";
       const statusText = ctx.ticketStatus
         ? tr
           ? ` Mevcut durumun: **${ctx.ticketStatus}**.`
-          : ` Pass status: **${ctx.ticketStatus}**.`
+          : ` Ticket status: **${ctx.ticketStatus}**.`
         : "";
       return {
         text: tr
-          ? `Yılbaşı tasarımlı özel QR kartın **/ticket** sayfasında. Büyütüp *Şampanya*, *Kızıl Gece* veya karanlık kapı taraması için *Klasik* mod seçebilirsin. Katıldığın her etkinlik ve görev kartına otomatik damgalanır.${statusText}`
-          : `Your festive New Year QR pass lives on **/ticket**. Tap to enlarge and toggle *Champagne*, *Crimson*, or *Classic* high-contrast mode. Your joined events & missions stamp dynamically onto the pass.${statusText}`,
-        links: [{ label: tr ? "Giriş Kartımı Aç" : "Open Guest Pass", href: "/ticket" }],
+          ? `Yılbaşı tasarımlı özel QR biletin **Biletim** sayfasında. Büyütüp *Şampanya*, *Kızıl Gece* veya *Klasik* mod seçebilirsin. Katıldığın her etkinlik ve görev biletine otomatik damgalanır.${statusText}`
+          : `Your festive New Year QR ticket lives under **My Ticket**. Tap to enlarge and toggle *Champagne*, *Crimson*, or *Classic* mode. Your joined events & missions stamp dynamically onto the ticket.${statusText}`,
+        links: [{ label: tr ? "Biletimi Aç" : "Open My Ticket", href: "/ticket" }],
       };
     },
   },
@@ -497,27 +497,30 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Parti **31 Aralık 2026 → 2027** gecesi İstanbul'daki yılbaşı evinde. Gizlilik için açık sokak adresi sadece ödemesi onaylanan (**ACTIVATED**) misafirlerin **/ticket** kartında açılır."
-          : "Hosted at the private New Year's villa in Istanbul on **Dec 31, 2026 → 2027**. Street address unlocks on `/ticket` once your pass is **ACTIVATED**.",
-        links: [{ label: tr ? "Kartıma Bak" : "Check My Pass", href: "/ticket" }],
+          ? "Yılbaşı gecesi **31 Aralık 2026 → 2027**'de İstanbul'daki evde buluşuyoruz. Gizlilik için açık adres sadece ödemesi onaylanan arkadaşların **Biletim** ekranında açılır."
+          : "We're celebrating **Dec 31, 2026 → 2027** at the house in Istanbul. For privacy, the street address unlocks on **My Ticket** once confirmed.",
+        links: [{ label: tr ? "Biletime Bak" : "Check My Ticket", href: "/ticket" }],
       };
     },
   },
   {
     id: "games_general",
     phrases: ["oyunlar ne", "buyuk odul", "kp nedir", "kiki puan"],
-    strongWords: ["oyun", "oyunlar", "kp", "puan", "odul", "lider", "leaderboard", "game", "games", "prize"],
+    strongWords: ["oyun", "oyunlar", "kp", "puan", "odul", "lider", "leaderboard", "game", "games", "prize", "rulet", "blackjack", "cark", "casino"],
     respond: (ctx) => {
       const tr = ctx.language === "tr";
       const prize = ctx.gamesPrizeTitle ? ` (**${ctx.gamesPrizeTitle}**)` : "";
       return {
         text: tr
-          ? `**/games** alanında herkes **1.000 KP** ile başlar. Puanları **Gizli Görevler** ve **İddia Borsası** ile katlarsın. Gece **03:00** lideri Büyük Ödülü${prize} kapar!`
-          : `Everyone starts with **1,000 KP** on **/games**. Stack points via **House Missions** and **Prediction Bourse**. Whoever leads at **03:00** wins the Grand Prize${prize}!`,
-        links: [{ label: tr ? "Oyunlara Gir" : "Enter Games Hub", href: "/games" }],
+          ? `**Oyunlar** alanında herkes **1.000 KP** ile başlar. Puanları **Gizli Görevler**, **İddia Borsası** ve salondaki TV'de canlı büyüyen **Canlı Masa (Rulet · Blackjack · Çarkıfelek 50x)** oyunlarıyla katlarsın. Gece **03:00** lideri Büyük Ödülü${prize} kapar!`
+          : `Everyone starts with **1,000 KP** in **Games**. Stack points via **House Missions**, **Prediction Bourse**, and the TV-synced **Live Casino (Roulette · Blackjack · Holiday Wheel)**. Whoever leads at **03:00** wins the Grand Prize${prize}!`,
+        links: [
+          { label: tr ? "Oyunlara Gir" : "Enter Games Hub", href: "/games" },
+          { label: tr ? "Canlı Masa" : "Live Casino", href: "/games?tab=casino" },
+        ],
         followUps: tr
-          ? ["Gizli görevler nasıl işler?", "İddia borsası nedir?"]
-          : ["How do Secret Missions work?", "What is Prediction Bourse?"],
+          ? ["Canlı masa nasıl çalışır?", "Gizli görevler nasıl işler?", "İddia borsası nedir?"]
+          : ["How does Live Casino work?", "How do Secret Missions work?", "What is Prediction Bourse?"],
       };
     },
   },
@@ -563,8 +566,8 @@ const INTENTS: IntentRule[] = [
           : "";
       return {
         text: tr
-          ? `Saat saat akış ve herkesin oy verebildiği **DJ Kabini Sırası** **/lineup** sayfasında. İstediğin parçayı şimdiden sıraya atabilirsin.${list}`
-          : `Night schedule and upvotable **DJ Booth Queue** live on **/lineup**. Add tracks to the deck anytime.${list}`,
+          ? `Saat saat akış ve herkesin oy verebildiği **DJ Kabini Sırası** hemen **Program & DJ** bölümünde. İstediğin parçayı şimdiden sıraya atabilirsin.${list}`
+          : `Night schedule and upvotable **DJ Booth Queue** live in **Lineup & DJ**. Add tracks to the deck anytime.${list}`,
         links: [{ label: tr ? "Program & DJ Kabini" : "Lineup & DJ Queue", href: "/lineup" }],
       };
     },
@@ -577,8 +580,8 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Bu sene sahne stresi yok — akşam yemeği, atıştırmalıklar ve içecek organizasyonu `/enroll` & `/lineup` üzerinden seçiliyor. Ekstra bir şey getirmek istersen `/playground?tab=logistics` masasına yazabilirsin."
-          : "No performances this year — dinner, drinks, and night bites are organized right inside `/enroll` & `/lineup`. Bringing extra bottles or snacks? Drop them on `/playground?tab=logistics`.",
+          ? "Bu sene sahne stresi yok — akşam yemeği, atıştırmalıklar ve içecek organizasyonu **Kayıt Ol** ve **Program** sayfalarından seçiliyor. Ekstra bir şey getirmek istersen **İhtiyaç Listesi**ne yazabilirsin."
+          : "No performances this year — dinner, drinks, and night bites are organized right inside **Enroll** and **Lineup**. Bringing extra bottles or snacks? Add them to **Bring & Logistics**.",
         links: [
           { label: tr ? "Etkinlikleri Gör" : "See Lineup", href: "/lineup" },
           { label: tr ? "İhtiyaç Listesi" : "Bring & Logistics", href: "/playground?tab=logistics" },
@@ -594,8 +597,8 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Resmi bir üniforma yok ama ev sabaha kadar açık — şık rahat (*after-hours* kulüp havası) her zaman kazanır. Kombini karar verince **/social** duvarına Polaroid atmayı unutma!"
-          : "No strict uniform, though *midnight after-hours* club style fits the room best. Once locked in, drop a fit check Polaroid on **/social**!",
+          ? "Resmi bir üniforma yok ama ev sabaha kadar açık — şık rahat (*after-hours* kulüp havası) her zaman kazanır. Kombini karar verince **Parti Duvarı**na Polaroid atmayı unutma!"
+          : "No strict uniform, though *midnight after-hours* club style fits the room best. Once locked in, drop a fit check Polaroid on the **Party Wall**!",
         links: [{ label: tr ? "Parti Duvarı" : "Party Wall", href: "/social" }],
       };
     },
@@ -608,10 +611,10 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Ana sayfadaki **İlan Panosu**na not iğneleyip masaüstünde sürükleyebilirsin (ilk notun **+30 KP** kazandırır). Fotoğraflı paylaşımlar ve `@etiket` sohbetleri ise **/social** Parti Duvarında."
-          : "Pin draggable notes on the home **Bulletin Board** (+30 KP for your first note!). For Polaroid photo posts & `@mentions`, open the **Party Wall (`/social`)**.",
+          ? "Ana sayfadaki **İlan Panosu**na not iğneleyip masaüstünde sürükleyebilirsin (ilk notun **+30 KP** kazandırır). Fotoğraflı paylaşımlar ve etiket sohbetleri ise **Parti Duvarı**nda."
+          : "Pin draggable notes on the home **Bulletin Board** (+30 KP for your first note!). For Polaroid photo posts & mentions, open the **Party Wall**.",
         links: [
-          { label: tr ? "İlan Panosu (/)" : "Bulletin Board", href: "/" },
+          { label: tr ? "İlan Panosu" : "Bulletin Board", href: "/" },
           { label: tr ? "Parti Duvarı" : "Party Wall", href: "/social" },
         ],
       };
@@ -625,9 +628,23 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "**/playground** içinde **Secret Santa** çekilişi & istek listesi, **Anketler & Ödüller**, ve eve dönüş/gidiş için **Yol Paylaşımı** var."
-          : "**/playground** holds **Secret Santa**, **Live Polls & Party Awards**, and **Carpool Rides**.",
-        links: [{ label: tr ? "Playground'ı Aç" : "Open Playground", href: "/playground" }],
+          ? "**Etkinlik Masası** içinde **Secret Santa** hediye notları (çekiliş gece canlı yapılıyor!), **Anketler & Ödüller** ve **Yol Paylaşımı** var."
+          : "Our **Playground** holds **Secret Santa** gift hints (drawn live at the party!), **Live Polls & Party Awards**, and **Carpool Rides**.",
+        links: [{ label: tr ? "Etkinlik Masasını Aç" : "Open Playground", href: "/playground" }],
+      };
+    },
+  },
+  {
+    id: "fortune",
+    phrases: ["yeni yil mesaj", "2027 mesaj", "sans mesaji", "falim ne"],
+    strongWords: ["mesajim", "fal", "zarf", "sans", "fortune", "kader", "niyet"],
+    respond: (ctx) => {
+      const tr = ctx.language === "tr";
+      return {
+        text: tr
+          ? "Sana özel mühürlenmiş **2027 Yeni Yıl Mesajın** seni bekliyor! Beğenmezsen evrene itiraz edip zarfı değiştirmen için tam **1 hak** tanıyoruz."
+          : "Your sealed **2027 New Year Message** is waiting! Didn't vibe with the first pull? You get **one cheeky reroll**.",
+        links: [{ label: tr ? "2027 Mesajımı Gör" : "See My 2027 Message", href: "/fortune" }],
       };
     },
   },
@@ -639,9 +656,9 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "**/live-screen** parti gecesi salondaki TV/projektöre yansıtılacak tam ekran takip panelidir: geri sayım, check-in sayısı, o anki etkinlik, DJ sırası, fotoğraflar ve canlı İddia Borsası oranlarını otomatik döndürür."
-          : "**/live-screen** is the full-screen TV/projector dashboard for Dec 31: countdown, check-in count, timetable, DJ deck, photos, and live prediction odds.",
-        links: [{ label: tr ? "Canlı Ekranı Aç" : "Launch Live Screen", href: "/live-screen" }],
+          ? "**Canlı TV Ekranı**, parti gecesi salondaki TV veya projektöre yansıtılan tam ekran paneldir: geri sayım, check-in, etkinlikler, DJ sırası, fotoğraflar, pano notları ve **Canlı Masa (Rulet/Blackjack/Çarkıfelek)** burada oynanır."
+          : "The **Live TV Screen** is the room projector dashboard for Dec 31: countdown, check-ins, timetable, DJ deck, photos, notes, and the **Live Casino**.",
+        links: [{ label: tr ? "Canlı TV Ekranını Aç" : "Launch Live Screen", href: "/live-screen" }],
       };
     },
   },
@@ -653,8 +670,8 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Geçen yılki tüm anılar ve performanslar **/2025** arşivinde duruyor. Bu yıl herkes **/register** üzerinden sıfırdan yeni **kiki ’27** hesabı açıyor (aynı mail ve telefonla açabilirsin)."
-          : "All 2025 memories & performances live safely in **/2025**. Everyone creates a fresh **kiki ’27** account via **/register** using their email or phone.",
+          ? "Geçen yılki tüm anılar ve performanslar **2025 Arşivi**nde duruyor. Bu yıl herkes **Yeni Hesap Oluştur** diyerek sıfırdan kendi **kiki ’27** hesabını açıyor (aynı mail ve telefonla açabilirsin)."
+          : "All 2025 memories & performances live safely in the **2025 Archive**. Everyone creates a fresh **kiki ’27** account via **Create Account** using their email or phone.",
         links: [
           { label: tr ? "2025 Arşivi" : "2025 Archive", href: "/2025" },
           { label: tr ? "Yeni Hesap Aç" : "Create Account", href: "/register" },
@@ -671,11 +688,11 @@ const INTENTS: IntentRule[] = [
       return {
         text: tr
           ? ctx.isAdmin
-            ? "Admin yetkin açık — **/admin** üzerinden etkinlikleri, ev fiyatını, IBAN'ı, bilet onaylarını (`ACTIVATED`), Secret Santa çekilişini ve Oyunlar/Büyük Ödülü yönetebilirsin."
-            : "Yönetim araçları sadece admin hesaplarına açık `/admin` kontrol odasındadır."
+            ? "Admin yetkin açık — **Admin Paneli** üzerinden etkinlikleri, ev fiyatını, IBAN'ı, bilet onaylarını (**ACTIVATED**) ve Oyunlar/Büyük Ödülü yönetebilirsin."
+            : "Yönetim araçları sadece organizatör hesaplarına açık **Admin Paneli**ndedir."
           : ctx.isAdmin
-          ? "You're an admin — open **/admin** for event builder, pricing, IBAN, ticket activations, Secret Santa draw, and Games manager."
-          : "Organizer tools live inside the admin-only `/admin` control room.",
+          ? "You're an admin — open **Admin Room** for event builder, pricing, IBAN, ticket activations, and Games manager."
+          : "Organizer tools live inside the admin-only **Admin Room**.",
         links: ctx.isAdmin ? [{ label: tr ? "Admin Paneli" : "Admin Room", href: "/admin" }] : undefined,
       };
     },
@@ -705,7 +722,7 @@ const INTENTS: IntentRule[] = [
           ? pickVariant(
               [
                 "Rica ederim! Yılbaşı gecesi için aklına başka bir şey takılırsa buradayım.",
-                "Ne demek — iyi eğlenceler! İstediğin an yeni tema deneyebilir ya da `/games` tarafında puan kasabilirsin.",
+                "Ne demek — iyi eğlenceler! İstediğin an yeni tema deneyebilir ya da **Oyunlar** tarafında puan kasabilirsin.",
               ],
               ctx.turnIndex
             )
@@ -722,7 +739,7 @@ const INTENTS: IntentRule[] = [
       return {
         text: tr
           ? "3 hızlı hamle öneriyorum: Ana sayfadaki panoya gizli bir not bırak (**+30 KP**), İddia Borsasında bir tahmine KP bas ya da temayı *80s Arcade*'e çevir!"
-          : "Try three quick moves: pin a cheeky note on `/` (+30 KP), bet on the Prediction Bourse, or flip the theme to *80s Arcade*!",
+          : "Try three quick moves: pin a cheeky note on the **Bulletin Board** (+30 KP), bet on the **Prediction Bourse**, or flip the theme to *80s Arcade*!",
         links: [
           { label: tr ? "İddia Borsası" : "Open Games", href: "/games" },
         ],

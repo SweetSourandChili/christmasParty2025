@@ -153,18 +153,18 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Desktop Navigation (strictly scrollable without pushing right controls off-screen) */}
-          <nav className="hidden xl:flex items-center gap-3 2xl:gap-4 min-w-0 flex-1 justify-center overflow-x-auto no-scrollbar px-1">
+          {/* Desktop Navigation (evenly balanced pills without pushing right controls off-screen) */}
+          <nav className="hidden xl:flex items-center gap-1 2xl:gap-1.5 min-w-0 flex-1 justify-center overflow-x-auto no-scrollbar px-1">
             {navItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative py-4 text-xs tracking-wide whitespace-nowrap shrink-0 transition ${
+                  className={`relative px-2.5 py-1.5 text-xs tracking-wide whitespace-nowrap shrink-0 transition ${
                     active
-                      ? "text-[#ECE9E1] font-semibold border-b-2 border-[#E52E2D]"
-                      : "text-[#9A968C] hover:text-[#ECE9E1]"
+                      ? "bg-[#ECE9E1]/10 text-[#ECE9E1] font-semibold border-b-2 border-[#E52E2D]"
+                      : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
                   }`}
                 >
                   {item.label}

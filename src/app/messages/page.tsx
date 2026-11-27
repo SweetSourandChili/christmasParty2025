@@ -67,7 +67,7 @@ function MessagesContent() {
   const loadOverview = async () => {
     const [mRes, gRes, nRes] = await Promise.all([
       fetch("/api/messages"),
-      fetch("/api/social/guests"),
+      fetch("/api/social/guests?includeAdmins=1"),
       fetch("/api/notifications"),
     ]);
     if (mRes.ok) {

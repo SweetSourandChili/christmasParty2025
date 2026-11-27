@@ -253,6 +253,7 @@ html {
   background: var(--bg-ink);
   scroll-behavior: smooth;
   overflow-x: clip;
+  scrollbar-color: var(--ink-vermilion) var(--bg-ink);
 }
 
 body {
@@ -261,8 +262,138 @@ body {
   color: var(--ink-bone);
   min-height: 100vh;
   overflow-x: clip;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.28s ease;
+}
+
+::selection {
+  background: var(--ink-vermilion);
+  color: var(--btn-accent-ink, #f9f7f2);
+}
+
+@media (pointer: fine) {
+  :root,
+  [data-theme="obsidian"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7 17 2.4-6.4L19 11z' fill='%23ECE9E1' stroke='%23E52E2D' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="obsidian"] a,
+  [data-theme="obsidian"] button,
+  [data-theme="obsidian"] [role="button"],
+  [data-theme="obsidian"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='%23E52E2D' fill-opacity='0.28' stroke='%23ECE9E1' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23E52E2D'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="doomsday"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpolygon points='12,2 20,7 20,17 12,22 4,17 4,7' fill='%23060D09' fill-opacity='0.85' stroke='%231ED77A' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%231ED77A'/%3E%3C/svg%3E") 12 12, auto;
+  }
+  [data-theme="doomsday"] a,
+  [data-theme="doomsday"] button,
+  [data-theme="doomsday"] [role="button"],
+  [data-theme="doomsday"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%231ED77A' stroke-width='1.6' stroke-dasharray='3 2'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23E8F3EC'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="dune"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7.5 17 2.3-6.2L19 11.5z' fill='%23DF9A3E' stroke='%23120C07' stroke-width='1.4'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="dune"] a,
+  [data-theme="dune"] button,
+  [data-theme="dune"] [role="button"],
+  [data-theme="dune"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23DF9A3E' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23F5EAD9'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="lotr"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7.5 17 2.3-6.2L19 11.5z' fill='%23E5A93C' stroke='%230C0906' stroke-width='1.4'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="lotr"] a,
+  [data-theme="lotr"] button,
+  [data-theme="lotr"] [role="button"],
+  [data-theme="lotr"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23E5A93C' stroke-width='2.4'/%3E%3Ccircle cx='12' cy='12' r='4.2' fill='none' stroke='%23F3EAD3' stroke-width='0.9'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="arcade"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l8 17 2.2-6.5L19.5 11z' fill='%23FF2E93' stroke='%2322D3EE' stroke-width='1.5'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="arcade"] a,
+  [data-theme="arcade"] button,
+  [data-theme="arcade"] [role="button"],
+  [data-theme="arcade"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpolygon points='12,3 21,12 12,21 3,12' fill='%23FF2E93' fill-opacity='0.35' stroke='%2322D3EE' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23FACC15'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="pixel"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 16 16'%3E%3Cpath d='M2 1v11h3v2h2v-2h4V9H9V7H7V5H5V3H3V1z' fill='%2338BDF8' stroke='%23FACC15' stroke-width='1'/%3E%3C/svg%3E") 2 2, auto;
+  }
+  [data-theme="pixel"] a,
+  [data-theme="pixel"] button,
+  [data-theme="pixel"] [role="button"],
+  [data-theme="pixel"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 16 16'%3E%3Crect x='4' y='4' width='8' height='8' fill='%23FACC15' stroke='%2338BDF8' stroke-width='1.5'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%230D1021'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="matrix"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 4v16M4 12h16' stroke='%2300E664' stroke-width='1.6'/%3E%3Crect x='9' y='9' width='6' height='6' fill='none' stroke='%2300E664' stroke-width='1.2'/%3E%3C/svg%3E") 12 12, crosshair;
+  }
+  [data-theme="matrix"] a,
+  [data-theme="matrix"] button,
+  [data-theme="matrix"] [role="button"],
+  [data-theme="matrix"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect x='5' y='5' width='14' height='14' fill='%2300E664' fill-opacity='0.22' stroke='%2300E664' stroke-width='1.8'/%3E%3Crect x='10' y='10' width='4' height='4' fill='%23DFFBE6'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="cyberpunk"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l8 16 2-5.5L19 11z' fill='%23FCEE0A' stroke='%23FF2A6D' stroke-width='1.5'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="cyberpunk"] a,
+  [data-theme="cyberpunk"] button,
+  [data-theme="cyberpunk"] [role="button"],
+  [data-theme="cyberpunk"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23FCEE0A' stroke-width='1.7'/%3E%3Cpath d='M12 2v4M12 18v4M2 12h4M18 12h4' stroke='%2305D9E8' stroke-width='1.6'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="gotham"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7.5 17 2.3-6.2L19 11.5z' fill='%23D4A24C' stroke='%23070A10' stroke-width='1.5'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="gotham"] a,
+  [data-theme="gotham"] button,
+  [data-theme="gotham"] [role="button"],
+  [data-theme="gotham"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='%23D4A24C' fill-opacity='0.28' stroke='%23D4A24C' stroke-width='1.4'/%3E%3Cpath d='M6 12c2-2 4-2 6 0 2-2 4-2 6 0-2 3-4 2-6 4-2-2-4-1-6-4z' fill='%23070A10'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="stranger"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7.5 17 2.3-6.2L19 11.5z' fill='%23E50914' stroke='%23F2E8F0' stroke-width='1.3'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="stranger"] a,
+  [data-theme="stranger"] button,
+  [data-theme="stranger"] [role="button"],
+  [data-theme="stranger"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23E50914' fill-opacity='0.25' stroke='%23E50914' stroke-width='1.6'/%3E%3Cpath d='M12 6l1.8 4.2L18 12l-4.2 1.8L12 18l-1.8-4.2L6 12l4.2-1.8z' fill='%23F2E8F0'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="winter"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7.5 17 2.3-6.2L19 11.5z' fill='%23EEF5F2' stroke='%23E2C178' stroke-width='1.5'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="winter"] a,
+  [data-theme="winter"] button,
+  [data-theme="winter"] [role="button"],
+  [data-theme="winter"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9' stroke='%23E2C178' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23EEF5F2'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="vapor"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7.5 17 2.3-6.2L19 11.5z' fill='%23FF6FA8' stroke='%23F59E0B' stroke-width='1.4'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="vapor"] a,
+  [data-theme="vapor"] button,
+  [data-theme="vapor"] [role="button"],
+  [data-theme="vapor"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23FF6FA8' fill-opacity='0.3' stroke='%23FF6FA8' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E") 12 12, pointer;
+  }
 }
 
 a,
@@ -992,4 +1123,145 @@ button {
 
 .theme-title-flash {
   animation: themeTitleFlash 720ms ease-in-out forwards;
+}
+
+@keyframes casinoStageExpand {
+  0% {
+    opacity: 0;
+    transform: translate3d(18vw, 18vh, 0) scale(0.32);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.casino-stage-expand {
+  animation: casinoStageExpand 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardDealIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, -28px, 0) scale(0.72) rotate(-8deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(2px, 2px, 0) scale(1.03) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cardFlipReveal {
+  0% {
+    transform: perspective(600px) rotateY(90deg) scale(0.92);
+    opacity: 0.4;
+  }
+  100% {
+    transform: perspective(600px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes seatBustShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-dx, 24px), 180px, 0)
+      rotate(var(--confetti-rot, 360deg));
+  }
+}
+
+.card-deal-in {
+  animation: cardDealIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-flip-reveal {
+  animation: cardFlipReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seat-bust-shake {
+  animation: seatBustShake 420ms ease-in-out;
+}
+
+.confetti-piece {
+  animation: confettiFall 1.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+@keyframes eggSubtleFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes eggPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes eggSparkBurst {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.5) rotate(-10deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.2) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.75) rotate(24deg);
+  }
+}
+
+.egg-subtle-float {
+  animation: eggSubtleFloat 3.4s ease-in-out infinite;
+}
+
+.egg-pop-in {
+  animation: eggPopIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.egg-spark-particle {
+  position: absolute;
+  animation: eggSparkBurst 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

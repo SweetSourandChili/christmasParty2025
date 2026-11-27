@@ -59,6 +59,11 @@ export async function GET() {
         liveAnnouncement: settings.liveAnnouncement,
         awardsVotingEnabled: settings.awardsVotingEnabled,
         secretSantaBudget: settings.secretSantaBudget,
+        calledEventId: settings.calledEventId,
+        calledEventTitle: settings.calledEventTitle,
+        calledEventIcon: settings.calledEventIcon,
+        calledEventNote: settings.calledEventNote,
+        calledEventStartsAt: settings.calledEventStartsAt,
       },
       events: events.map((ev) => ({
         id: ev.id,

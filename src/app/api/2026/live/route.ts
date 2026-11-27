@@ -10,6 +10,11 @@ export async function GET() {
       fireworksTriggeredAt: settings.fireworksTriggeredAt,
       awardsVotingEnabled: settings.awardsVotingEnabled,
       secretSantaDrawn: settings.secretSantaDrawn,
+      calledEventId: settings.calledEventId,
+      calledEventTitle: settings.calledEventTitle,
+      calledEventIcon: settings.calledEventIcon,
+      calledEventNote: settings.calledEventNote,
+      calledEventStartsAt: settings.calledEventStartsAt,
     });
   } catch (error) {
     console.error("2026 live error:", error);

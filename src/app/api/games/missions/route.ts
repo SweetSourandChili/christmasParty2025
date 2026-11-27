@@ -3,14 +3,15 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { getOrCreateEditionSettings } from "@/lib/edition2026";
-import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
+import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
+import { PartyWaveStatus, syncPartyMissionWave } from "@/lib/missionWaveServer";
 
-async function ensureUserMissions(userId: string, phase: "PREPARTY" | "PARTY") {
+async function ensurePrepartyMissions(userId: string) {
   const activeCount = await prisma.missionAssignment.count({
     where: {
       userId,
       status: "ACTIVE",
-      template: { phase },
+      template: { phase: "PREPARTY" },
     },
   });
 
@@ -25,7 +26,7 @@ async function ensureUserMissions(userId: string, phase: "PREPARTY" | "PARTY") {
 
   const candidates = await prisma.missionTemplate.findMany({
     where: {
-      phase,
+      phase: "PREPARTY",
       isApproved: true,
       id: { notIn: existingTemplateIds },
     },
@@ -35,7 +36,7 @@ async function ensureUserMissions(userId: string, phase: "PREPARTY" | "PARTY") {
 
   const otherUsers = await prisma.user.findMany({
     where: {
-      AND: [ACTIVE_2026_USER_WHERE, { id: { not: userId } }],
+      AND: [ACTIVE_GUEST_2026_WHERE, { id: { not: userId } }],
     },
     select: { id: true },
   });
@@ -70,10 +71,11 @@ export async function GET() {
     const settings = await getOrCreateEditionSettings();
     const activePhase = settings.missionsLiveMode ? "PARTY" : "PREPARTY";
 
-    // Always ensure user has pre-party warmup missions, and party missions when live
-    await ensureUserMissions(session.user.id, "PREPARTY");
+    // Always ensure user has pre-party warmup missions, and run fair wave rotation when live
+    await ensurePrepartyMissions(session.user.id);
+    let partyWave: PartyWaveStatus | null = null;
     if (settings.missionsLiveMode) {
-      await ensureUserMissions(session.user.id, "PARTY");
+      partyWave = await syncPartyMissionWave(session.user.id);
     }
 
     const [me, assignments, mySuggestions, users, recentActivity] =
@@ -96,7 +98,7 @@ export async function GET() {
           orderBy: { createdAt: "desc" },
         }),
         prisma.user.findMany({
-          where: ACTIVE_2026_USER_WHERE,
+          where: ACTIVE_GUEST_2026_WHERE,
           select: {
             id: true,
             name: true,
@@ -143,6 +145,7 @@ export async function GET() {
       prizeDescription: settings.gamesPrizeDescription,
       missionsLiveMode: settings.missionsLiveMode,
       activePhase,
+      partyWave,
       myPoints: me?.kikiPoints ?? 1000,
       myAssignments: assignments,
       mySuggestedTemplates: mySuggestions,

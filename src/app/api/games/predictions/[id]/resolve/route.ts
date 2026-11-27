@@ -3,6 +3,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import {
+  OddsOptionInput,
+  calculateResolvedPredictionPayout,
+  computePredictionMarketOdds,
+} from "@/lib/predictionOdds";
 
 export async function POST(
   request: NextRequest,
@@ -48,7 +53,21 @@ export async function POST(
         );
       }
 
-      const totalPool = market.bets.reduce((s, b) => s + b.amount, 0);
+      let parsedOptions: OddsOptionInput[] = [];
+      try {
+        parsedOptions = JSON.parse(market.optionsJson);
+      } catch {
+        parsedOptions = [];
+      }
+      const computedOptions = computePredictionMarketOdds(
+        parsedOptions,
+        market.bets
+      );
+      const winningOptStats = computedOptions.find(
+        (o) => o.id === winningOptionId
+      );
+      const winningMultiplier = winningOptStats?.multiplier ?? 2.0;
+
       const winningBets = market.bets.filter(
         (b) => b.optionId === winningOptionId
       );
@@ -68,9 +87,9 @@ export async function POST(
         }
       } else {
         for (const bet of winningBets) {
-          const payout = Math.max(
+          const payout = calculateResolvedPredictionPayout(
             bet.amount,
-            Math.round((bet.amount / winningPool) * totalPool)
+            winningMultiplier
           );
           await prisma.predictionBet.update({
             where: { id: bet.id },

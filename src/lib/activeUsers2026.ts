@@ -26,6 +26,14 @@ export const ACTIVE_2026_USER_WHERE: Prisma.UserWhereInput = {
   ],
 };
 
+/**
+ * Excludes Admin accounts from public guest leaderboards, mission targets,
+ * awards voting, and party-game rankings while keeping Admin accessible in DMs.
+ */
+export const ACTIVE_GUEST_2026_WHERE: Prisma.UserWhereInput = {
+  AND: [ACTIVE_2026_USER_WHERE, { isAdmin: false }],
+};
+
 export const DORMANT_2025_USER_WHERE: Prisma.UserWhereInput = {
   OR: [
     { archived2025: true },

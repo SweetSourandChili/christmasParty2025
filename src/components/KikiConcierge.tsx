@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
 import {
   ArrowUpRight,
   MessageCircle,
@@ -43,8 +42,6 @@ interface ChatApiResponse {
     | { type: "toggle_bg"; enabled: boolean }
     | null;
   mode: "gemini" | "local";
-  rateLimited?: boolean;
-  remainingToday?: number;
 }
 
 function renderFormattedText(text: string) {
@@ -70,7 +67,6 @@ function renderFormattedText(text: string) {
 
 export default function KikiConcierge() {
   const pathname = usePathname();
-  const { data: session } = useSession();
   const { language } = useLanguage();
   const { themeId, bgEnabled, setThemeId, setBgEnabled, setPickerOpen } =
     useTheme2026();
@@ -82,7 +78,6 @@ export default function KikiConcierge() {
   const [lastIntent, setLastIntent] = useState<string | null>(null);
   const [turnIndex, setTurnIndex] = useState(0);
   const [botMode, setBotMode] = useState<"gemini" | "local">("local");
-  const [remainingToday, setRemainingToday] = useState<number | null>(null);
 
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -159,9 +154,6 @@ export default function KikiConcierge() {
       if (data.intentId) setLastIntent(data.intentId);
       setTurnIndex((v) => v + 1);
       setBotMode(data.mode);
-      if (typeof data.remainingToday === "number") {
-        setRemainingToday(data.remainingToday);
-      }
 
       if (data.themeAction) {
         if (data.themeAction.type === "set_theme") {
@@ -218,13 +210,11 @@ export default function KikiConcierge() {
   const subtitle =
     botMode === "gemini"
       ? language === "tr"
-        ? `AI asistan · ücretsiz kota${remainingToday !== null ? ` (${remainingToday} hak)` : ""}`
-        : `AI guide · free tier${remainingToday !== null ? ` (${remainingToday} left)` : ""}`
+        ? "kiki ’27 yapay zekâ rehberi"
+        : "kiki ’27 AI guide"
       : language === "tr"
-      ? session?.user?.id
-        ? "akıllı lokal asistan · $0"
-        : "akıllı asistan · $0"
-      : "smart local guide · $0";
+      ? "kiki ’27 akıllı rehber"
+      : "kiki ’27 smart guide";
 
   return (
     <>
@@ -248,7 +238,7 @@ export default function KikiConcierge() {
       </button>
 
       {open && (
-        <div className="fixed bottom-[8.25rem] xl:bottom-16 right-3 sm:right-4 left-3 sm:left-auto sm:w-96 max-h-[64vh] xl:max-h-[72vh] z-50 club-card flex flex-col shadow-2xl border border-[#ECE9E1]/25">
+        <div className="fixed bottom-[8.25rem] xl:bottom-16 right-3 sm:right-4 left-3 sm:left-auto sm:w-96 max-h-[70dvh] xl:max-h-[72vh] z-50 club-card flex flex-col shadow-2xl border border-[#ECE9E1]/25">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#ECE9E1]/15 bg-black/35">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[var(--ink-vermilion)]" />
@@ -372,7 +362,7 @@ export default function KikiConcierge() {
                   ? "Bir şey sor veya 'Dune yap' yaz..."
                   : "Ask anything or say 'Dune'..."
               }
-              className="input-club text-xs py-2"
+              className="input-club text-base sm:text-xs py-2"
             />
             <button
               type="submit"

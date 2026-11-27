@@ -1,3 +1,35 @@
+export const HOUSE_2027_TOTAL_POOL = 25000;
+export const HOUSE_2027_BASE_HEADCOUNT = 14;
+export const HOUSE_2027_PER_PERSON = Math.ceil(
+  HOUSE_2027_TOTAL_POOL / HOUSE_2027_BASE_HEADCOUNT
+); // 1786 ₺
+
+export function isKpPrizeEvent(ev: {
+  category?: string | null;
+  title?: string | null;
+}): boolean {
+  if (ev.category?.toUpperCase() === "GAME") return true;
+  const title = (ev.title || "").toLocaleLowerCase("tr-TR");
+  return title.includes("kiki puan") || /\bkp\b/.test(title);
+}
+
+export function formatTicketStatusLabel(
+  status: string | null | undefined,
+  language: "tr" | "en" = "tr"
+): string {
+  const norm = (status || "").toUpperCase();
+  if (norm === "ACTIVATED") {
+    return language === "tr" ? "ONAYLANDI ✓" : "CONFIRMED ✓";
+  }
+  if (norm === "PAYMENT_PENDING") {
+    return language === "tr" ? "ÖDEME BEKLENİYOR" : "PAYMENT PENDING";
+  }
+  if (norm === "ENROLLED") {
+    return language === "tr" ? "KAYITLI" : "REGISTERED";
+  }
+  return language === "tr" ? "KAYIT BEKLENİYOR" : "NOT COMPLETED";
+}
+
 export interface StayTier {
   id: string;
   name: string;
@@ -152,8 +184,10 @@ export function calculateUserPricing({
 
   if (settings.housePricingMode === "FIXED") {
     houseAmount = settings.houseFixedPrice || 0;
-    houseTierName = "Standard House Share";
-    houseTierNameTr = "Standart Ev Payı";
+    houseTierName =
+      tiers.length === 1 ? chosenTier.name : "Overnight House Share";
+    houseTierNameTr =
+      tiers.length === 1 ? chosenTier.nameTr : "Gece Konaklamalı Ev Payı";
   } else if (settings.housePricingMode === "SPLIT") {
     if (settings.houseTotalPool > 0) {
       houseAmount = Math.ceil(settings.houseTotalPool / safeGuestCount);

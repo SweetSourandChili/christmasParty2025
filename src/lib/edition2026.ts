@@ -12,19 +12,33 @@ export async function getOrCreateEditionSettings() {
       data: {
         eventTitle: "kiki ’27 — Yeni Yıl Evi",
         eventDate: "2026-12-31T20:00:00+03:00",
-        venueTitle: "The Midnight Villa",
-        venueAddress: "Secret Location — Unlocked Upon VIP Activation",
+        venueTitle: "Yılbaşı Evi · İstanbul",
+        venueAddress: "Konum, kaydı onaylananlara burada açılır",
         venueTeaser:
-          "Two floors, custom sound system, heated terrace, and zero curfew until sunrise.",
-        baseExpensePrice: 1200,
+          "İki katlı ev, sağlam ses sistemi, teras ve ertesi gün kahvaltısına kadar bizim.",
+        baseExpensePrice: 500,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
-        housePricingMode: "TIERED",
-        houseFixedPrice: 0,
-        houseTotalPool: 0,
+        housePricingMode: "FIXED",
+        houseFixedPrice: 1786,
+        houseTotalPool: 25000,
+        stayTiersJson: JSON.stringify([
+          {
+            id: "overnight",
+            name: "Overnight Villa Stay (25,000 ₺ / 14 guests)",
+            nameTr: "Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)",
+            description:
+              "Full house access + overnight stay + morning breakfast. 25,000 ₺ split across 14 guests; lowered if headcount exceeds 14.",
+            descriptionTr:
+              "Tam ev erişimi + gece konaklama + ertesi gün kahvaltı. 25.000 ₺ ev kirası 14 kişi üzerinden bölündü; katılım 14'ü aşarsa kişi başı pay düşürülür.",
+            pricingMode: "FIXED",
+            price: 1786,
+            totalPool: 25000,
+          },
+        ]),
         paymentNote:
           "Send your total via FAST/IBAN with your full name in the transfer description.",
-        secretSantaBudget: "500 ₺",
+        secretSantaBudget: "400 ₺",
       },
     });
   }

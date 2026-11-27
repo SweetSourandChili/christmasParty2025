@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Maximize2, Minimize2 } from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
+import LiveCasinoStage from "@/components/LiveCasinoStage";
+import EventCalloutBanner from "@/components/EventCalloutBanner";
+import { formatEventCalloutState } from "@/lib/eventCallout";
 
 interface LiveScreenPayload {
   settings: {
@@ -14,6 +17,11 @@ interface LiveScreenPayload {
     liveAnnouncement: string | null;
     gamesPrizeTitle: string;
     missionsLiveMode: boolean;
+    calledEventId?: string | null;
+    calledEventTitle?: string | null;
+    calledEventIcon?: string | null;
+    calledEventNote?: string | null;
+    calledEventStartsAt?: string | null;
   };
   enrolledCount: number;
   realEnrolledCount: number;
@@ -22,6 +30,7 @@ interface LiveScreenPayload {
     id: string;
     title: string;
     category: string;
+    icon?: string;
     startTime: string | null;
     endTime: string | null;
   }[];
@@ -49,6 +58,7 @@ interface LiveScreenPayload {
     color: string;
     sticker: string | null;
     authorName: string;
+    createdAt?: string;
   }[];
   leaderboard: {
     id: string;
@@ -59,7 +69,7 @@ interface LiveScreenPayload {
     id: string;
     question: string;
     totalPool: number;
-    options: { id: string; label: string; pct: number }[];
+    options: { id: string; label: string; pct: number; multiplier?: number }[];
   }[];
 }
 
@@ -149,9 +159,10 @@ export default function LiveScreenPage() {
 
   const currentPhoto =
     data.photos.length > 0 ? data.photos[photoIdx % data.photos.length] : null;
+  const activeCallout = formatEventCalloutState(data.settings);
 
   return (
-    <div className="min-h-screen bg-[#0E0E0D] text-[#ECE9E1] flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-screen bg-[#0E0E0D] text-[#ECE9E1] flex flex-col justify-between p-4 sm:p-6 pb-28">
       {/* Top Broadcast Strip */}
       <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ECE9E1]/15">
         <div className="flex items-center gap-4">
@@ -186,6 +197,8 @@ export default function LiveScreenPage() {
         </div>
       </header>
 
+      <EventCalloutBanner callout={data.settings} variant="tv" />
+
       {data.settings.liveAnnouncement && (
         <div className="my-3 py-2 px-4 bg-[#E52E2D] text-white font-mono-code text-sm text-center">
           DUYURU: {data.settings.liveAnnouncement}
@@ -204,56 +217,73 @@ export default function LiveScreenPage() {
           </div>
 
           <div className="club-card-crimson p-5 space-y-3">
-            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
-              DJ KABİNİ
-            </div>
-            {data.nowPlaying ? (
-              <div>
-                <div className="font-serif-editorial text-2xl text-[#ECE9E1]">
-                  {data.nowPlaying.title}
-                </div>
-                <div className="text-xs text-[#9A968C]">
-                  {data.nowPlaying.artist} · {data.nowPlaying.requestedBy}
-                </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
+                DJ İSTEK PANOSU · EN ÇOK OY ALANLAR
               </div>
-            ) : (
-              <div className="text-sm text-[#9A968C]">Kabin sırada bekliyor...</div>
-            )}
-
-            {data.upNext.length > 0 && (
-              <div className="pt-3 border-t border-[#ECE9E1]/15 space-y-1.5">
-                <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
-                  Sıradaki parçalar
-                </div>
-                {data.upNext.map((s, idx) => (
-                  <div key={s.id} className="flex justify-between text-xs">
+              <span className="font-mono-code text-[9px] uppercase text-[#9A968C]">
+                REKORDBOX
+              </span>
+            </div>
+            {data.upNext.length > 0 ? (
+              <div className="space-y-1.5">
+                {data.upNext.slice(0, 5).map((s, idx) => (
+                  <div key={s.id} className="flex justify-between text-xs py-1 border-b border-[#ECE9E1]/10">
                     <span className="truncate pr-2">
                       {idx + 1}. {s.title} — {s.artist}
                     </span>
-                    <span className="font-mono-code text-[#9A968C] shrink-0">
+                    <span className="font-mono-code text-[#FACC15] shrink-0">
                       ▲ {s.votes}
                     </span>
                   </div>
                 ))}
               </div>
+            ) : (
+              <div className="text-xs text-[#9A968C]">
+                Henüz istek yok — Program & DJ sekmesinden şarkı bırakabilirsin.
+              </div>
             )}
+            <p className="font-mono-code text-[10px] text-[#9A968C]">
+              İstekler DJ setine (Rekordbox) sunulur; canlı çalan parça buradan takip edilmez.
+            </p>
           </div>
 
           <div className="club-card p-5 space-y-2">
             <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
-              GECENİN AKIŞI
+              GECE PROGRAMI (CANLI ÇAĞRILIR)
             </div>
-            {data.events.map((ev) => (
-              <div
-                key={ev.id}
-                className="flex items-center justify-between text-xs py-1.5 border-b border-[#ECE9E1]/10"
-              >
-                <span className="font-medium text-[#ECE9E1]">{ev.title}</span>
-                <span className="font-mono-code text-[#9A968C]">
-                  {ev.startTime || ev.category}
-                </span>
-              </div>
-            ))}
+            {data.events.map((ev) => {
+              const isCalled =
+                activeCallout.active &&
+                (activeCallout.eventId === ev.id ||
+                  activeCallout.title?.toLowerCase() === ev.title.toLowerCase());
+              return (
+                <div
+                  key={ev.id}
+                  className={`flex items-center justify-between text-xs py-1.5 border-b border-[#ECE9E1]/10 ${
+                    isCalled ? "text-[#FACC15] font-semibold" : ""
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 truncate pr-2">
+                    <span>{ev.icon || "✦"}</span>
+                    <span className={isCalled ? "text-[#FACC15]" : "text-[#ECE9E1]"}>
+                      {ev.title}
+                    </span>
+                  </span>
+                  <span className="font-mono-code text-[#9A968C] shrink-0">
+                    {isCalled ? (
+                      <span className="px-1.5 py-0.5 bg-[#E52E2D] text-white text-[9px] animate-pulse">
+                        {activeCallout.status === "LIVE_NOW"
+                          ? "ŞİMDİ"
+                          : activeCallout.countdownLabel}
+                      </span>
+                    ) : (
+                      ev.category
+                    )}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -323,7 +353,10 @@ export default function LiveScreenPage() {
                   <div key={o.id} className="space-y-1">
                     <div className="flex justify-between text-[11px]">
                       <span className="truncate pr-2 text-[#ECE9E1]">{o.label}</span>
-                      <span className="font-mono-code text-[#9A968C]">{o.pct}%</span>
+                      <span className="font-mono-code text-[#9A968C]">
+                        {o.multiplier ? `${o.multiplier}x · ` : ""}
+                        {o.pct}%
+                      </span>
                     </div>
                     <div className="h-1.5 bg-[#0E0E0D]">
                       <div
@@ -338,21 +371,43 @@ export default function LiveScreenPage() {
           )}
 
           <div className="club-card p-5 space-y-2">
-            <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
-              PANO NOTLARI
+            <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
+              <span>PANO NOTLARI</span>
+              <span>{data.boardNotes.length} İZ</span>
             </div>
-            {data.boardNotes.slice(0, 3).map((n) => (
-              <div
-                key={n.id}
-                className="p-2.5 bg-[#F2EFE9] text-[#141412] text-[11px]"
-              >
-                {n.content}{" "}
-                <span className="font-mono-code opacity-60">— {n.authorName}</span>
-              </div>
-            ))}
+            <div className="space-y-1.5 max-h-[250px] overflow-y-auto pr-1">
+              {data.boardNotes.slice(0, 10).map((n, idx) => {
+                const isFresh = idx < 2;
+                return (
+                  <div
+                    key={n.id}
+                    style={{ opacity: Math.max(0.55, 1 - idx * 0.055) }}
+                    className={`bg-[#F2EFE9] text-[#141412] transition-opacity ${
+                      isFresh
+                        ? "p-2.5 text-xs font-medium border-l-4 border-[#E52E2D] shadow-md"
+                        : "px-2.5 py-1.5 text-[11px] border-l-2 border-black/25"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span>{n.content}</span>
+                      {isFresh && (
+                        <span className="shrink-0 font-mono-code text-[8px] px-1 py-0.5 bg-[#E52E2D] text-white font-bold">
+                          YENİ
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-mono-code text-[9px] opacity-65 mt-0.5">
+                      — {n.authorName}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
+
+      <LiveCasinoStage onRoundSettled={load} />
     </div>
   );
 }

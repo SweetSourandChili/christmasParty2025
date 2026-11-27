@@ -76,9 +76,9 @@ export default function SmartGuideNudge() {
         if (enrolled === false && pathname !== "/enroll") {
           pool.push({
             id: "finish_enrollment",
-            title: "Hesabın henüz çıkmadı",
-            body: "Kalacağın opsiyonu ve katılacağın kısımları seçmeden giriş kartın oluşmuyor. Kaç lira tutacağını hemen görebilirsin.",
-            ctaLabel: "Kaydı tamamla",
+            title: "Biletin henüz hazır değil",
+            body: "Katılmak istediğin kısımları tek ekranda seç, toplam payını gör ve biletini oluştur.",
+            ctaLabel: "Katılımı tamamla",
             ctaHref: "/enroll",
           });
         }
@@ -94,18 +94,18 @@ export default function SmartGuideNudge() {
         if (pathname !== "/lineup") {
           pool.push({
             id: "dj_queue_nudge",
-            title: "DJ kabini boş kalmasın",
-            body: "Çalmasını istediğin parçayı şimdiden sıraya ekle — herkes oy verebiliyor.",
-            ctaLabel: "Kabine şarkı bırak",
+            title: "DJ istek listesi açık",
+            body: "Çalmasını istediğin parçayı şimdiden ekle — herkes oy verebiliyor.",
+            ctaLabel: "Şarkı ekle",
             ctaHref: "/lineup?tab=dj",
           });
         }
         if (pathname !== "/ticket") {
           pool.push({
             id: "pass_stamps_tip",
-            title: "Kartındaki mühürler",
-            body: "Katıldığın her etkinlik ve tamamladığın görevler giriş kartına ayrı damga basar.",
-            ctaLabel: "Kartımı gör",
+            title: "Biletindeki damgalar",
+            body: "Katıldığın her etkinlik ve tamamladığın görevler biletine ayrı damga ekler.",
+            ctaLabel: "Biletimi gör",
             ctaHref: "/ticket",
           });
         }
@@ -159,7 +159,7 @@ export default function SmartGuideNudge() {
   if (!tip) return null;
 
   return (
-    <div className="fixed bottom-[8.25rem] xl:bottom-20 right-3 sm:right-4 left-3 sm:left-auto sm:w-88 z-40 bg-[#F2EFE9] text-[#141412] border border-black/30 p-4 shadow-2xl">
+    <div className="fixed bottom-[8.35rem] xl:bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:w-88 z-40 bg-[#F2EFE9] text-[#141412] border border-black/30 p-4 shadow-2xl">
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <span className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D] font-semibold">
           kiki rehber

@@ -21,6 +21,7 @@ import {
 import Avatar from "@/components/Avatar";
 import AdminGamesManager from "@/components/AdminGamesManager";
 import { PricingBreakdown, StayTier } from "@/lib/pricing2026";
+import { formatEventCalloutState } from "@/lib/eventCallout";
 
 interface AdminOverview {
   settings: {
@@ -44,6 +45,11 @@ interface AdminOverview {
     awardsVotingEnabled: boolean;
     secretSantaDrawn: boolean;
     secretSantaBudget: string;
+    calledEventId?: string | null;
+    calledEventTitle?: string | null;
+    calledEventIcon?: string | null;
+    calledEventNote?: string | null;
+    calledEventStartsAt?: string | null;
   };
   stats: {
     totalUsers: number;
@@ -160,6 +166,13 @@ export default function Admin2026Page() {
   const [awardTitle, setAwardTitle] = useState("");
   const [awardEmoji, setAwardEmoji] = useState("🏆");
 
+  // Live Event Callout form
+  const [callEventId, setCallEventId] = useState<string>("");
+  const [callCustomTitle, setCallCustomTitle] = useState("");
+  const [callCustomIcon, setCallCustomIcon] = useState("⚡");
+  const [callMinutes, setCallMinutes] = useState(5);
+  const [callNote, setCallNote] = useState("");
+
   useEffect(() => {
     if (status === "unauthenticated") {
       router.replace("/login?next=/admin");
@@ -179,6 +192,7 @@ export default function Admin2026Page() {
         const ov: AdminOverview = await ovRes.json();
         setData(ov);
         setSettingsForm(ov.settings);
+        setCallEventId((prev) => prev || ov.events[0]?.id || "__CUSTOM__");
       }
       if (pRes.ok) setPolls(await pRes.json());
       if (aRes.ok) {
@@ -304,22 +318,22 @@ export default function Admin2026Page() {
         )}
       </div>
 
-      {/* Tab Bar */}
-      <div className="flex flex-wrap border border-[#ECE9E1]/20 divide-x divide-[#ECE9E1]/20 w-fit">
+      {/* Tab Bar (equal-width responsive segmented grid) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 w-full border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
         {tabs.map((t) => {
           const Icon = t.icon;
           return (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2 text-xs font-mono-code flex items-center gap-1.5 cursor-pointer transition ${
+              className={`w-full px-3 py-2.5 min-h-[42px] text-xs font-mono-code flex items-center justify-center gap-1.5 text-center cursor-pointer transition ${
                 tab === t.id
                   ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                  : "text-[#9A968C] hover:text-[#ECE9E1]"
+                  : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              {t.label}
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.label}</span>
             </button>
           );
         })}
@@ -924,7 +938,7 @@ export default function Admin2026Page() {
                     secretSantaBudget: e.target.value,
                   })
                 }
-                placeholder="500 ₺"
+                placeholder="400 ₺"
                 className="input-club"
               />
               <button
@@ -1156,6 +1170,152 @@ export default function Admin2026Page() {
               className="btn-chrome text-sm"
             >
               Publish Announcement
+            </button>
+          </div>
+
+          <div className="pt-5 border-t border-[#ECE9E1]/15 space-y-4">
+            <div>
+              <h3 className="font-display font-bold text-lg text-[#ECE9E1]">
+                Etkinlik Çağır (Ana Ekranda Geri Sayım)
+              </h3>
+              <p className="text-xs text-[#9A968C] mt-0.5">
+                Saat saat akış yerine sırası gelen etkinliği buradan çağır; ana ekranda, üst bantta ve canlı TV ekranında geri sayım çıkar.
+              </p>
+            </div>
+
+            {(() => {
+              const currentCall = formatEventCalloutState(settingsForm);
+              if (!currentCall.active) return null;
+              return (
+                <div className="p-3.5 border border-[#E52E2D] bg-[#E52E2D]/10 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs">
+                    <span className="font-mono-code text-[#FACC15] uppercase mr-2">
+                      AKTİF ÇAĞRI:
+                    </span>
+                    <span className="font-semibold text-white">
+                      {currentCall.icon} {currentCall.title}
+                    </span>
+                    <span className="font-mono-code text-[#ECE9E1]/80 ml-2">
+                      ({currentCall.status === "LIVE_NOW" ? "ŞİMDİ" : currentCall.countdownLabel})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSaveSettings({ clearEventCall: true })}
+                    className="btn-ghost text-xs py-1.5 px-3"
+                  >
+                    Çağrıyı Bitir
+                  </button>
+                </div>
+              );
+            })()}
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-mono-code uppercase text-[#9A968C] mb-1">
+                  Etkinlik Seç
+                </label>
+                <select
+                  value={callEventId}
+                  onChange={(e) => setCallEventId(e.target.value)}
+                  className="input-club text-sm"
+                >
+                  {data.events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.icon} {ev.title}
+                    </option>
+                  ))}
+                  <option value="__CUSTOM__">⚡ Özel Etkinlik / Çağrı</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono-code uppercase text-[#9A968C] mb-1">
+                  Kaç Dakika Sonra Başlasın?
+                </label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[0, 5, 10, 15, 30].map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setCallMinutes(m)}
+                      className={`px-2.5 py-1.5 text-xs font-mono-code border cursor-pointer ${
+                        callMinutes === m
+                          ? "bg-[#ECE9E1] text-[#0E0E0D] border-[#ECE9E1] font-bold"
+                          : "border-[#ECE9E1]/20 text-[#9A968C] hover:text-[#ECE9E1]"
+                      }`}
+                    >
+                      {m === 0 ? "Şimdi" : `${m} dk`}
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    min={0}
+                    max={360}
+                    value={callMinutes}
+                    onChange={(e) => setCallMinutes(Math.max(0, Number(e.target.value) || 0))}
+                    className="input-club w-20 text-xs py-1.5"
+                    aria-label="Özel dakika"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {callEventId === "__CUSTOM__" && (
+              <div className="grid sm:grid-cols-4 gap-3">
+                <input
+                  type="text"
+                  value={callCustomTitle}
+                  onChange={(e) => setCallCustomTitle(e.target.value)}
+                  placeholder="Özel etkinlik başlığı..."
+                  className="input-club sm:col-span-3 text-sm"
+                />
+                <input
+                  type="text"
+                  value={callCustomIcon}
+                  onChange={(e) => setCallCustomIcon(e.target.value)}
+                  placeholder="İkon (⚡)"
+                  className="input-club text-sm"
+                />
+              </div>
+            )}
+
+            <input
+              type="text"
+              value={callNote}
+              onChange={(e) => setCallNote(e.target.value)}
+              placeholder="Kısa not (ör: Salonda toplanıyoruz, içecekler hazır!)"
+              className="input-club text-sm"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                const chosen = data.events.find((e) => e.id === callEventId);
+                const title =
+                  callEventId === "__CUSTOM__"
+                    ? callCustomTitle.trim()
+                    : chosen?.title || "";
+                if (!title) {
+                  flash("Lütfen çağrılacak etkinlik başlığını seç veya yaz.");
+                  return;
+                }
+                const icon =
+                  callEventId === "__CUSTOM__"
+                    ? callCustomIcon.trim() || "⚡"
+                    : chosen?.icon || "⚡";
+                handleSaveSettings({
+                  calledEventId: chosen?.id || null,
+                  calledEventTitle: title,
+                  calledEventIcon: icon,
+                  calledEventNote: callNote.trim() || null,
+                  calledEventMinutes: callMinutes,
+                });
+              }}
+              className="btn-chrome text-sm w-full sm:w-auto"
+            >
+              <Radio className="w-4 h-4" />
+              Etkinliği Çağır (Geri Sayım Başlat)
             </button>
           </div>
 

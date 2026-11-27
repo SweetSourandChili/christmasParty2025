@@ -35,7 +35,7 @@ export default function MobileBottomNav() {
         {
           href: "/dashboard",
           matchPath: "/dashboard",
-          label: language === "tr" ? "Özet" : "Home",
+          label: language === "tr" ? "Durumum" : "My Plan",
           Icon: Home,
         },
         {
@@ -47,7 +47,7 @@ export default function MobileBottomNav() {
         {
           href: "/lineup",
           matchPath: "/lineup",
-          label: language === "tr" ? "Program" : "Lineup",
+          label: language === "tr" ? "Program" : "Program",
           Icon: Music2,
         },
         {
@@ -59,7 +59,7 @@ export default function MobileBottomNav() {
         {
           href: "/ticket",
           matchPath: "/ticket",
-          label: language === "tr" ? "Kartım" : "Pass",
+          label: language === "tr" ? "Biletim" : "Ticket",
           Icon: Ticket,
         },
       ]

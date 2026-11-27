@@ -1,0 +1,256 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DEFAULT_STAY_TIERS,
+  HOUSE_2027_BASE_HEADCOUNT,
+  HOUSE_2027_PER_PERSON,
+  HOUSE_2027_TOTAL_POOL,
+  calculateUserPricing,
+  formatTicketStatusLabel,
+  isKpPrizeEvent,
+  parseStayTiers,
+} from "../src/lib/pricing2026";
+
+test("parseStayTiers falls back cleanly and normalizes SPLIT vs FIXED tiers", () => {
+  assert.deepEqual(parseStayTiers(null), DEFAULT_STAY_TIERS);
+  assert.deepEqual(parseStayTiers("{invalid-json"), DEFAULT_STAY_TIERS);
+
+  const custom = parseStayTiers(
+    JSON.stringify([
+      {
+        id: "villa-split",
+        name: "Shared Villa",
+        nameTr: "Ortak Villa",
+        pricingMode: "SPLIT",
+        price: 0,
+        totalPool: 12000,
+      },
+    ])
+  );
+  assert.equal(custom.length, 1);
+  assert.equal(custom[0].pricingMode, "SPLIT");
+  assert.equal(custom[0].totalPool, 12000);
+});
+
+test("calculateUserPricing computes FIXED, SPLIT, FREE, TBA, and mandatory events", () => {
+  const settings = {
+    baseExpensePrice: 0,
+    baseExpensePricingMode: "SPLIT",
+    baseExpenseTotalPool: 10000,
+    housePricingMode: "TIERED",
+    houseFixedPrice: 1500,
+    houseTotalPool: 20000,
+    stayTiersJson: JSON.stringify(DEFAULT_STAY_TIERS),
+  };
+
+  const events = [
+    {
+      id: "ev-mandatory-dinner",
+      title: "Yılbaşı Yemeği",
+      category: "DINNER",
+      icon: "utensils",
+      pricingMode: "SPLIT",
+      price: 5000,
+      isMandatory: true,
+      isActive: true,
+      joiningCount: 10,
+    },
+    {
+      id: "ev-free-dj",
+      title: "DJ Kabini",
+      category: "DJ",
+      icon: "music",
+      pricingMode: "FREE",
+      price: 0,
+      isMandatory: false,
+      isActive: true,
+      joiningCount: 5,
+    },
+    {
+      id: "ev-tba",
+      title: "Sürpriz",
+      category: "OTHER",
+      icon: "sparkles",
+      pricingMode: "TBA",
+      price: 0,
+      isMandatory: false,
+      isActive: true,
+      joiningCount: 2,
+    },
+    {
+      id: "ev-inactive",
+      title: "Kapalı",
+      category: "OTHER",
+      icon: "x",
+      pricingMode: "FIXED",
+      price: 9999,
+      isMandatory: true,
+      isActive: false,
+      joiningCount: 1,
+    },
+  ];
+
+  const breakdown = calculateUserPricing({
+    settings,
+    events,
+    selectedEventIds: ["ev-free-dj", "ev-tba"],
+    stayTierId: "overnight",
+    totalEnrolledCount: 10,
+    tierCounts: { overnight: 6, "party-only": 4 },
+  });
+
+  // 10000/10 = 1000 base, 1800 fixed overnight, 5000/10 = 500 mandatory dinner
+  assert.equal(breakdown.baseExpense.amount, 1000);
+  assert.equal(breakdown.house.amount, 1800);
+  assert.equal(breakdown.eventsSubtotal, 500);
+  assert.equal(breakdown.totalAmount, 3300);
+  assert.equal(breakdown.hasTba, true);
+  assert.equal(
+    breakdown.events.some((e) => e.eventId === "ev-inactive"),
+    false
+  );
+  assert.equal(
+    breakdown.events.some((e) => e.eventId === "ev-mandatory-dinner"),
+    true
+  );
+});
+
+test("calculateUserPricing guards against 0 guest count in SPLIT mode", () => {
+  const res = calculateUserPricing({
+    settings: {
+      baseExpensePrice: 0,
+      baseExpensePricingMode: "SPLIT",
+      baseExpenseTotalPool: 3000,
+      housePricingMode: "SPLIT",
+      houseFixedPrice: 0,
+      houseTotalPool: 9000,
+      stayTiersJson: "[]",
+    },
+    events: [],
+    selectedEventIds: [],
+    stayTierId: "overnight",
+    totalEnrolledCount: 0,
+    tierCounts: {},
+  });
+
+  assert.equal(res.baseExpense.amount, 3000);
+  assert.equal(res.house.amount, 9000);
+  assert.equal(res.totalAmount, 12000);
+});
+
+test("2027 overnight house constants split 25,000 TL across 14 guests cleanly", () => {
+  assert.equal(HOUSE_2027_TOTAL_POOL, 25000);
+  assert.equal(HOUSE_2027_BASE_HEADCOUNT, 14);
+  assert.equal(HOUSE_2027_PER_PERSON, 1786);
+});
+
+test("isKpPrizeEvent identifies KP and GAME events without false positives", () => {
+  assert.equal(
+    isKpPrizeEvent({ category: "GAME", title: "KP Oyunları Büyük Ödül Havuzu" }),
+    true
+  );
+  assert.equal(
+    isKpPrizeEvent({ category: "OTHER", title: "Kiki Puan Ödülü" }),
+    true
+  );
+  assert.equal(
+    isKpPrizeEvent({ category: "OTHER", title: "Özel kp yarışı" }),
+    true
+  );
+  assert.equal(
+    isKpPrizeEvent({ category: "GIFT", title: "Yılbaşı Hediye Çekilişi" }),
+    false
+  );
+  assert.equal(
+    isKpPrizeEvent({ category: "DINNER", title: "Yılbaşı Akşam Yemeği" }),
+    false
+  );
+});
+
+test("calculateUserPricing handles 2027 FIXED overnight house, 400 TL gift exchange, and KP prize opt-in vs opt-out", () => {
+  const singleTierJson = JSON.stringify([
+    {
+      id: "overnight",
+      name: "Overnight Villa Stay (25,000 ₺ / 14 guests)",
+      nameTr: "Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)",
+      pricingMode: "FIXED",
+      price: HOUSE_2027_PER_PERSON,
+      totalPool: HOUSE_2027_TOTAL_POOL,
+    },
+  ]);
+
+  const settings = {
+    baseExpensePrice: 500,
+    baseExpensePricingMode: "FIXED",
+    baseExpenseTotalPool: 0,
+    housePricingMode: "FIXED",
+    houseFixedPrice: HOUSE_2027_PER_PERSON,
+    houseTotalPool: HOUSE_2027_TOTAL_POOL,
+    stayTiersJson: singleTierJson,
+  };
+
+  const events = [
+    {
+      id: "gift-400",
+      title: "Yılbaşı Hediye Çekilişi",
+      category: "GIFT",
+      icon: "🎁",
+      pricingMode: "FIXED",
+      price: 400,
+      isMandatory: false,
+      isActive: true,
+      joiningCount: 8,
+    },
+    {
+      id: "kp-prize",
+      title: "KP Oyunları Büyük Ödül Havuzu",
+      category: "GAME",
+      icon: "🏆",
+      pricingMode: "TBA",
+      price: 0,
+      isMandatory: false,
+      isActive: true,
+      joiningCount: 6,
+    },
+  ];
+
+  const optedIn = calculateUserPricing({
+    settings,
+    events,
+    selectedEventIds: ["gift-400", "kp-prize"],
+    stayTierId: "overnight",
+    totalEnrolledCount: 10,
+    tierCounts: { overnight: 10 },
+  });
+
+  assert.equal(optedIn.house.amount, 1786);
+  assert.equal(
+    optedIn.house.stayTierNameTr,
+    "Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)"
+  );
+  assert.equal(optedIn.eventsSubtotal, 400);
+  assert.equal(optedIn.totalAmount, 500 + 1786 + 400);
+  assert.equal(optedIn.hasTba, true);
+
+  const optedOut = calculateUserPricing({
+    settings,
+    events,
+    selectedEventIds: [],
+    stayTierId: "overnight",
+    totalEnrolledCount: 10,
+    tierCounts: { overnight: 10 },
+  });
+
+  assert.equal(optedOut.house.amount, 1786);
+  assert.equal(optedOut.eventsSubtotal, 0);
+  assert.equal(optedOut.totalAmount, 500 + 1786);
+  assert.equal(optedOut.hasTba, false);
+});
+
+test("formatTicketStatusLabel converts internal enum codes into friendly TR/EN labels", () => {
+  assert.equal(formatTicketStatusLabel("ACTIVATED", "tr"), "ONAYLANDI ✓");
+  assert.equal(formatTicketStatusLabel("PAYMENT_PENDING", "tr"), "ÖDEME BEKLENİYOR");
+  assert.equal(formatTicketStatusLabel("NOT_ACTIVATED", "tr"), "KAYIT BEKLENİYOR");
+  assert.equal(formatTicketStatusLabel("ACTIVATED", "en"), "CONFIRMED ✓");
+  assert.equal(formatTicketStatusLabel(null, "en"), "NOT COMPLETED");
+});

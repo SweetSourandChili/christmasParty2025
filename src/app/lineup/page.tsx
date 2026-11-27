@@ -4,9 +4,11 @@ import { useEffect, useState, Suspense } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowBigUp, Check, ExternalLink, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowBigUp, Check, ExternalLink, Plus, Radio, Trash2 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import Avatar from "@/components/Avatar";
+import KpGamesInfoTooltip from "@/components/KpGamesInfoTooltip";
+import { isKpPrizeEvent } from "@/lib/pricing2026";
 
 interface Event2026Item {
   id: string;
@@ -157,10 +159,8 @@ function LineupContent() {
 
   if (!session) return null;
 
-  const nowPlaying = songs.find((s) => s.status === "PLAYING");
-
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-28 sm:pb-24 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5">
         <div>
           <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
@@ -171,23 +171,23 @@ function LineupContent() {
           </h1>
         </div>
 
-        <div className="flex border border-[#ECE9E1]/20 divide-x divide-[#ECE9E1]/20">
+        <div className="grid grid-cols-2 w-full sm:w-[340px] border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
           <button
             onClick={() => setTab("timeline")}
-            className={`px-4 py-2 text-xs font-mono-code transition cursor-pointer ${
+            className={`w-full px-3 py-2 min-h-[42px] text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "timeline"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {t26("nightTimelineTitle")}
           </button>
           <button
             onClick={() => setTab("dj")}
-            className={`px-4 py-2 text-xs font-mono-code transition cursor-pointer ${
+            className={`w-full px-3 py-2 min-h-[42px] text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "dj"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {t26("djQueueTitle")} ({songs.length})
@@ -197,11 +197,11 @@ function LineupContent() {
 
       {tab === "timeline" ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-[#9A968C] pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9A968C] pb-2">
             <span>
               {language === "tr"
-                ? "Katılmak istediğin kısımları buradan da açıp kapatabilirsin."
-                : "Join or leave optional parts of the night anytime."}
+                ? "Saat saat akış yok — sırası gelince canlı çağrılır. Katılmak istediklerini buradan seçebilirsin."
+                : "No rigid hourly schedule — events are called live. Toggle what you want in on anytime."}
             </span>
             <Link href="/ticket" className="font-mono-code text-[#ECE9E1] hover:text-[#E52E2D] underline underline-offset-4">
               {language === "tr" ? "fişimi gör →" : "view tab →"}
@@ -209,7 +209,7 @@ function LineupContent() {
           </div>
 
           <div className="border-t border-[#ECE9E1]/15">
-            {events.map((ev) => {
+            {events.map((ev, idx) => {
               const joining =
                 ev.isMandatory ||
                 ev.registrations.some((r) => r.user.id === session.user.id);
@@ -223,9 +223,12 @@ function LineupContent() {
                   key={ev.id}
                   className="py-6 border-b border-[#ECE9E1]/15 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
                 >
-                  <div className="md:col-span-2 font-mono-code text-xs text-[#9A968C]">
-                    {ev.startTime || "20:00"}
-                    {ev.endTime ? ` — ${ev.endTime}` : ""}
+                  <div className="md:col-span-2 font-mono-code text-xs text-[#9A968C] flex items-center gap-2">
+                    <span className="text-base leading-none">{ev.icon || "✦"}</span>
+                    <span>{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="text-[10px] opacity-70">
+                      · {language === "tr" ? "canlı çağrılır" : "called live"}
+                    </span>
                   </div>
 
                   <div className="md:col-span-6">
@@ -236,6 +239,9 @@ function LineupContent() {
                       <span className="font-mono-code text-[10px] uppercase px-1.5 py-0.5 border border-[#ECE9E1]/20 text-[#9A968C]">
                         {ev.category}
                       </span>
+                      {isKpPrizeEvent(ev) && (
+                        <KpGamesInfoTooltip language={language} />
+                      )}
                     </div>
                     {ev.description && (
                       <p className="text-sm text-[#9A968C] mt-1">
@@ -311,31 +317,14 @@ function LineupContent() {
         </div>
       ) : (
         <div className="space-y-6">
-          {nowPlaying && (
-            <div className="club-card-crimson p-5 flex items-center justify-between gap-4">
-              <div>
-                <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
-                  ŞU AN ÇALIYOR
-                </div>
-                <div className="font-serif-editorial text-2xl text-[#ECE9E1] mt-0.5">
-                  {nowPlaying.title} — {nowPlaying.artist}
-                </div>
-                <div className="text-xs text-[#9A968C]">
-                  {nowPlaying.user.name} istedi
-                </div>
-              </div>
-              {nowPlaying.spotifyUrl && (
-                <a
-                  href={nowPlaying.spotifyUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-chrome text-xs py-2 px-4 shrink-0"
-                >
-                  Dinle <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
-          )}
+          <div className="club-card p-4 sm:p-5 flex items-start gap-3 border border-[#ECE9E1]/15">
+            <Radio className="w-4 h-4 text-[#E52E2D] shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm text-[#9A968C] leading-relaxed">
+              {language === "tr"
+                ? "DJ İstek Panosu: Çalınan parçalar DJ seti (Rekordbox) üzerinden canlı yönetilir — buradan anlık çalan şarkı takip edilmez. İstediğin şarkıyı bırak, en çok oy alanlar DJ'in önüne çıkar."
+                : "DJ Request Board: Live decks are controlled on Rekordbox — add tracks you want to hear and upvote favorites to push them to the top for the DJ."}
+            </p>
+          </div>
 
           <form onSubmit={handleAddSong} className="club-card p-5 space-y-4">
             <h2 className="font-display font-bold text-base text-[#ECE9E1]">
@@ -442,11 +431,24 @@ function LineupContent() {
                     )}
                     {session.user.isAdmin && (
                       <button
-                        onClick={() => handleSongStatus(song.id, "PLAYING")}
-                        className="p-2 text-[#9A968C] hover:text-[#E52E2D] cursor-pointer"
-                        title="Çalıyor olarak işaretle"
+                        onClick={() =>
+                          handleSongStatus(
+                            song.id,
+                            song.status === "PLAYED" ? "QUEUED" : "PLAYED"
+                          )
+                        }
+                        className={`p-2 cursor-pointer ${
+                          song.status === "PLAYED"
+                            ? "text-emerald-400"
+                            : "text-[#9A968C] hover:text-emerald-300"
+                        }`}
+                        title={
+                          song.status === "PLAYED"
+                            ? "Tekrar istek sırasına al"
+                            : "DJ çaldı olarak işaretle"
+                        }
                       >
-                        <Play className="w-4 h-4" />
+                        <Check className="w-4 h-4" />
                       </button>
                     )}
                     {(song.user.id === session.user.id ||

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { getOrCreateEditionSettings } from "@/lib/edition2026";
-import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
+import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
 
 export async function GET() {
   try {
@@ -25,7 +25,7 @@ export async function GET() {
         orderBy: { createdAt: "asc" },
       }),
       prisma.user.findMany({
-        where: ACTIVE_2026_USER_WHERE,
+        where: ACTIVE_GUEST_2026_WHERE,
         select: { id: true, name: true, avatarUrl: true },
         orderBy: { name: "asc" },
       }),
