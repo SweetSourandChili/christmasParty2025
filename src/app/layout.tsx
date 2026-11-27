@@ -1,18 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import {
-  Instrument_Serif,
-  Bricolage_Grotesque,
-  IBM_Plex_Mono,
-  Cinzel,
-  Oxanium,
-  Audiowide,
-  Press_Start_2P,
-  VT323,
-  Pixelify_Sans,
-  Chakra_Petch,
-  Lora,
-} from "next/font/google";
 import "./globals.css";
 import SessionProvider from "@/components/SessionProvider";
 import Navbar from "@/components/Navbar";
@@ -26,83 +13,6 @@ import SmartGuideNudge from "@/components/SmartGuideNudge";
 import KikiConcierge from "@/components/KikiConcierge";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import InstallAppBanner from "@/components/InstallAppBanner";
-
-const instrumentSerif = Instrument_Serif({
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-serif-display",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-sans-body",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
-  variable: "--font-mono-code",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const cinzel = Cinzel({
-  weight: ["400", "600", "700"],
-  variable: "--font-theme-epic",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const oxanium = Oxanium({
-  weight: ["400", "600", "700"],
-  variable: "--font-theme-scifi",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const audiowide = Audiowide({
-  weight: "400",
-  variable: "--font-theme-arcade",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const pressStart2p = Press_Start_2P({
-  weight: "400",
-  variable: "--font-theme-pixel",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const vt323 = VT323({
-  weight: "400",
-  variable: "--font-theme-pixel-body",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const pixelifySans = Pixelify_Sans({
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-theme-pixel-sans",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const chakraPetch = Chakra_Petch({
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-theme-tech",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const lora = Lora({
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-theme-book",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -134,9 +44,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="tr">
-      <body
-        className={`${instrumentSerif.variable} ${bricolage.variable} ${ibmPlexMono.variable} ${cinzel.variable} ${oxanium.variable} ${audiowide.variable} ${pressStart2p.variable} ${vt323.variable} ${pixelifySans.variable} ${chakraPetch.variable} ${lora.variable} antialiased`}
-      >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bricolage+Grotesque:wght@200..800&family=Chakra+Petch:wght@400;500;600;700&family=Cinzel:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Lora:wght@400..700&family=Oxanium:wght@400..700&family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&family=VT323&display=swap"
+        />
+      </head>
+      <body className="antialiased">
         <SessionProvider>
           <LanguageProvider>
             <ThemeProvider>

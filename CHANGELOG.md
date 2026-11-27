@@ -4,6 +4,11 @@ All notable updates to this repository are recorded here chronologically.
 
 ---
 
+## [2026-11-27] Turbopack Google Fonts Fix (`layout.tsx`, `globals.css`)
+- **Resolved `@vercel/turbopack-next/internal/font/google/font` Module Not Found Crash (`src/app/layout.tsx`, `src/app/globals.css`)**: Replaced `next/font/google` virtual CSS loaders (which triggered Turbopack's *"next/font/google queries have exactly one entry"* failure when Google Fonts returned `/l/font?kit=...&skey=...` URLs containing `&`) with a direct Google Fonts CSS2 `<link>` stylesheet and `:root` `--font-*` CSS variables, keeping all 11 theme font stacks working without Turbopack font query failures.
+
+---
+
 ## [2026-11-26] Non-Destructive 2025 Account Archival & Fresh 2027 Guest Sign-Ups
 - **Archive Schema & Idempotent Script (`prisma/schema.prisma`, `prisma/archive-2025-users.ts`, `package.json`, `src/lib/prisma.ts`)**: Added `User.archived2025` (nullable `Boolean?`) and `User.legacy2025Email`, bumped Prisma dev singleton to `prisma2027v3`, and added `npm run archive:2025-users` to archive all 17 non-admin 2025 guests cleanly (freeing their original email & phone numbers without deleting any 2025 data) while preserving `Admin User`.
 - **Auth, Lookups & Copy (`src/lib/activeUsers2026.ts`, `src/lib/userLookup.ts`, `src/lib/auth.ts`, `src/app/api/auth/register/route.ts`, `src/lib/authErrors.ts`, `login/page.tsx`, `enroll/page.tsx`, `profile/page.tsx`, `admin/page.tsx`, `kikiConcierge.ts`)**: Scoped active user lookups and phone duplicate checks via `NOT_ARCHIVED_2025_WHERE`, added `isArchived2025Identifier` + `ARCHIVED_2025_ACCOUNT` friendly TR/EN prompt on `/login`, mapped registration/verification/server errors (`Invalid or expired verification code`, `Failed to process request`, `Failed to register user`), and removed 2025 account merge prompts from `/enroll` & `/profile`.

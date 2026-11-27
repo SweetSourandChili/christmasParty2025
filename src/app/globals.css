@@ -13,6 +13,18 @@
   --paper-receipt: #f2efe9;
   --paper-receipt-ink: #141412;
 
+  --font-serif-display: "Instrument Serif";
+  --font-sans-body: "Bricolage Grotesque";
+  --font-mono-code: "IBM Plex Mono";
+  --font-theme-epic: "Cinzel";
+  --font-theme-scifi: "Oxanium";
+  --font-theme-arcade: "Audiowide";
+  --font-theme-pixel: "Press Start 2P";
+  --font-theme-pixel-body: "VT323";
+  --font-theme-pixel-sans: "Pixelify Sans";
+  --font-theme-tech: "Chakra Petch";
+  --font-theme-book: "Lora";
+
   /* Theme Typography & Geometry Defaults (Obsidian / KIKI Noir) */
   --theme-font-serif: var(--font-serif-display), Georgia, serif;
   --theme-font-display: var(--font-sans-body), system-ui, sans-serif;
