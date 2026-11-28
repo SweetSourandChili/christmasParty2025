@@ -83,6 +83,10 @@ export async function GET() {
           ensuredEnrollment.ticketStatus === "ACTIVATED"
             ? ctx.settings.venueAddress
             : null,
+        venueMapsUrl:
+          ensuredEnrollment.ticketStatus === "ACTIVATED"
+            ? ctx.settings.venueMapsUrl
+            : null,
         eventTitle: ctx.settings.eventTitle,
         eventDate: ctx.settings.eventDate,
       },

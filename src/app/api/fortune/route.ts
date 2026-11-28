@@ -34,6 +34,7 @@ export async function GET() {
     return NextResponse.json({
       fortune: getFortuneById(user.fortuneId),
       rerollUsed: Boolean(user.fortuneRerollUsed),
+      isAdmin: Boolean(session.user.isAdmin),
       assignedAt: user.fortuneAssignedAt?.toISOString() ?? null,
       userName: user.name,
     });
@@ -75,11 +76,13 @@ export async function POST(request: NextRequest) {
     }
 
     const existing = getFortuneById(user.fortuneId);
+    const isAdmin = Boolean(session.user.isAdmin);
 
     if (existing && !reroll) {
       return NextResponse.json({
         fortune: existing,
         rerollUsed: Boolean(user.fortuneRerollUsed),
+        isAdmin,
         assignedAt: user.fortuneAssignedAt?.toISOString() ?? null,
         userName: user.name,
       });
@@ -92,7 +95,7 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
-      if (user.fortuneRerollUsed) {
+      if (user.fortuneRerollUsed && !isAdmin) {
         return NextResponse.json(
           {
             error:
@@ -120,7 +123,11 @@ export async function POST(request: NextRequest) {
     });
 
     const assignedAt = new Date();
-    const nextRerollUsed = reroll ? true : Boolean(user.fortuneRerollUsed);
+    const nextRerollUsed = isAdmin
+      ? false
+      : reroll
+      ? true
+      : Boolean(user.fortuneRerollUsed);
 
     await prisma.user.update({
       where: { id: user.id },
@@ -134,6 +141,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       fortune: picked,
       rerollUsed: nextRerollUsed,
+      isAdmin,
       assignedAt: assignedAt.toISOString(),
       userName: user.name,
     });

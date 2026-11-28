@@ -4,62 +4,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { getOrCreateEditionSettings } from "@/lib/edition2026";
 import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
-import { PartyWaveStatus, syncPartyMissionWave } from "@/lib/missionWaveServer";
-
-async function ensurePrepartyMissions(userId: string) {
-  const activeCount = await prisma.missionAssignment.count({
-    where: {
-      userId,
-      status: "ACTIVE",
-      template: { phase: "PREPARTY" },
-    },
-  });
-
-  if (activeCount >= 2) return;
-
-  const existingTemplateIds = (
-    await prisma.missionAssignment.findMany({
-      where: { userId },
-      select: { templateId: true },
-    })
-  ).map((a) => a.templateId);
-
-  const candidates = await prisma.missionTemplate.findMany({
-    where: {
-      phase: "PREPARTY",
-      isApproved: true,
-      id: { notIn: existingTemplateIds },
-    },
-  });
-
-  if (candidates.length === 0) return;
-
-  const otherUsers = await prisma.user.findMany({
-    where: {
-      AND: [ACTIVE_GUEST_2026_WHERE, { id: { not: userId } }],
-    },
-    select: { id: true },
-  });
-
-  const shuffled = [...candidates].sort(() => Math.random() - 0.5);
-  const needed = 2 - activeCount;
-
-  for (const tpl of shuffled.slice(0, needed)) {
-    const target =
-      tpl.needsTarget && otherUsers.length > 0
-        ? otherUsers[Math.floor(Math.random() * otherUsers.length)].id
-        : null;
-
-    await prisma.missionAssignment.create({
-      data: {
-        userId,
-        templateId: tpl.id,
-        targetUserId: target,
-        status: "ACTIVE",
-      },
-    });
-  }
-}
+import { computeMaxActiveAgents } from "@/lib/missionRotation";
 
 export async function GET() {
   try {
@@ -70,15 +15,9 @@ export async function GET() {
 
     const settings = await getOrCreateEditionSettings();
     const activePhase = settings.missionsLiveMode ? "PARTY" : "PREPARTY";
+    const maxActiveForMe = settings.missionsLiveMode ? 1 : 2;
 
-    // Always ensure user has pre-party warmup missions, and run fair wave rotation when live
-    await ensurePrepartyMissions(session.user.id);
-    let partyWave: PartyWaveStatus | null = null;
-    if (settings.missionsLiveMode) {
-      partyWave = await syncPartyMissionWave(session.user.id);
-    }
-
-    const [me, assignments, mySuggestions, users, recentActivity] =
+    const [me, assignments, mySuggestions, users, recentActivity, phaseTemplates, activePartyAssignments] =
       await Promise.all([
         prisma.user.findUnique({
           where: { id: session.user.id },
@@ -127,7 +66,49 @@ export async function GET() {
           orderBy: { createdAt: "desc" },
           take: 12,
         }),
+        prisma.missionTemplate.findMany({
+          where: { phase: activePhase, isApproved: true },
+          select: { id: true },
+        }),
+        settings.missionsLiveMode
+          ? prisma.missionAssignment.findMany({
+              where: { status: "ACTIVE", template: { phase: "PARTY" } },
+              select: { userId: true },
+            })
+          : Promise.resolve([]),
       ]);
+
+    const activeTemplateIds = new Set(
+      assignments.filter((a) => a.status === "ACTIVE").map((a) => a.templateId)
+    );
+    const drawnTemplateIds = new Set(assignments.map((a) => a.templateId));
+    const unseenCount = phaseTemplates.filter((t) => !drawnTemplateIds.has(t.id)).length;
+    const redrawCount = phaseTemplates.filter((t) => !activeTemplateIds.has(t.id)).length;
+    const availablePoolCount = unseenCount > 0 ? unseenCount : redrawCount;
+
+    let partyWave: {
+      activeAgentsCount: number;
+      maxActiveAgents: number;
+      totalGuests: number;
+      amIActiveAgent: boolean;
+      queuePosition: number | null;
+    } | null = null;
+
+    if (settings.missionsLiveMode) {
+      const guestIdSet = new Set(users.map((u) => u.id));
+      const activeAgentSet = new Set(
+        activePartyAssignments
+          .map((a) => a.userId)
+          .filter((uid) => guestIdSet.has(uid))
+      );
+      partyWave = {
+        activeAgentsCount: activeAgentSet.size,
+        maxActiveAgents: computeMaxActiveAgents(users.length),
+        totalGuests: users.length,
+        amIActiveAgent: activeAgentSet.has(session.user.id),
+        queuePosition: null,
+      };
+    }
 
     const leaderboard = users.map((u, idx) => ({
       rank: idx + 1,
@@ -145,6 +126,8 @@ export async function GET() {
       prizeDescription: settings.gamesPrizeDescription,
       missionsLiveMode: settings.missionsLiveMode,
       activePhase,
+      maxActiveForMe,
+      availablePoolCount,
       partyWave,
       myPoints: me?.kikiPoints ?? 1000,
       myAssignments: assignments,

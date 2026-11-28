@@ -85,7 +85,7 @@ export default function MobileBottomNav() {
         {
           href: "/2025",
           matchPath: "/2025",
-          label: "2025",
+          label: "’26 Arşivi",
           Icon: History,
         },
         {

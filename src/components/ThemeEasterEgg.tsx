@@ -123,7 +123,9 @@ export default function ThemeEasterEgg() {
             : `${activeTheme.easterEgg.labelEn} (${foundIds.length}/${THEMES_2026.length})`
         }
         aria-label={activeTheme.easterEgg.labelTr}
-        className={`fixed bottom-[4.75rem] xl:bottom-4 left-3 sm:left-4 z-30 flex items-center gap-1.5 px-2.5 py-2 border backdrop-blur-sm text-xs font-mono-code transition cursor-pointer ${
+        className={`fixed xl:bottom-4 left-3 sm:left-4 z-30 flex items-center gap-1.5 px-2.5 py-2 border backdrop-blur-sm text-xs font-mono-code transition cursor-pointer ${
+          pathname === "/enroll" ? "bottom-[8.85rem]" : "bottom-[4.75rem]"
+        } ${
           alreadyFound
             ? "border-[var(--ink-vermilion)]/45 bg-[var(--bg-paper-dark)]/80 text-[var(--ink-vermilion)]"
             : "border-[#ECE9E1]/20 bg-[var(--bg-paper-dark)]/75 text-[#ECE9E1]/85 hover:border-[var(--ink-vermilion)] egg-subtle-float"

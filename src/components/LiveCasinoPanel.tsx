@@ -6,6 +6,7 @@ import {
   Coins,
   Dices,
   Hand,
+  Loader2,
   LogOut,
   Play,
   Plus,
@@ -83,7 +84,18 @@ export default function LiveCasinoPanel({
   const [wheelSlip, setWheelSlip] = useState<WheelBetChip[]>([]);
   const [bjAmount, setBjAmount] = useState<number>(50);
   const [showNumbers, setShowNumbers] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    | "JOIN"
+    | "READY"
+    | "START_NOW"
+    | "LEAVE"
+    | "HIT"
+    | "STAND"
+    | "DOUBLE"
+    | "BAILOUT"
+    | null
+  >(null);
+  const busy = pendingAction !== null;
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const loadState = async () => {
@@ -150,7 +162,7 @@ export default function LiveCasinoPanel({
   };
 
   const handleJoinOrAddBet = async () => {
-    setBusy(true);
+    setPendingAction("JOIN");
     try {
       let body: Record<string, unknown> = { gameType: activeTabGame };
       if (activeTabGame === "ROULETTE") {
@@ -182,11 +194,11 @@ export default function LiveCasinoPanel({
       showToast(
         true,
         activeRound?.status === "LOBBY"
-          ? "Bahsin masaya eklendi! Hazır butonuna basmayı unutma."
-          : "Masa açıldı! TV'de 30 saniyelik lobi sayacı başladı."
+          ? "Bahsin masaya eklendi! İstersen hemen başlatabilirsin."
+          : "Masa açıldı! 30 saniyelik lobi başladı — istersen hemen başlat."
       );
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   };
 
@@ -194,7 +206,7 @@ export default function LiveCasinoPanel({
     action: "READY" | "START_NOW" | "LEAVE" | "HIT" | "STAND" | "DOUBLE"
   ) => {
     if (!activeRound) return;
-    setBusy(true);
+    setPendingAction(action);
     try {
       const res = await fetch("/api/games/casino/action", {
         method: "POST",
@@ -212,12 +224,12 @@ export default function LiveCasinoPanel({
       }
       await loadState();
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   };
 
   const handleBailout = async () => {
-    setBusy(true);
+    setPendingAction("BAILOUT");
     try {
       const res = await fetch("/api/games/casino/bailout", { method: "POST" });
       const json = await res.json();
@@ -232,7 +244,7 @@ export default function LiveCasinoPanel({
       await loadState();
       showToast(true, `+${json.awarded} KP kurtarma bonusu hesabına tanımlandı!`);
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   };
 
@@ -275,9 +287,16 @@ export default function LiveCasinoPanel({
             type="button"
             disabled={busy}
             onClick={handleBailout}
-            className="btn-chrome text-xs py-2 px-4 shrink-0"
+            className="btn-chrome text-xs py-2 px-4 shrink-0 disabled:opacity-50 disabled:cursor-wait flex items-center gap-1.5"
           >
-            +200 KP Kurtarma Al
+            {pendingAction === "BAILOUT" && (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            )}
+            <span>
+              {pendingAction === "BAILOUT"
+                ? "Tanımlanıyor..."
+                : "+200 KP Kurtarma Al"}
+            </span>
           </button>
         </div>
       )}
@@ -376,39 +395,58 @@ export default function LiveCasinoPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => handleAction("READY")}
-                    className={`flex-1 min-w-[160px] py-3 px-4 font-mono-code text-xs uppercase font-bold border transition cursor-pointer flex items-center justify-center gap-2 ${
+                    className={`flex-1 min-w-[150px] py-3 px-4 font-mono-code text-xs uppercase font-bold border transition cursor-pointer disabled:opacity-55 disabled:cursor-wait flex items-center justify-center gap-2 ${
                       myEntry.isReady
                         ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
                         : "bg-emerald-500 text-[#04110A] border-emerald-400 hover:bg-emerald-400"
                     }`}
                   >
-                    <Check className="w-4 h-4" />
-                    {myEntry.isReady
-                      ? "HAZIRIM ✓ (İptal Et)"
-                      : "HAZIRIM — BAŞLATMAYA HAZIR"}
+                    {pendingAction === "READY" ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                    <span>
+                      {pendingAction === "READY"
+                        ? "Güncelleniyor..."
+                        : myEntry.isReady
+                        ? "HAZIRIM ✓ (İptal Et)"
+                        : "HAZIRIM — BAŞLATMAYA HAZIR"}
+                    </span>
                   </button>
 
-                  {activeRound.createdById === data?.currentUserId &&
-                    syncedNow >= new Date(activeRound.lobbyEndsAt).getTime() && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleAction("START_NOW")}
-                        className="btn-neon text-xs py-3 px-4"
-                      >
-                        <Play className="w-3.5 h-3.5" />
-                        Hemen Başlat
-                      </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleAction("START_NOW")}
+                    className="btn-neon text-xs py-3 px-4 disabled:opacity-55 disabled:cursor-wait flex items-center justify-center gap-1.5"
+                  >
+                    {pendingAction === "START_NOW" ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Play className="w-3.5 h-3.5" />
                     )}
+                    <span>
+                      {pendingAction === "START_NOW"
+                        ? "Başlatılıyor..."
+                        : "Sabırsızım, hemen başlat"}
+                    </span>
+                  </button>
 
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => handleAction("LEAVE")}
-                    className="btn-ghost text-xs py-3 px-3 text-[#f7a8a8] flex items-center gap-1.5"
+                    className="btn-ghost text-xs py-3 px-3 text-[#f7a8a8] disabled:opacity-55 disabled:cursor-wait flex items-center gap-1.5"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
-                    Ayrıl (İade)
+                    {pendingAction === "LEAVE" ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <LogOut className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {pendingAction === "LEAVE" ? "Çıkılıyor..." : "Ayrıl (İade)"}
+                    </span>
                   </button>
                 </div>
               ) : (
@@ -443,19 +481,27 @@ export default function LiveCasinoPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => handleAction("HIT")}
-                        className="py-3.5 px-3 bg-emerald-500 hover:bg-emerald-400 text-[#04110A] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-3 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-55 disabled:cursor-wait text-[#04110A] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Plus className="w-4 h-4" />
-                        Kart Çek
+                        {pendingAction === "HIT" ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Plus className="w-4 h-4" />
+                        )}
+                        {pendingAction === "HIT" ? "Çekiliyor..." : "Kart Çek"}
                       </button>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleAction("STAND")}
-                        className="py-3.5 px-3 bg-[#ECE9E1] hover:bg-white text-[#0E0E0D] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-3 bg-[#ECE9E1] hover:bg-white disabled:opacity-55 disabled:cursor-wait text-[#0E0E0D] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Hand className="w-4 h-4" />
-                        Kal
+                        {pendingAction === "STAND" ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Hand className="w-4 h-4" />
+                        )}
+                        {pendingAction === "STAND" ? "Bekle..." : "Kal"}
                       </button>
                       <button
                         type="button"
@@ -465,10 +511,14 @@ export default function LiveCasinoPanel({
                           (data?.myPoints ?? 0) < myEntry.betAmount
                         }
                         onClick={() => handleAction("DOUBLE")}
-                        className="py-3.5 px-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-[#0E0E0D] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-wait text-[#0E0E0D] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Zap className="w-4 h-4" />
-                        2x Katla
+                        {pendingAction === "DOUBLE" ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Zap className="w-4 h-4" />
+                        )}
+                        {pendingAction === "DOUBLE" ? "Katlanıyor..." : "2x Katla"}
                       </button>
                     </div>
                   )}
@@ -770,11 +820,17 @@ export default function LiveCasinoPanel({
               (typeof data?.myPoints === "number" && data.myPoints < slipTotal)
             }
             onClick={handleJoinOrAddBet}
-            className="btn-neon w-full py-3.5 text-sm flex items-center justify-center gap-2 disabled:opacity-45"
+            className="btn-neon w-full py-3.5 text-sm flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-wait"
           >
-            <Coins className="w-4 h-4" />
+            {pendingAction === "JOIN" ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Coins className="w-4 h-4" />
+            )}
             <span>
-              {activeRound?.status === "LOBBY"
+              {pendingAction === "JOIN"
+                ? "Masaya İşleniyor..."
+                : activeRound?.status === "LOBBY"
                 ? myEntry
                   ? `Masaya +${slipTotal} KP Bahis Ekle`
                   : `${CASINO_GAME_META[activeTabGame].shortTr} Masasına Gir (${slipTotal} KP)`

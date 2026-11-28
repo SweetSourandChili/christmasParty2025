@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { computeBreakdownForUser, getPricingContext } from "@/lib/edition2026";
 import { parseStayTiers } from "@/lib/pricing2026";
 import { formatDisplayPhone, normalizePhone } from "@/lib/phone";
+import { isPhoneTakenByOtherActiveUser } from "@/lib/userLookup";
 import { logAction } from "@/lib/serverLogger";
 
 export async function GET() {
@@ -153,15 +154,16 @@ export async function PUT(request: NextRequest) {
       if (profile.phone !== undefined) {
         const cleanPhone = normalizePhone(profile.phone);
         if (cleanPhone) {
-          const conflict = await prisma.user.findFirst({
-            where: {
-              phone: cleanPhone,
-              id: { not: session.user.id },
-            },
-          });
-          if (conflict) {
+          const taken = await isPhoneTakenByOtherActiveUser(
+            cleanPhone,
+            session.user.id
+          );
+          if (taken) {
             return NextResponse.json(
-              { error: "That phone number is already in use by another guest" },
+              {
+                error:
+                  "Bu telefon numarası başka bir aktif 2027 hesabında kullanılıyor.",
+              },
               { status: 400 }
             );
           }

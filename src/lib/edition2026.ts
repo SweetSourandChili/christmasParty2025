@@ -12,7 +12,7 @@ export async function getOrCreateEditionSettings() {
       data: {
         eventTitle: "kiki ’27 — Yeni Yıl Evi",
         eventDate: "2026-12-31T20:00:00+03:00",
-        venueTitle: "Yılbaşı Evi · İstanbul",
+        venueTitle: "Yılbaşı Evi · Ankara",
         venueAddress: "Konum, kaydı onaylananlara burada açılır",
         venueTeaser:
           "İki katlı ev, sağlam ses sistemi, teras ve ertesi gün kahvaltısına kadar bizim.",

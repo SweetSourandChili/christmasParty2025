@@ -17,6 +17,7 @@ export async function GET() {
       boardNotes,
       leaderboard,
       markets,
+      activeFlash,
     ] = await Promise.all([
       getOrCreateEditionSettings(),
       prisma.enrollment2026.count({ where: { completed: true } }),
@@ -71,6 +72,16 @@ export async function GET() {
         include: { bets: true },
         orderBy: { createdAt: "desc" },
         take: 3,
+      }),
+      prisma.flashMission.findFirst({
+        where: { isActive: true, endsAt: { gt: new Date() } },
+        include: {
+          claims: {
+            include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+            orderBy: { createdAt: "asc" },
+          },
+        },
+        orderBy: { createdAt: "desc" },
       }),
     ]);
 
@@ -149,6 +160,27 @@ export async function GET() {
       })),
       leaderboard,
       markets: formattedMarkets,
+      flashMission: activeFlash
+        ? {
+            id: activeFlash.id,
+            title: activeFlash.title,
+            description: activeFlash.description,
+            rewardPoints: activeFlash.rewardPoints,
+            maxWinners: activeFlash.maxWinners,
+            startsAt: activeFlash.startsAt.toISOString(),
+            endsAt: activeFlash.endsAt.toISOString(),
+            isActive: activeFlash.isActive,
+            claims: activeFlash.claims.map((c) => ({
+              id: c.id,
+              userId: c.userId,
+              userName: c.user.name,
+              avatarUrl: c.user.avatarUrl,
+              proofNote: c.proofNote,
+              pointsAwarded: c.pointsAwarded,
+              createdAt: c.createdAt.toISOString(),
+            })),
+          }
+        : null,
     });
   } catch (error) {
     console.error("GET live-screen error:", error);

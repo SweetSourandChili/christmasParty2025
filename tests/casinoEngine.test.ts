@@ -97,18 +97,42 @@ test("Roulette validation, merging, and Turkish labels work safely", () => {
   assert.equal(formatRouletteBetLabel({ kind: "DOZEN_2", amount: 10 }), "13-24");
 });
 
-test("Festive Wheel has balanced 36 wedges and pays accurate multipliers", () => {
-  assert.equal(WHEEL_SEGMENTS.length, 36);
+test("Festive Wheel has balanced 54 wedges with real casino RTP (<100%) and pays accurate multipliers", () => {
+  assert.equal(WHEEL_SEGMENTS.length, 54);
   const counts: Record<string, number> = {};
   for (const seg of WHEEL_SEGMENTS) counts[seg] = (counts[seg] || 0) + 1;
   assert.deepEqual(counts, {
-    "1X": 16,
-    "2X": 9,
-    "5X": 5,
-    "10X": 3,
+    "1X": 24,
+    "2X": 15,
+    "5X": 8,
+    "10X": 4,
     "25X": 2,
     JACKPOT: 1,
   });
+
+  // Anti-exploit check: every Wheel target has < 100% expected return (true casino house edge)
+  for (const [target, count] of Object.entries(counts)) {
+    const grossMult =
+      WHEEL_SEGMENT_STYLE[target as keyof typeof WHEEL_SEGMENT_STYLE].grossMultiplier;
+    const rtp = (count * grossMult) / WHEEL_SEGMENTS.length;
+    assert.ok(
+      rtp > 0.75 && rtp < 0.98,
+      `Expected casino RTP in (0.75, 0.98) for ${target}, got ${rtp}`
+    );
+  }
+
+  // European Roulette single-zero house edge: every bet kind has RTP = 36/37 (~97.3%)
+  let straightHits = 0;
+  let redHits = 0;
+  let dozenHits = 0;
+  for (let n = 0; n <= 36; n++) {
+    straightHits += calculateRoulettePayout([{ kind: "STRAIGHT", num: 17, amount: 1 }], n).payout;
+    redHits += calculateRoulettePayout([{ kind: "RED", amount: 1 }], n).payout;
+    dozenHits += calculateRoulettePayout([{ kind: "DOZEN_1", amount: 1 }], n).payout;
+  }
+  assert.equal(straightHits, 36);
+  assert.equal(redHits, 36);
+  assert.equal(dozenHits, 36);
 
   const win25 = calculateWheelPayout(
     [

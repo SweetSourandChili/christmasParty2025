@@ -360,8 +360,8 @@ const INTENTS: IntentRule[] = [
         text:
           getCountdownText(tr) +
           (tr
-            ? " İstanbul'daki yılbaşı evinde 20:00'dan sabaha kadar sürüyor."
-            : " Starts at 20:00 in Istanbul and runs till morning."),
+            ? " Ankara'daki yılbaşı evinde 20:00'dan sabaha kadar sürüyor."
+            : " Starts at 20:00 in Ankara and runs till morning."),
         links: [{ label: tr ? "Programı Gör" : "View Lineup", href: "/lineup" }],
       };
     },
@@ -497,8 +497,8 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Yılbaşı gecesi **31 Aralık 2026 → 2027**'de İstanbul'daki evde buluşuyoruz. Gizlilik için açık adres sadece ödemesi onaylanan arkadaşların **Biletim** ekranında açılır."
-          : "We're celebrating **Dec 31, 2026 → 2027** at the house in Istanbul. For privacy, the street address unlocks on **My Ticket** once confirmed.",
+          ? "Yılbaşı gecesi **31 Aralık 2026 → 2027**'de Ankara'daki evde buluşuyoruz. Gizlilik için açık adres sadece ödemesi onaylanan arkadaşların **Biletim** ekranında açılır."
+          : "We're celebrating **Dec 31, 2026 → 2027** at the house in Ankara. For privacy, the street address unlocks on **My Ticket** once confirmed.",
         links: [{ label: tr ? "Biletime Bak" : "Check My Ticket", href: "/ticket" }],
       };
     },
@@ -512,8 +512,8 @@ const INTENTS: IntentRule[] = [
       const prize = ctx.gamesPrizeTitle ? ` (**${ctx.gamesPrizeTitle}**)` : "";
       return {
         text: tr
-          ? `**Oyunlar** alanında herkes **1.000 KP** ile başlar. Puanları **Gizli Görevler**, **İddia Borsası** ve salondaki TV'de canlı büyüyen **Canlı Masa (Rulet · Blackjack · Çarkıfelek 50x)** oyunlarıyla katlarsın. Gece **03:00** lideri Büyük Ödülü${prize} kapar!`
-          : `Everyone starts with **1,000 KP** in **Games**. Stack points via **House Missions**, **Prediction Bourse**, and the TV-synced **Live Casino (Roulette · Blackjack · Holiday Wheel)**. Whoever leads at **03:00** wins the Grand Prize${prize}!`,
+          ? `**Oyunlar** alanında herkes **1.000 KP** ile başlar. Puanları **Gizli Görevler**, **İddia Borsası** ve salondaki TV'de canlı büyüyen **Canlı Masa (Rulet · Blackjack · Çarkıfelek 50x)** oyunlarıyla katlarsın. Gece **03:00** lideri büyük ödül ve şampiyonluk kupasının sahibi oluyor${prize}!`
+          : `Everyone starts with **1,000 KP** in **Games**. Stack points via **House Missions**, **Prediction Bourse**, and the TV-synced **Live Casino (Roulette · Blackjack · Holiday Wheel)**. Whoever leads at **03:00** wins the Grand Prize & Championship Trophy${prize}!`,
         links: [
           { label: tr ? "Oyunlara Gir" : "Enter Games Hub", href: "/games" },
           { label: tr ? "Canlı Masa" : "Live Casino", href: "/games?tab=casino" },

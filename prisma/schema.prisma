@@ -80,6 +80,11 @@ model User {
   predictionComments     PredictionComment[]
   casinoRoundsStarted    CasinoRound[]
   casinoEntries          CasinoEntry[]
+  profileNotesReceived   ProfileNote[]            @relation("ProfileNoteTarget")
+  profileNotesAuthored   ProfileNote[]            @relation("ProfileNoteAuthor")
+  flashMissionsCreated   FlashMission[]           @relation("FlashMissionCreator")
+  flashMissionClaims     FlashMissionClaim[]
+  pushSubscriptions      PushSubscription[]
 }
 
 model OAuthAccount {
@@ -250,8 +255,9 @@ model Edition2026Settings {
   id                     String    @id @default(auto()) @map("_id") @db.ObjectId
   eventTitle             String    @default("KIKI // AFTER HOURS 2026")
   eventDate              String    @default("2026-12-31T20:00:00+03:00")
-  venueTitle             String    @default("Yılbaşı Evi · İstanbul")
+  venueTitle             String    @default("Yılbaşı Evi · Ankara")
   venueAddress           String?
+  venueMapsUrl           String?
   venueTeaser            String?
   baseExpensePrice       Float     @default(500)
   baseExpensePricingMode String    @default("FIXED") // FIXED | SPLIT
@@ -269,7 +275,7 @@ model Edition2026Settings {
   awardsVotingEnabled    Boolean   @default(false)
   secretSantaDrawn       Boolean   @default(false)
   secretSantaBudget      String    @default("400 ₺")
-  gamesPrizeTitle        String    @default("Büyük Ödül: Gece İçecek Payı Bizden + 2026 Şampiyonluk Kupası")
+  gamesPrizeTitle        String    @default("Büyük Ödül & 2027 Şampiyonluk Kupası")
   gamesPrizeDescription  String?
   missionsLiveMode       Boolean   @default(false)
   calledEventId          String?
@@ -675,4 +681,65 @@ model CasinoEntry {
 
   @@unique([roundId, userId])
   @@index([roundId])
+}
+
+model ProfileNote {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  targetUserId String   @db.ObjectId
+  authorId     String   @db.ObjectId
+  content      String
+  createdAt    DateTime @default(now())
+
+  targetUser User @relation("ProfileNoteTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  author     User @relation("ProfileNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([targetUserId, createdAt])
+}
+
+model FlashMission {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  title        String
+  description  String
+  rewardPoints Int      @default(150)
+  maxWinners   Int      @default(3)
+  startsAt     DateTime @default(now())
+  endsAt       DateTime
+  isActive     Boolean  @default(true)
+  createdById  String   @db.ObjectId
+  createdAt    DateTime @default(now())
+
+  createdBy User                @relation("FlashMissionCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  claims    FlashMissionClaim[]
+
+  @@index([isActive, endsAt])
+}
+
+model FlashMissionClaim {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  missionId     String   @db.ObjectId
+  userId        String   @db.ObjectId
+  proofNote     String?
+  pointsAwarded Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  mission FlashMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([missionId, userId])
+  @@index([missionId, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

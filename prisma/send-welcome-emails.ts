@@ -66,7 +66,9 @@ async function main() {
     const res = await sendWelcomeEmail({ to: r.email, name: r.name });
     if (res.ok) {
       sent += 1;
-      console.log(`✓ Sent to ${r.email} (id: ${res.id || "ok"})`);
+      console.log(
+        `✓ Sent to ${r.email} (theme: ${res.themeName || "default"}, id: ${res.id || "ok"})`
+      );
     } else {
       failed += 1;
       console.error(`✗ Failed for ${r.email}: ${res.error}`);

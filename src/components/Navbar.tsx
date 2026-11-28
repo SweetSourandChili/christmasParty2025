@@ -10,7 +10,10 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Moon,
   Smartphone,
+  Sun,
+  Trash2,
   User,
   Volume2,
   VolumeX,
@@ -36,7 +39,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const { language, setLanguage, t26 } = useLanguage();
-  const { themeId, bgEnabled, activeTheme, setPickerOpen } = useTheme2026();
+  const { themeId, setThemeId, bgEnabled, activeTheme, setPickerOpen } = useTheme2026();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -98,6 +101,35 @@ export default function Navbar() {
     }
   };
 
+  const markSingleRead = async (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+    setUnreadNotifs((c) => Math.max(0, c - 1));
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    }).catch(() => {});
+  };
+
+  const deleteNotification = async (id: string) => {
+    const target = notifications.find((n) => n.id === id);
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (target && !target.read) {
+      setUnreadNotifs((c) => Math.max(0, c - 1));
+    }
+    await fetch(`/api/notifications?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {});
+  };
+
+  const clearAllNotifications = async () => {
+    setNotifications([]);
+    setUnreadNotifs(0);
+    await fetch("/api/notifications", { method: "DELETE" }).catch(() => {});
+  };
+
   if (pathname?.startsWith("/2025") || pathname?.startsWith("/live-screen")) {
     return null;
   }
@@ -124,7 +156,7 @@ export default function Navbar() {
       ];
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--bg-ink)]/95 backdrop-blur-sm border-b border-[#ECE9E1]/15">
+    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-[var(--bg-ink)]/95 backdrop-blur-sm border-b border-[#ECE9E1]/15">
       <div className="max-w-7xl mx-auto px-3 sm:px-5">
         <div className="flex items-center justify-between h-14 gap-2 sm:gap-3">
           {/* Typographic Wordmark + Active Universe Pill */}
@@ -211,41 +243,70 @@ export default function Navbar() {
                   </button>
 
                   {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-80 sm:w-96 club-card p-3 z-50">
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#ECE9E1]/10">
+                    <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[calc(3.75rem+env(safe-area-inset-top))] sm:top-auto sm:mt-2 sm:w-96 club-card p-3 z-50 shadow-2xl">
+                      <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#ECE9E1]/10">
                         <span className="font-mono-code text-xs uppercase tracking-wider text-[#ECE9E1]">
                           {language === "tr" ? "Bildirimler" : "Notifications"}
                         </span>
-                        <button
-                          onClick={markAllRead}
-                          className="text-xs text-[#E52E2D] hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <CheckCheck className="w-3.5 h-3.5" />
-                          {language === "tr" ? "Hepsini okundu say" : "Mark read"}
-                        </button>
+                        <div className="flex items-center gap-2.5">
+                          {notifications.length > 0 && (
+                            <>
+                              <button
+                                onClick={markAllRead}
+                                className="text-[11px] text-[#E52E2D] hover:underline flex items-center gap-1 cursor-pointer"
+                              >
+                                <CheckCheck className="w-3.5 h-3.5" />
+                                {language === "tr" ? "Okundu" : "Mark read"}
+                              </button>
+                              <button
+                                onClick={clearAllNotifications}
+                                className="text-[11px] text-[#9A968C] hover:text-[#ECE9E1] flex items-center gap-1 cursor-pointer"
+                                title={language === "tr" ? "Tümünü sil" : "Clear all"}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                {language === "tr" ? "Temizle" : "Clear"}
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <div className="max-h-72 overflow-y-auto space-y-1.5">
+                      <div className="max-h-72 overflow-y-auto overscroll-contain space-y-1.5">
                         {notifications.length === 0 ? (
                           <p className="text-xs text-[#9A968C] py-4 text-center">
                             {language === "tr" ? "Henüz bildirim yok" : "Nothing new yet"}
                           </p>
                         ) : (
                           notifications.map((n) => (
-                            <Link
+                            <div
                               key={n.id}
-                              href={n.linkUrl || "/messages"}
-                              onClick={() => setNotifOpen(false)}
-                              className={`block p-2.5 border transition ${
+                              className={`flex items-start justify-between gap-2 p-2.5 border transition ${
                                 n.read
                                   ? "border-[#ECE9E1]/10 text-[#9A968C]"
                                   : "border-[#E52E2D]/50 bg-[#E52E2D]/10 text-[#ECE9E1]"
                               }`}
                             >
-                              <div className="text-xs font-semibold">{n.title}</div>
-                              <div className="text-xs opacity-80 line-clamp-2 mt-0.5">
-                                {n.body}
-                              </div>
-                            </Link>
+                              <Link
+                                href={n.linkUrl || "/messages"}
+                                onClick={() => {
+                                  if (!n.read) markSingleRead(n.id);
+                                  setNotifOpen(false);
+                                }}
+                                className="flex-1 min-w-0"
+                              >
+                                <div className="text-xs font-semibold">{n.title}</div>
+                                <div className="text-xs opacity-80 line-clamp-2 mt-0.5">
+                                  {n.body}
+                                </div>
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => deleteNotification(n.id)}
+                                className="p-1 text-[#9A968C] hover:text-[#E52E2D] shrink-0 cursor-pointer"
+                                aria-label="Bildirimi sil"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           ))
                         )}
                       </div>
@@ -254,7 +315,7 @@ export default function Navbar() {
                         onClick={() => setNotifOpen(false)}
                         className="block text-center text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] pt-2 mt-2 border-t border-[#ECE9E1]/10"
                       >
-                        {language === "tr" ? "Gelen kutusunu aç →" : "Open inbox →"}
+                        {language === "tr" ? "Bildirim geçmişini aç →" : "Open inbox →"}
                       </Link>
                     </div>
                   )}
@@ -290,6 +351,30 @@ export default function Navbar() {
             )}
 
             <ThemeSwitcher />
+
+            <button
+              type="button"
+              onClick={() =>
+                setThemeId(themeId === "daylight" ? "obsidian" : "daylight")
+              }
+              className="p-1.5 text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
+              title={
+                themeId === "daylight"
+                  ? language === "tr"
+                    ? "Gece Moduna Geç"
+                    : "Dark Mode"
+                  : language === "tr"
+                  ? "Aydınlık Moda Geç"
+                  : "Light Mode"
+              }
+              aria-label="Aydınlık / Gece Modu"
+            >
+              {themeId === "daylight" ? (
+                <Moon className="w-4 h-4" />
+              ) : (
+                <Sun className="w-4 h-4" />
+              )}
+            </button>
 
             <button
               onClick={() => {

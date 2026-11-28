@@ -4,6 +4,7 @@ import {
   extractTurkishCore10,
   getPhoneLookupVariants,
   isPlaceholderPhone,
+  normalizePhone,
 } from "@/lib/phone";
 
 /**
@@ -163,6 +164,51 @@ export async function isArchived2025Identifier(
   });
 
   return archivedPhones.some(
+    (u) =>
+      !isPlaceholderPhone(u.phone) &&
+      extractTurkishCore10(u.phone || "") === inputCore10
+  );
+}
+
+/**
+ * Checks whether a normalized phone number already belongs to another active
+ * (non-archived 2027) user, ignoring archived 2025 guest records.
+ */
+export async function isPhoneTakenByOtherActiveUser(
+  rawPhone: string,
+  excludeUserId?: string
+): Promise<boolean> {
+  const cleanPhone = normalizePhone(rawPhone);
+  if (!cleanPhone) return false;
+
+  const variants = getPhoneLookupVariants(cleanPhone);
+  const excludeClause = excludeUserId ? { id: { not: excludeUserId } } : {};
+
+  if (variants.length > 0) {
+    const direct = await prisma.user.findFirst({
+      where: {
+        AND: [
+          NOT_ARCHIVED_2025_WHERE,
+          excludeClause,
+          { OR: variants.map((p) => ({ phone: p })) },
+        ],
+      },
+      select: { id: true },
+    });
+    if (direct) return true;
+  }
+
+  const inputCore10 = extractTurkishCore10(cleanPhone);
+  if (!inputCore10) return false;
+
+  const activeWithPhones = await prisma.user.findMany({
+    where: {
+      AND: [NOT_ARCHIVED_2025_WHERE, excludeClause, { phone: { not: null } }],
+    },
+    select: { phone: true },
+  });
+
+  return activeWithPhones.some(
     (u) =>
       !isPlaceholderPhone(u.phone) &&
       extractTurkishCore10(u.phone || "") === inputCore10

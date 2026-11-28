@@ -1,14 +1,23 @@
 // Email Service - Production ready with Resend
 import prisma from "./prisma";
+import { getThemeById, THEMES_2026, ThemeId } from "./themes2026";
 
-const VERIFIED_CLUB_FROM = "KIKI ’27 <noreply@kikichristmas.club>";
+const VERIFIED_CLUB_FROM = "Arda · kiki ’27 <merhaba@kikichristmas.club>";
 
 export function getDefaultEmailFrom(): string {
   const configured = process.env.EMAIL_FROM?.trim();
-  if (configured && !configured.includes("onboarding@resend.dev")) {
+  if (
+    configured &&
+    !configured.includes("onboarding@resend.dev") &&
+    !configured.includes("noreply@")
+  ) {
     return configured;
   }
   return VERIFIED_CLUB_FROM;
+}
+
+export function getDefaultReplyTo(): string {
+  return process.env.EMAIL_REPLY_TO?.trim() || "ardam416@gmail.com";
 }
 
 export function getPublicSiteUrl(): string {
@@ -28,39 +37,63 @@ export function escapeEmailHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function pickEmailAccent(swatches: [string, string, string], id: ThemeId): string {
+  if (id === "winter") return "#1D4D4F";
+  if (id === "cyberpunk") return "#D92662";
+  if (id === "pixel") return "#0284C7";
+  if (id === "matrix") return "#15803D";
+  return swatches[2] || swatches[1] || "#E52E2D";
+}
+
 export function buildWelcomeEmail({
   name,
   siteUrl,
+  themeId,
 }: {
   name: string;
   siteUrl?: string;
-}): { subject: string; html: string; text: string } {
+  themeId?: ThemeId;
+}): {
+  subject: string;
+  html: string;
+  text: string;
+  themeId: ThemeId;
+  themeName: string;
+} {
   const cleanName = (name || "Arkadaşım").trim() || "Arkadaşım";
   const firstName = cleanName.split(/\s+/)[0] || cleanName;
   const safeName = escapeEmailHtml(cleanName);
   const safeFirstName = escapeEmailHtml(firstName);
   const baseUrl = (siteUrl || getPublicSiteUrl()).replace(/\/+$/, "");
 
-  const subject = "KIKI ’27 — 31 Aralık Yılbaşı Evi’ne Hoş Geldin ✦";
+  const pickedTheme = themeId
+    ? getThemeById(themeId)
+    : THEMES_2026[Math.floor(Math.random() * THEMES_2026.length)];
+
+  const themeName = pickedTheme.nameTr.replace(/\s*\(Varsayılan\)\s*/i, "");
+  const safeThemeName = escapeEmailHtml(themeName);
+  const safeTagline = escapeEmailHtml(pickedTheme.taglineTr);
+  const safeIcon = escapeEmailHtml(pickedTheme.easterEgg.icon);
+  const accent = pickEmailAccent(pickedTheme.swatches, pickedTheme.id);
+
+  const subject = `Selam ${firstName}, 31 Aralık için küçük bir not`;
 
   const text = [
-    `Merhaba ${firstName},`,
+    `Selam ${firstName},`,
     "",
-    "KIKI ’27 — 31 Aralık 2026 → 2027 Yılbaşı Evi buluşmasına hoş geldin!",
+    "31 Aralık gecesi 2027’ye hep beraber gireceğimiz yılbaşı evi için aramıza hoş geldin.",
     "",
-    "Kısaca seni neler bekliyor:",
-    "1) Tek Ekranda Hızlı Katılım: 500 ₺ ortak ev masrafı + 1.786 ₺ ev payı (25.000 ₺ / 14 kişi, herkes konaklamalı) + isteğe bağlı 400 ₺ hediye çekilişi & KP ödül havuzu.",
-    "2) 1.000 KP & Canlı Masa: Avrupa Ruleti, Blackjack 21, 50x Çarkıfelek, İddia Borsası ve Gizli Görevler. Saat 03:00 lideri büyük ödülü kapar.",
-    "3) 2027 Yeni Yıl Mesajın: Sana özel mühürlü yeni yıl mesajını aç (1 kez değiştirme hakkın da var).",
-    "4) Biletim & QR: Katılımını onaylayınca damgalı biletin ve QR kodun hazır; ödeme onayında açık ev konumu da açılır.",
+    "Geceyi birlikte planlamak, muhabbeti büyütmek ve herkesin kolayca takip edebileceği sıcak bir alan oluşturmak için bu siteyi hazırladık. İçeride şimdiden ufak oyunlar, tahminler, sana özel 2027 yeni yıl mesajın ve akşamın programı hazır.",
     "",
-    `Katılımını Onayla: ${baseUrl}/enroll`,
-    `Siteyi Aç: ${baseUrl}`,
+    `Bu mail sana rastgele ${themeName} havasıyla geldi — ama sitede birbirinden farklı 12 tema var. Siteye girip kendi tarzına en yakın tasarımı seçebilir, yerini ayırtıp detaylara göz atabilirsin.`,
     "",
-    "31 Aralık akşamı görüşmek üzere!",
-    "— kiki ’27",
+    `Siteye gir ve tasarımını seç: ${baseUrl}`,
+    "",
+    "31 Aralık akşamı görüşmek üzere,",
+    "Arda · kiki ’27",
   ].join("\n");
 
+  // Lightweight stationery HTML (high text ratio, single container, light paper ink) for Gmail Primary Inbox
   const html = `<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -68,149 +101,89 @@ export function buildWelcomeEmail({
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeEmailHtml(subject)}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#0E0E0D;color:#ECE9E1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0E0E0D;padding:28px 14px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#151513;border:1px solid #2D2B27;">
-          <!-- Header -->
-          <tr>
-            <td style="padding:24px 28px;border-bottom:1px solid #2D2B27;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="font-size:22px;font-weight:700;letter-spacing:-0.02em;color:#ECE9E1;">
-                    kiki <span style="color:#E52E2D;font-style:italic;">’27</span>
-                  </td>
-                  <td align="right" style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9A968C;">
-                    31 ARALIK → 2027
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+<body style="margin:0;padding:24px 14px;background-color:#FAF9F6;color:#1A1918;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.65;">
+  <div style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E8E4DC;border-top:4px solid ${accent};padding:28px 26px;">
+    <div style="font-size:12px;color:#7A756D;margin-bottom:18px;">
+      <strong style="color:#1A1918;">kiki ’27</strong> · Yılbaşı Evi · ${safeIcon} ${safeThemeName} baskısı
+    </div>
 
-          <!-- Hero -->
-          <tr>
-            <td style="padding:32px 28px 20px 28px;">
-              <div style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#E52E2D;margin-bottom:10px;">
-                YILBAŞI EVİ · İSTANBUL
-              </div>
-              <h1 style="margin:0 0 14px 0;font-size:30px;line-height:1.15;font-weight:700;color:#ECE9E1;">
-                Hoş geldin, <span style="color:#FACC15;">${safeFirstName}</span>.
-              </h1>
-              <p style="margin:0;font-size:15px;line-height:1.6;color:#C8C3B8;">
-                Merhaba <strong style="color:#ECE9E1;">${safeName}</strong> — 31 Aralık gecesi 2027’ye hep beraber gireceğimiz yılbaşı evi için hesabın hazır. Geçen seneki gibi sahne stresi yok; güzel yemek, canlı rap, sabaha kadar DJ seti ve tek ekranda şeffaf pay bölüşümü var.
-              </p>
-            </td>
-          </tr>
+    <p style="margin:0 0 14px 0;font-size:16px;color:#1A1918;">
+      Selam <strong>${safeFirstName}</strong>,
+    </p>
 
-          <!-- 4 Highlights -->
-          <tr>
-            <td style="padding:8px 28px 24px 28px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0 10px;">
-                <tr>
-                  <td style="padding:14px 16px;background-color:#0E0E0D;border:1px solid #2D2B27;">
-                    <div style="font-family:'Courier New',monospace;font-size:11px;color:#E52E2D;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">
-                      01 · TEK EKRANDA HIZLI KATILIM
-                    </div>
-                    <div style="font-size:14px;line-height:1.5;color:#ECE9E1;">
-                      <strong>500 ₺</strong> ortak ev masrafı + <strong>1.786 ₺</strong> ev &amp; konaklama payı (25.000 ₺ / 14 kişi, herkes konaklamalı). Dilersen <strong>400 ₺</strong> Yılbaşı Hediye Çekilişi ve opsiyonel KP Büyük Ödül Havuzu’nu da seçebilirsin.
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding:14px 16px;background-color:#0E0E0D;border:1px solid #2D2B27;">
-                    <div style="font-family:'Courier New',monospace;font-size:11px;color:#FACC15;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">
-                      02 · 1.000 KP &amp; CANLI MASA OYUNLARI
-                    </div>
-                    <div style="font-size:14px;line-height:1.5;color:#ECE9E1;">
-                      Girişte hesabında <strong>1.000 KP</strong> hazır. Televizyonla senkronlu <strong>Rulet, Blackjack 21, 50x Çarkıfelek</strong>, İddia Borsası ve Gizli Görevler şimdiden açık — saat 03:00 lideri büyük ödülü kazanır.
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding:14px 16px;background-color:#0E0E0D;border:1px solid #2D2B27;">
-                    <div style="font-family:'Courier New',monospace;font-size:11px;color:#E52E2D;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">
-                      03 · 2027 YENİ YIL MESAJIN
-                    </div>
-                    <div style="font-size:14px;line-height:1.5;color:#ECE9E1;">
-                      Sana özel mühürlenmiş 2027 kehanet kartını aç; beğenmezsen bir kez şansını yeniden deneme hakkın da var.
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding:14px 16px;background-color:#0E0E0D;border:1px solid #2D2B27;">
-                    <div style="font-family:'Courier New',monospace;font-size:11px;color:#9A968C;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">
-                      04 · BİLETİM &amp; EV KONUMU
-                    </div>
-                    <div style="font-size:14px;line-height:1.5;color:#ECE9E1;">
-                      Katılımını onayladığında damgalı QR biletin ve IBAN bilgileri oluşur; onay tamamlandığında evin açık konumu <strong>Biletim</strong> ekranında açılır.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+    <p style="margin:0 0 14px 0;font-size:15px;color:#2E2C29;">
+      Merhaba <strong>${safeName}</strong> — 31 Aralık gecesi 2027’ye hep beraber gireceğimiz yılbaşı buluşması için aramıza hoş geldin.
+    </p>
 
-          <!-- CTAs -->
-          <tr>
-            <td style="padding:4px 28px 32px 28px;" align="center">
-              <table role="presentation" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="background-color:#E52E2D;">
-                    <a href="${escapeEmailHtml(baseUrl)}/enroll" style="display:inline-block;padding:14px 26px;font-family:'Courier New',monospace;font-size:13px;font-weight:700;color:#F9F7F2;text-decoration:none;letter-spacing:0.04em;">
-                      Katılımını Onayla →
-                    </a>
-                  </td>
-                  <td style="width:12px;"></td>
-                  <td style="border:1px solid #ECE9E1;">
-                    <a href="${escapeEmailHtml(baseUrl)}" style="display:inline-block;padding:13px 22px;font-family:'Courier New',monospace;font-size:13px;font-weight:600;color:#ECE9E1;text-decoration:none;">
-                      Siteye Git
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+    <p style="margin:0 0 16px 0;font-size:15px;color:#2E2C29;">
+      Geceyi birlikte planlamak, keyifli vakit geçirmek ve herkesin kolayca takip edebileceği sıcak bir alan kurmak için bu siteyi hazırladık. İçeride şimdiden ufak oyunlar, tahminler, sana özel 2027 yeni yıl mesajın ve akşamın programı seni bekliyor.
+    </p>
 
-          <!-- Footer -->
-          <tr>
-            <td style="padding:18px 28px;border-top:1px solid #2D2B27;background-color:#10100E;font-family:'Courier New',monospace;font-size:11px;color:#9A968C;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td>kiki ’27 · istanbul · 31 aralık → 2027</td>
-                  <td align="right">kikichristmas.club</td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
+    <div style="margin:0 0 20px 0;padding:12px 14px;background-color:#FAF8F4;border-left:3px solid ${accent};font-size:14px;color:#2E2C29;">
+      <div style="font-weight:600;color:#1A1918;margin-bottom:3px;">
+        ${safeIcon} Bugünkü rastgele havan: ${safeThemeName}
+      </div>
+      <div style="color:#5B5750;font-size:13px;">
+        ${safeTagline}. Bu mail sana rastgele bu temayla geldi — ama sitede 12 farklı tema var. Siteye girip kendi tarzına en yakın tasarımı seçebilirsin.
+      </div>
+    </div>
+
+    <p style="margin:0 0 22px 0;font-size:15px;">
+      <a href="${escapeEmailHtml(baseUrl)}" style="color:${accent};font-weight:700;text-decoration:underline;">
+        Siteye gir ve tasarımını seç →
+      </a>
+    </p>
+
+    <p style="margin:0;font-size:14px;color:#5B5750;border-top:1px solid #EFECE5;padding-top:16px;">
+      31 Aralık akşamı görüşmek üzere,<br />
+      <strong style="color:#1A1918;">Arda · kiki ’27</strong>
+    </p>
+  </div>
 </body>
 </html>`;
 
-  return { subject, html, text };
+  return {
+    subject,
+    html,
+    text,
+    themeId: pickedTheme.id,
+    themeName,
+  };
 }
 
 export async function sendWelcomeEmail({
   to,
   name,
   siteUrl,
+  themeId,
 }: {
   to: string;
   name: string;
   siteUrl?: string;
-}): Promise<{ ok: boolean; id?: string; error?: string }> {
+  themeId?: ThemeId;
+}): Promise<{
+  ok: boolean;
+  id?: string;
+  themeId?: ThemeId;
+  themeName?: string;
+  error?: string;
+}> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const { subject, html, text } = buildWelcomeEmail({ name, siteUrl });
+  const built = buildWelcomeEmail({ name, siteUrl, themeId });
   const from = getDefaultEmailFrom();
+  const replyTo = getDefaultReplyTo();
 
   if (!apiKey) {
     if (process.env.NODE_ENV === "development") {
-      console.log(`📧 [DEV] Welcome email skipped (no RESEND_API_KEY) for ${to}`);
-      return { ok: true, id: "dev-skipped" };
+      console.log(
+        `📧 [DEV] Welcome email skipped (no RESEND_API_KEY) for ${to} [${built.themeName}]`
+      );
+      return {
+        ok: true,
+        id: "dev-skipped",
+        themeId: built.themeId,
+        themeName: built.themeName,
+      };
     }
     return { ok: false, error: "RESEND_API_KEY is missing" };
   }
@@ -224,10 +197,11 @@ export async function sendWelcomeEmail({
       },
       body: JSON.stringify({
         from,
+        reply_to: replyTo,
         to: [to],
-        subject,
-        html,
-        text,
+        subject: built.subject,
+        html: built.html,
+        text: built.text,
       }),
     });
 
@@ -241,7 +215,12 @@ export async function sendWelcomeEmail({
       return { ok: false, error: msg };
     }
 
-    return { ok: true, id: typeof payload?.id === "string" ? payload.id : undefined };
+    return {
+      ok: true,
+      id: typeof payload?.id === "string" ? payload.id : undefined,
+      themeId: built.themeId,
+      themeName: built.themeName,
+    };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Failed to send welcome email";
     console.error("Failed to send welcome email:", msg);
@@ -283,25 +262,19 @@ export async function sendVerificationEmail(email: string): Promise<boolean> {
         },
         body: JSON.stringify({
           from: getDefaultEmailFrom(),
+          reply_to: getDefaultReplyTo(),
           to: [email],
-          subject: "✦ KIKI ’27 doğrulama kodun",
+          subject: "KIKI ’27 doğrulama kodun",
           html: `
-            <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 36px 20px; background: #0E0E0D; border: 1px solid #2D2B27; color: #ECE9E1;">
-              <div style="text-align: center; margin-bottom: 24px;">
-                <h1 style="color: #ECE9E1; font-size: 26px; margin: 0;">kiki <span style="color:#E52E2D;font-style:italic;">’27</span></h1>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px 24px; background: #FAF9F6; border: 1px solid #E8E4DC; color: #1A1918;">
+              <p style="margin:0 0 12px 0;font-size:15px;">Selam, <strong>kiki ’27</strong> doğrulama kodun aşağıda:</p>
+              <div style="background:#FFFFFF;padding:16px 24px;border:1px solid #E52E2D;display:inline-block;margin:8px 0;">
+                <span style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#1A1918;font-family:monospace;">${code}</span>
               </div>
-              
-              <div style="background: #151513; padding: 28px; border: 1px solid #2D2B27; text-align: center;">
-                <p style="color: #ECE9E1; font-size: 16px; margin: 0 0 18px 0;">Doğrulama kodun:</p>
-                
-                <div style="background: #0E0E0D; padding: 16px 32px; border: 1px solid #E52E2D; display: inline-block; margin: 8px 0;">
-                  <span style="font-size: 34px; font-weight: bold; letter-spacing: 8px; color: #FACC15; font-family: monospace;">${code}</span>
-                </div>
-                
-                <p style="color: #9A968C; font-size: 13px; margin: 18px 0 0 0;">Bu kod 15 dakika geçerlidir.</p>
-              </div>
+              <p style="color:#5B5750;font-size:13px;margin:14px 0 0 0;">Bu kod 15 dakika geçerlidir.</p>
             </div>
           `,
+          text: `Selam, kiki '27 doğrulama kodun: ${code} (15 dakika geçerlidir).`,
         }),
       });
 

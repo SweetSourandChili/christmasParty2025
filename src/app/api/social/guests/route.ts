@@ -6,6 +6,7 @@ import {
   ACTIVE_2026_USER_WHERE,
   ACTIVE_GUEST_2026_WHERE,
 } from "@/lib/activeUsers2026";
+import { formatDisplayPhone } from "@/lib/phone";
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,6 +24,8 @@ export async function GET(request: NextRequest) {
         id: true,
         name: true,
         avatarUrl: true,
+        phone: true,
+        bio: true,
         instagram: true,
         edition2025Member: true,
         ticket: { select: { id: true } },
@@ -36,6 +39,8 @@ export async function GET(request: NextRequest) {
         id: u.id,
         name: u.name,
         avatarUrl: u.avatarUrl,
+        phone: formatDisplayPhone(u.phone),
+        bio: u.bio,
         instagram: u.instagram,
         is2025Member: u.edition2025Member || Boolean(u.ticket),
         enrolled: Boolean(u.enrollment2026?.completed),

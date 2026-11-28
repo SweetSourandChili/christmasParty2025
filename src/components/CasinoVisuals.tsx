@@ -72,10 +72,14 @@ export function RouletteWheel({
     )
   );
   const lastTickRef = useRef(-1);
+  const clockOffsetRef = useRef(clockOffsetMs);
+  clockOffsetRef.current = clockOffsetMs;
+  const spinStartRef = useRef<{ roundId: string; startMs: number } | null>(null);
 
   useEffect(() => {
     if (winningNumber === undefined || winningNumber === null) {
       setFrame(computeRouletteFrame(0, 0));
+      spinStartRef.current = null;
       return;
     }
 
@@ -84,16 +88,22 @@ export function RouletteWheel({
       return;
     }
 
-    const nowSynced = Date.now() + clockOffsetMs;
-    const endMs = phaseEndsAt ? new Date(phaseEndsAt).getTime() : 0;
-    const rawSpinStart = endMs > 0 ? endMs - CASINO_SPIN_MS : nowSynced;
-    // Clamp so late viewers still enjoy the tail spin smoothly
-    const startMs = Math.max(nowSynced - SPIN_DURATION_MS * 0.75, rawSpinStart);
-    lastTickRef.current = -1;
+    const offset = clockOffsetRef.current;
+    const nowSynced = Date.now() + offset;
+    if (!spinStartRef.current || spinStartRef.current.roundId !== roundId) {
+      const endMs = phaseEndsAt ? new Date(phaseEndsAt).getTime() : 0;
+      const rawSpinStart = endMs > 0 ? endMs - CASINO_SPIN_MS : nowSynced;
+      spinStartRef.current = {
+        roundId,
+        startMs: Math.max(nowSynced - SPIN_DURATION_MS * 0.75, rawSpinStart),
+      };
+      lastTickRef.current = -1;
+    }
+    const startMs = spinStartRef.current.startMs;
 
     let rafId = 0;
     const loop = () => {
-      const elapsed = Date.now() + clockOffsetMs - startMs;
+      const elapsed = Date.now() + clockOffsetRef.current - startMs;
       const progress = Math.max(0, Math.min(1, elapsed / SPIN_DURATION_MS));
       const next = computeRouletteFrame(progress, winningNumber);
       setFrame(next);
@@ -110,7 +120,7 @@ export function RouletteWheel({
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [roundId, winningNumber, spinning, phaseEndsAt, clockOffsetMs, enableSound]);
+  }, [roundId, winningNumber, spinning, phaseEndsAt, enableSound]);
 
   const dim = size === "lg" ? 360 : 240;
   const sectorSpan = 360 / 37;
@@ -319,10 +329,14 @@ export function FestiveWheel({
     computeWheelFrame(spinning ? 0 : 1, winningIndex ?? 0)
   );
   const lastPegRef = useRef(-1);
+  const clockOffsetRef = useRef(clockOffsetMs);
+  clockOffsetRef.current = clockOffsetMs;
+  const spinStartRef = useRef<{ roundId: string; startMs: number } | null>(null);
 
   useEffect(() => {
     if (winningIndex === undefined || winningIndex === null) {
       setFrame(computeWheelFrame(0, 0));
+      spinStartRef.current = null;
       return;
     }
 
@@ -331,15 +345,22 @@ export function FestiveWheel({
       return;
     }
 
-    const nowSynced = Date.now() + clockOffsetMs;
-    const endMs = phaseEndsAt ? new Date(phaseEndsAt).getTime() : 0;
-    const rawSpinStart = endMs > 0 ? endMs - CASINO_SPIN_MS : nowSynced;
-    const startMs = Math.max(nowSynced - SPIN_DURATION_MS * 0.75, rawSpinStart);
-    lastPegRef.current = -1;
+    const offset = clockOffsetRef.current;
+    const nowSynced = Date.now() + offset;
+    if (!spinStartRef.current || spinStartRef.current.roundId !== roundId) {
+      const endMs = phaseEndsAt ? new Date(phaseEndsAt).getTime() : 0;
+      const rawSpinStart = endMs > 0 ? endMs - CASINO_SPIN_MS : nowSynced;
+      spinStartRef.current = {
+        roundId,
+        startMs: Math.max(nowSynced - SPIN_DURATION_MS * 0.75, rawSpinStart),
+      };
+      lastPegRef.current = -1;
+    }
+    const startMs = spinStartRef.current.startMs;
 
     let rafId = 0;
     const loop = () => {
-      const elapsed = Date.now() + clockOffsetMs - startMs;
+      const elapsed = Date.now() + clockOffsetRef.current - startMs;
       const progress = Math.max(0, Math.min(1, elapsed / SPIN_DURATION_MS));
       const next = computeWheelFrame(progress, winningIndex);
       setFrame(next);
@@ -356,9 +377,9 @@ export function FestiveWheel({
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [roundId, winningIndex, spinning, phaseEndsAt, clockOffsetMs, enableSound]);
+  }, [roundId, winningIndex, spinning, phaseEndsAt, enableSound]);
 
-  const dim = size === "lg" ? 360 : 240;
+  const dim = size === "lg" ? 390 : 280;
   const sectorSpan = 360 / WHEEL_SEGMENTS.length;
   const winTarget =
     winningIndex !== undefined ? WHEEL_SEGMENTS[winningIndex] : undefined;
@@ -370,17 +391,19 @@ export function FestiveWheel({
         className="relative flex items-center justify-center"
         style={{ width: dim, height: dim }}
       >
-        {/* Physical flexing golden flapper */}
+        {/* Physical flexing golden flapper — centered dead-on 12 o'clock without double translate */}
         <div
-          className="absolute -top-1 left-1/2 -translate-x-1/2 z-20 origin-top"
+          className="absolute -top-1 left-1/2 z-20"
           style={{
             width: 0,
             height: 0,
+            marginLeft: -12,
             borderLeft: "12px solid transparent",
             borderRight: "12px solid transparent",
             borderTop: "24px solid #FACC15",
             filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.9))",
-            transform: `translateX(-50%) rotate(${frame.flapperAngleDeg}deg)`,
+            transformOrigin: "12px 0",
+            transform: `rotate(${frame.flapperAngleDeg}deg)`,
           }}
         />
 
@@ -406,7 +429,7 @@ export function FestiveWheel({
             const end = start + sectorSpan;
             const st = WHEEL_SEGMENT_STYLE[seg];
             const isWinWedge = frame.settled && winningIndex === idx;
-            const textPt = polarToCartesian(170, 170, 126, idx * sectorSpan);
+            const textPt = polarToCartesian(170, 170, 128, idx * sectorSpan);
             const pegPt = polarToCartesian(170, 170, 160, start);
 
             return (
@@ -415,7 +438,7 @@ export function FestiveWheel({
                   d={describeSector(170, 170, 155, 52, start, end)}
                   fill={st.color}
                   stroke={isWinWedge ? "#FFFFFF" : "#0E0E0D"}
-                  strokeWidth={isWinWedge ? "2.4" : "1.2"}
+                  strokeWidth={isWinWedge ? "2.1" : "1"}
                 />
                 {isWinWedge && (
                   <path
@@ -427,7 +450,7 @@ export function FestiveWheel({
                   x={textPt.x}
                   y={textPt.y}
                   fill={st.text}
-                  fontSize={seg === "JACKPOT" ? "8" : "9.5"}
+                  fontSize={seg === "JACKPOT" ? "6.2" : "7.2"}
                   fontWeight="800"
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -435,7 +458,7 @@ export function FestiveWheel({
                 >
                   {st.label}
                 </text>
-                <circle cx={pegPt.x} cy={pegPt.y} r="2.6" fill="#FDE047" />
+                <circle cx={pegPt.x} cy={pegPt.y} r="1.9" fill="#FDE047" />
               </g>
             );
           })}

@@ -56,7 +56,7 @@ function LineupContent() {
   const [songTitle, setSongTitle] = useState("");
   const [songArtist, setSongArtist] = useState("");
   const [spotifyUrl, setSpotifyUrl] = useState("");
-  const [vibeTag, setVibeTag] = useState("club");
+  const [vibeTag, setVibeTag] = useState("turkce-pop");
   const [addingSong, setAddingSong] = useState(false);
 
   useEffect(() => {
@@ -197,14 +197,22 @@ function LineupContent() {
 
       {tab === "timeline" ? (
         <div className="space-y-4">
+          <div className="p-3.5 border border-[#ECE9E1]/15 bg-[#151513] flex items-start gap-2.5 text-xs text-[#9A968C]">
+            <Radio className="w-4 h-4 text-[#E52E2D] shrink-0 mt-0.5" />
+            <span>
+              {language === "tr"
+                ? "Etkinlikler henüz netleşmedikçe sırayla şekilleniyor — yeni etkinlikler belli oldukça buraya eklenecektir. Saat saat katı akış yok; sırası gelince canlı çağrılır."
+                : "New activities will be added here as the night plan comes together. No rigid hourly timetable — events are called live."}
+            </span>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9A968C] pb-2">
             <span>
               {language === "tr"
-                ? "Saat saat akış yok — sırası gelince canlı çağrılır. Katılmak istediklerini buradan seçebilirsin."
-                : "No rigid hourly schedule — events are called live. Toggle what you want in on anytime."}
+                ? "Katılmak istediklerini buradan seçip açıp kapatabilirsin."
+                : "Toggle the activities you want in on anytime."}
             </span>
             <Link href="/ticket" className="font-mono-code text-[#ECE9E1] hover:text-[#E52E2D] underline underline-offset-4">
-              {language === "tr" ? "fişimi gör →" : "view tab →"}
+              {language === "tr" ? "biletime bak →" : "view ticket →"}
             </Link>
           </div>
 
@@ -360,10 +368,17 @@ function LineupContent() {
                   onChange={(e) => setVibeTag(e.target.value)}
                   className="input-club text-sm"
                 >
-                  <option value="club">Club</option>
-                  <option value="rap">Rap / Trap</option>
-                  <option value="throwback">2000ler</option>
-                  <option value="chill">Chill</option>
+                  <option value="turkce-pop">Türkçe Pop</option>
+                  <option value="throwback">2000’ler / Nostalji</option>
+                  <option value="pop">Yabancı Pop</option>
+                  <option value="rap">Türkçe Rap / Hip-Hop</option>
+                  <option value="foreign-rap">Yabancı Rap / Trap</option>
+                  <option value="club">House / Elektronik</option>
+                  <option value="rock">Rock / Alternatif</option>
+                  <option value="rnb">R&amp;B / Funk / Disco</option>
+                  <option value="chill">Indie / Chill</option>
+                  <option value="chaos">Oyun Havası / Parti Kaosu</option>
+                  <option value="other">Diğer</option>
                 </select>
                 <button type="submit" disabled={addingSong} className="btn-chrome px-4 shrink-0">
                   <Plus className="w-4 h-4" />

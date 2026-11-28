@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCheck, Search, Send } from "lucide-react";
+import { CheckCheck, Search, Send, Trash2, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -121,6 +121,18 @@ function MessagesContent() {
       body: JSON.stringify({}),
     });
     loadOverview();
+  };
+
+  const deleteNotif = async (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    await fetch(`/api/notifications?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {});
+  };
+
+  const clearAllNotifs = async () => {
+    setNotifications([]);
+    await fetch("/api/notifications", { method: "DELETE" }).catch(() => {});
   };
 
   if (status === "loading" || !session) {
@@ -336,40 +348,72 @@ function MessagesContent() {
         </div>
       ) : (
         <div className="club-card p-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display font-bold text-lg text-[#ECE9E1]">
               {language === "tr" ? "Son bildirimler" : "Recent notifications"}
             </h2>
-            <button
-              onClick={markAllRead}
-              className="text-xs font-mono-code text-[#E52E2D] hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <CheckCheck className="w-4 h-4" />
-              {language === "tr" ? "Hepsini okundu say" : "Mark all read"}
-            </button>
+            {notifications.length > 0 && (
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={markAllRead}
+                  className="text-xs font-mono-code text-[#E52E2D] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <CheckCheck className="w-4 h-4" />
+                  {language === "tr" ? "Hepsini okundu say" : "Mark all read"}
+                </button>
+                <button
+                  onClick={clearAllNotifs}
+                  className="text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {language === "tr" ? "Tümünü sil" : "Clear all"}
+                </button>
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             {notifications.length === 0 ? (
               <p className="text-sm text-[#9A968C]">Bildirim yok.</p>
             ) : (
               notifications.map((n) => (
-                <Link
+                <div
                   key={n.id}
-                  href={n.linkUrl || "/dashboard"}
-                  className={`block p-3.5 border transition ${
+                  className={`flex items-start justify-between gap-3 p-3.5 border transition ${
                     n.read
                       ? "border-[#ECE9E1]/10 text-[#9A968C]"
                       : "border-[#E52E2D]/50 bg-[#E52E2D]/10 text-[#ECE9E1]"
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold">{n.title}</span>
-                    <span className="font-mono-code text-[10px] text-[#9A968C]">
-                      {new Date(n.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-xs opacity-80 mt-1">{n.body}</p>
-                </Link>
+                  <Link
+                    href={n.linkUrl || "/dashboard"}
+                    onClick={() => {
+                      if (!n.read) {
+                        fetch("/api/notifications", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ id: n.id }),
+                        }).catch(() => {});
+                      }
+                    }}
+                    className="flex-1 min-w-0"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold">{n.title}</span>
+                      <span className="font-mono-code text-[10px] text-[#9A968C]">
+                        {new Date(n.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-xs opacity-80 mt-1">{n.body}</p>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => deleteNotif(n.id)}
+                    className="p-1.5 text-[#9A968C] hover:text-[#E52E2D] shrink-0 cursor-pointer"
+                    aria-label="Bildirimi sil"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               ))
             )}
           </div>

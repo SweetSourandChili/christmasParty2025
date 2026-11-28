@@ -123,11 +123,11 @@ export default function InstallAppBanner() {
                 <div className="text-[10px] text-[#9A968C] truncate">
                   {isIosSafari
                     ? language === "tr"
-                      ? "Store'suz, tam ekran (Safari → Ana Ekrana Ekle)"
-                      : "Full-screen via Safari → Add to Home Screen"
+                      ? "Bildirimler ve tam ekran için: Paylaş → Ana Ekrana Ekle"
+                      : "For notifications & full-screen: Share → Add to Home Screen"
                     : language === "tr"
-                    ? "Play Store'suz tek tık kurulum"
-                    : "1-tap install without Play Store"}
+                    ? "Play Store'suz tek tık kurulum & push bildirimler"
+                    : "1-tap install & push notifications"}
                 </div>
               </div>
             </div>

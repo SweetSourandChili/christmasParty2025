@@ -75,6 +75,8 @@ export default function EnrollPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileSavedMsg, setProfileSavedMsg] = useState("");
   const [data, setData] = useState<EnrollPayload | null>(null);
   const [error, setError] = useState("");
   const [doneModal, setDoneModal] = useState(false);
@@ -167,6 +169,49 @@ export default function EnrollPage() {
     });
   };
 
+  const handleSaveProfileOnly = async () => {
+    if (!name.trim()) {
+      setError(
+        language === "tr"
+          ? "Lütfen listede görünecek adını yaz."
+          : "Please enter your name."
+      );
+      return;
+    }
+    setError("");
+    setProfileSavedMsg("");
+    setSavingProfile(true);
+    try {
+      const res = await fetch("/api/2026/enrollment", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stayTierId,
+          dietaryNotes,
+          plusOneNote,
+          selectedEventIds,
+          profile: {
+            name,
+            phone,
+            instagram,
+            bio,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Bilgiler kaydedilemedi");
+      await update({});
+      await loadEnrollment();
+      setProfileSavedMsg(
+        language === "tr" ? "Profil bilgilerin kaydedildi." : "Profile saved."
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Hata");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const handleConfirmEnrollment = async () => {
     if (!name.trim()) {
       setProfileOpen(true);
@@ -233,7 +278,7 @@ export default function EnrollPage() {
 
   return (
     <>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 pb-44 lg:pb-24 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 pb-48 lg:pb-24 space-y-6 overflow-x-hidden">
         {/* Compact Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#ECE9E1]/15">
           <div>
@@ -277,7 +322,7 @@ export default function EnrollPage() {
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* LEFT: EXPRESS CONTROLS */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-7 min-w-0 space-y-5">
             {/* 1. COMPACT PROFILE CARD */}
             <div className="club-card p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
@@ -363,6 +408,33 @@ export default function EnrollPage() {
                       }
                       className="input-club text-sm"
                     />
+                  </div>
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                    {profileSavedMsg ? (
+                      <span className="font-mono-code text-xs text-emerald-400">
+                        ✓ {profileSavedMsg}
+                      </span>
+                    ) : (
+                      <span className="font-mono-code text-[11px] text-[#9A968C]">
+                        {isTr
+                          ? "Aşağıya geçmeden profilini hemen kaydedebilirsin."
+                          : "Save profile details right here before continuing."}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSaveProfileOnly}
+                      disabled={savingProfile}
+                      className="btn-chrome text-xs py-2 px-4 shrink-0"
+                    >
+                      {savingProfile
+                        ? isTr
+                          ? "Kaydediliyor..."
+                          : "Saving..."
+                        : isTr
+                        ? "Bilgileri Kaydet"
+                        : "Save Profile"}
+                    </button>
                   </div>
                 </div>
               )}
@@ -479,6 +551,11 @@ export default function EnrollPage() {
                     ? "Katılmak istediklerine dokun — biletin ve payın sağda anında güncellenir."
                     : "Tap anything you want in on — your ticket & share update immediately."}
                 </p>
+                <div className="mt-2.5 px-3 py-2 border border-[#ECE9E1]/15 bg-[#0E0E0D]/70 font-mono-code text-[11px] text-[#9A968C]">
+                  {isTr
+                    ? "✦ Etkinlikler henüz netleşmediği için yeni etkinlikler belli oldukça buraya eklenecektir."
+                    : "✦ New events will be added here as soon as the night lineup is finalized."}
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -629,7 +706,7 @@ export default function EnrollPage() {
           </div>
 
           {/* RIGHT: STICKY RECEIPT & CONFIRMATION */}
-          <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+          <div className="lg:col-span-5 min-w-0 lg:sticky lg:top-20 space-y-4">
             <div
               className={`paper-receipt w-full p-6 font-mono-code relative overflow-hidden ${
                 tearingReceipt ? "receipt-tearing" : ""
@@ -774,12 +851,12 @@ export default function EnrollPage() {
       </div>
 
       {/* MOBILE STICKY EXPRESS CONFIRM BAR */}
-      <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-[var(--bg-ink)]/95 backdrop-blur-md border-t border-[#ECE9E1]/20 px-4 py-2.5 flex items-center justify-between gap-3">
-        <div>
-          <div className="font-mono-code text-[10px] uppercase text-[#9A968C]">
+      <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-[var(--bg-ink)]/95 backdrop-blur-md border-t border-[#ECE9E1]/20 px-3 py-2.5 flex items-center justify-between gap-2 max-w-full overflow-hidden">
+        <div className="min-w-0">
+          <div className="font-mono-code text-[10px] uppercase text-[#9A968C] truncate">
             {t26("runningTotal")}
           </div>
-          <div className="font-mono-code font-bold text-lg text-[#ECE9E1] tabular-nums">
+          <div className="font-mono-code font-bold text-base sm:text-lg text-[#ECE9E1] tabular-nums">
             {liveBreakdown.totalAmount.toLocaleString()} ₺
           </div>
         </div>
@@ -787,7 +864,7 @@ export default function EnrollPage() {
           type="button"
           onClick={handleConfirmEnrollment}
           disabled={saving}
-          className="btn-neon px-5 py-2.5 text-xs shrink-0"
+          className="btn-neon px-3.5 sm:px-5 py-2.5 text-xs shrink-0 max-w-[60vw] truncate"
         >
           <span>
             {saving

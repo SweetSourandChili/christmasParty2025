@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { formatDisplayPhone } from "@/lib/phone";
 
 export async function GET(
   _request: NextRequest,
@@ -21,6 +22,7 @@ export async function GET(
         id: true,
         name: true,
         avatarUrl: true,
+        phone: true,
         bio: true,
         instagram: true,
         isAdmin: true,
@@ -48,6 +50,18 @@ export async function GET(
             createdAt: true,
           },
         },
+        profileNotesReceived: {
+          orderBy: { createdAt: "desc" },
+          take: 25,
+          select: {
+            id: true,
+            content: true,
+            createdAt: true,
+            author: {
+              select: { id: true, name: true, avatarUrl: true },
+            },
+          },
+        },
       },
     });
 
@@ -59,6 +73,7 @@ export async function GET(
       id: user.id,
       name: user.name,
       avatarUrl: user.avatarUrl,
+      phone: formatDisplayPhone(user.phone),
       bio: user.bio,
       instagram: user.instagram,
       isAdmin: user.isAdmin,
@@ -66,6 +81,7 @@ export async function GET(
       enrollment: user.enrollment2026,
       joinedEvents: user.event2026Registrations.map((r) => r.event),
       recentPosts: user.socialPosts,
+      profileNotes: user.profileNotesReceived,
     });
   } catch (error) {
     console.error("GET guest profile error:", error);

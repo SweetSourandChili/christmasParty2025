@@ -61,19 +61,10 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
-      if (
-        round.createdById !== session.user.id &&
-        !session.user.isAdmin
-      ) {
+      if (!entry && !session.user.isAdmin) {
         return NextResponse.json(
-          { error: "Sadece masayı açan kişi erken başlatabilir" },
+          { error: "Sadece masadaki oyuncular oyunu başlatabilir" },
           { status: 403 }
-        );
-      }
-      if (new Date() < round.lobbyEndsAt) {
-        return NextResponse.json(
-          { error: "30 saniyelik lobi sayacı henüz dolmadı" },
-          { status: 400 }
         );
       }
       await startLobbyRoundNow(round.id);

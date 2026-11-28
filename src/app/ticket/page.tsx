@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Copy, Lock, MapPin, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Lock, MapPin, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { formatTicketStatusLabel, PricingBreakdown } from "@/lib/pricing2026";
 import Avatar from "@/components/Avatar";
@@ -37,6 +37,7 @@ interface TicketPayload {
     note: string | null;
     venueTitle: string;
     venueAddress: string | null;
+    venueMapsUrl?: string | null;
     eventTitle: string;
     eventDate: string;
   };
@@ -205,9 +206,30 @@ export default function TicketPage() {
                     {payment.venueTitle}
                   </span>
                 </div>
-                {isActivated && payment.venueAddress ? (
-                  <div className="text-xs text-emerald-300 pt-2 border-t border-[#ECE9E1]/10">
-                    {payment.venueAddress}
+                {isActivated && (payment.venueAddress || payment.venueMapsUrl) ? (
+                  <div className="pt-2 border-t border-[#ECE9E1]/10 space-y-2">
+                    {payment.venueAddress && (
+                      <div className="text-xs text-emerald-300">
+                        {payment.venueAddress}
+                      </div>
+                    )}
+                    <a
+                      href={
+                        payment.venueMapsUrl ||
+                        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          payment.venueAddress || ""
+                        )}`
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-emerald-400/50 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 text-[11px] font-mono-code transition"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span>
+                        {language === "tr" ? "Google Maps’te Aç" : "Open in Google Maps"}
+                      </span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 ) : (
                   <div className="text-[11px] text-[#9A968C] pt-2 border-t border-[#ECE9E1]/10 flex items-center gap-1.5">

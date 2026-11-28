@@ -9,10 +9,11 @@ import {
 } from "../src/lib/chatRateLimit";
 import { askKikiConcierge } from "../src/lib/kikiConcierge";
 
-test("THEMES_2026 exposes 12 unique themes with valid fallback and easterEgg metadata", () => {
-  assert.equal(THEMES_2026.length, 12);
+test("THEMES_2026 exposes 13 unique themes including daylight light mode with valid metadata", () => {
+  assert.equal(THEMES_2026.length, 13);
   const ids = new Set(THEMES_2026.map((t) => t.id));
-  assert.equal(ids.size, 12);
+  assert.equal(ids.size, 13);
+  assert.equal(getThemeById("daylight").id, "daylight");
   for (const t of THEMES_2026) {
     assert.ok(t.easterEgg.icon.length > 0);
     assert.ok(t.easterEgg.labelTr.length > 0);

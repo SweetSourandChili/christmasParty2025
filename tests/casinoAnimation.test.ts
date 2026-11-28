@@ -57,8 +57,8 @@ test("computeRouletteFrame aligns every pocket (0..36) cleanly under top slot at
   assert.ok(fMid.tickStep > fStart.tickStep);
 });
 
-test("computeWheelFrame aligns all 36 wedges under top flapper at progress=1 and resets flapper", () => {
-  const wedgeSpan = 360 / WHEEL_SEGMENTS.length; // 10 deg
+test("computeWheelFrame aligns all 54 wedges under top flapper at progress=1 and resets flapper", () => {
+  const wedgeSpan = 360 / WHEEL_SEGMENTS.length;
   for (let idx = 0; idx < WHEEL_SEGMENTS.length; idx++) {
     const end = computeWheelFrame(1, idx);
     const wedgeCenterAfterRotate = normalizeMod360(

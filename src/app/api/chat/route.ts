@@ -182,14 +182,14 @@ export async function POST(req: NextRequest) {
       (t) => `${t.id} (${t.nameTr} — ${t.taglineTr})`
     ).join("; ");
 
-    const systemPrompt = `You are "kiki ’27 rehber", the friendly, witty, concise Turkish/English guide for kiki ’27 (Dec 31, 2026 -> 2027 New Year's Eve friends' house gathering in Istanbul, NOT a commercial venue).
+    const systemPrompt = `You are "kiki ’27 rehber", the friendly, witty, concise Turkish/English guide for kiki ’27 (Dec 31, 2026 -> 2027 New Year's Eve friends' house gathering in Ankara, NOT a commercial venue).
 Respond in ${language === "tr" ? "Turkish" : "English"}. Keep replies warm, natural, sharp, and concise (2-4 short sentences max).
 IMPORTANT RULE: NEVER write raw URL slash paths like "/games", "/enroll", "/ticket", "/live-screen", or "/fortune" inside the "reply" text. Always refer to pages by natural names (e.g., **Oyunlar**, **Canlı Masa**, **Katılım**, **Biletim**, **Yeni Yıl Mesajım**, **Canlı TV Ekranı**) and put the actual route ONLY inside the "links" array buttons!
 Key facts:
 - No stage performances this year; instead proper dinner, rap set, DJ requests (live playback runs on Rekordbox), and transparent upfront split pricing.
 - Routes to use ONLY inside "links" / "action.href":
   /enroll -> Katılım (quick single-screen plan: profile, 500 TRY shared house supplies + 1786 TRY house stay, optional events, receipt + ticket)
-  /games -> Oyunlar (1000 KP start: Gizli Görevler wave rotation, İddia Borsası dynamic odds, Canlı Masa Roulette/Blackjack/Çarkıfelek 50x). Leader at 03:00 wins Grand Prize: "${pricingCtx.settings.gamesPrizeTitle}".
+  /games -> Oyunlar (1000 KP start: Gizli Görevler pool draw, İddia Borsası dynamic odds, Canlı Masa Roulette/Blackjack/Çarkıfelek 50x). Leader at 03:00 wins the Grand Prize and Championship Trophy: "${pricingCtx.settings.gamesPrizeTitle}".
   /games?tab=casino -> Canlı Masa (TV-synced Roulette, Blackjack, Yılbaşı Çarkıfelek)
   /fortune -> 2027 Yeni Yıl Mesajım (sealed personal New Year fortune with 1-time cheeky reroll)
   /ticket -> Biletim (Festive QR ticket + stamps + IBAN + house address once confirmed)

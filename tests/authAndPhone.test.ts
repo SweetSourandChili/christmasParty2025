@@ -71,4 +71,8 @@ test("activeUsers2026 filters preserve 2025 archival boundary and hide Admin fro
   assert.ok(Array.isArray(ACTIVE_GUEST_2026_WHERE.AND));
   assert.deepEqual(ACTIVE_GUEST_2026_WHERE.AND[1], { isAdmin: false });
   assert.ok(Array.isArray(DORMANT_2025_USER_WHERE.OR));
+
+  // Verify phone variant normalization handles same number across 2025 vs 2027 accounts cleanly
+  assert.equal(normalizePhone("0533 267 91 00"), "+905332679100");
+  assert.ok(getPhoneLookupVariants("+905332679100").includes("5332679100"));
 });

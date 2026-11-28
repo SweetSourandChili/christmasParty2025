@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
-import { syncPartyMissionWave } from "@/lib/missionWaveServer";
+import { getOrCreateEditionSettings } from "@/lib/edition2026";
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,6 +15,93 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const action = String(body.action || "");
+
+    // 0. OPT-IN DRAW FROM MISSION POOL
+    if (action === "draw") {
+      const settings = await getOrCreateEditionSettings();
+      const activePhase = settings.missionsLiveMode ? "PARTY" : "PREPARTY";
+      const maxActive = settings.missionsLiveMode ? 1 : 2;
+
+      const myActive = await prisma.missionAssignment.findMany({
+        where: {
+          userId: session.user.id,
+          status: "ACTIVE",
+        },
+        include: { template: { select: { phase: true } } },
+      });
+
+      const activeInPhase = myActive.filter(
+        (a) => a.template.phase === activePhase
+      );
+      if (activeInPhase.length >= maxActive) {
+        return NextResponse.json(
+          {
+            error: `Aynı anda en fazla ${maxActive} aktif görevin olabilir. Önce elindekini tamamla veya pas geç.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const [approvedTemplates, myPastAssignments, otherGuests] =
+        await Promise.all([
+          prisma.missionTemplate.findMany({
+            where: { phase: activePhase, isApproved: true },
+          }),
+          prisma.missionAssignment.findMany({
+            where: { userId: session.user.id },
+            select: { templateId: true, status: true },
+          }),
+          prisma.user.findMany({
+            where: {
+              AND: [ACTIVE_GUEST_2026_WHERE, { id: { not: session.user.id } }],
+            },
+            select: { id: true },
+          }),
+        ]);
+
+      const activeTplIds = new Set(myActive.map((a) => a.templateId));
+      const drawnTplIds = new Set(myPastAssignments.map((a) => a.templateId));
+
+      const unseenPool = approvedTemplates.filter(
+        (t) => !drawnTplIds.has(t.id)
+      );
+      const fallbackPool = approvedTemplates.filter(
+        (t) => !activeTplIds.has(t.id)
+      );
+      const pool = unseenPool.length > 0 ? unseenPool : fallbackPool;
+
+      if (pool.length === 0) {
+        return NextResponse.json(
+          { error: "Şu an havuzda yeni görev kalmadı." },
+          { status: 400 }
+        );
+      }
+
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const targetUserId =
+        picked.needsTarget && otherGuests.length > 0
+          ? otherGuests[Math.floor(Math.random() * otherGuests.length)].id
+          : null;
+
+      const created = await prisma.missionAssignment.create({
+        data: {
+          userId: session.user.id,
+          templateId: picked.id,
+          targetUserId,
+          status: "ACTIVE",
+        },
+        include: {
+          template: true,
+          targetUser: { select: { id: true, name: true, avatarUrl: true } },
+        },
+      });
+
+      return NextResponse.json({
+        ok: true,
+        assignment: created,
+        message: `"${picked.title}" havuzdan sana atandı!`,
+      });
+    }
 
     // 1. COMPLETE MISSION
     if (action === "complete") {
@@ -74,10 +161,6 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      if (assignment.template.phase === "PARTY") {
-        await syncPartyMissionWave(session.user.id);
-      }
-
       return NextResponse.json({
         ok: true,
         pointsAdded: pts,
@@ -85,7 +168,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // 2. SKIP MISSION (max 2 skips)
+    // 2. SKIP MISSION (max 2 skips — returns to pool so user can opt-in draw again)
     if (action === "skip") {
       const assignmentId = String(body.assignmentId || "");
       const assignment = await prisma.missionAssignment.findUnique({
@@ -114,49 +197,10 @@ export async function POST(request: NextRequest) {
         data: { status: "SKIPPED" },
       });
 
-      const usedIds = (
-        await prisma.missionAssignment.findMany({
-          where: { userId: session.user.id },
-          select: { templateId: true },
-        })
-      ).map((a) => a.templateId);
-
-      const pool = await prisma.missionTemplate.findMany({
-        where: {
-          phase: assignment.template.phase,
-          isApproved: true,
-          id: { notIn: usedIds },
-        },
+      return NextResponse.json({
+        ok: true,
+        message: "Görev pas geçildi — dilersen havuzdan yeni bir görev alabilirsin.",
       });
-
-      if (assignment.template.phase === "PARTY") {
-        await syncPartyMissionWave(session.user.id);
-        return NextResponse.json({ ok: true });
-      }
-
-      if (pool.length > 0) {
-        const picked = pool[Math.floor(Math.random() * pool.length)];
-        const others = await prisma.user.findMany({
-          where: {
-            AND: [ACTIVE_GUEST_2026_WHERE, { id: { not: session.user.id } }],
-          },
-          select: { id: true },
-        });
-        const targetId =
-          picked.needsTarget && others.length > 0
-            ? others[Math.floor(Math.random() * others.length)].id
-            : null;
-        await prisma.missionAssignment.create({
-          data: {
-            userId: session.user.id,
-            templateId: picked.id,
-            targetUserId: targetId,
-            status: "ACTIVE",
-          },
-        });
-      }
-
-      return NextResponse.json({ ok: true });
     }
 
     // 3. BUST SOMEONE DOING A SECRET MISSION
@@ -216,8 +260,6 @@ export async function POST(request: NextRequest) {
           body: `${session.user.name} senin "${targetMatch.template.title}" görevini fark etti.`,
           linkUrl: "/games",
         });
-
-        await syncPartyMissionWave(session.user.id);
 
         return NextResponse.json({
           busted: true,

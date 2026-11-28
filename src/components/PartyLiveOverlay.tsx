@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import EventCalloutBanner from "@/components/EventCalloutBanner";
+import FlashMissionBanner from "@/components/FlashMissionBanner";
+import { FlashMissionData } from "@/lib/flashMission";
 import { useLanguage } from "@/components/LanguageProvider";
 
 interface LiveState {
@@ -15,6 +17,7 @@ interface LiveState {
   calledEventIcon?: string | null;
   calledEventNote?: string | null;
   calledEventStartsAt?: string | null;
+  flashMission?: FlashMissionData | null;
 }
 
 const MARKS = ["✦", "26", "*", "—"];
@@ -63,7 +66,7 @@ export default function PartyLiveOverlay() {
     };
 
     poll();
-    const interval = setInterval(poll, 20000);
+    const interval = setInterval(poll, 12000);
     return () => {
       active = false;
       clearInterval(interval);
@@ -86,6 +89,8 @@ export default function PartyLiveOverlay() {
           language={language}
         />
       )}
+
+      <FlashMissionBanner mission={live?.flashMission} variant="strip" />
 
       {live?.partyNightMode && (
         <div className="bg-[#E52E2D] text-[#ECE9E1] text-[11px] font-mono-code tracking-[0.2em] uppercase py-1 px-4 text-center relative z-30">

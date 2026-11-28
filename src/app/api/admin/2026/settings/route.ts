@@ -26,6 +26,8 @@ export async function PUT(request: NextRequest) {
     if (body.venueTitle !== undefined) data.venueTitle = String(body.venueTitle).trim();
     if (body.venueAddress !== undefined)
       data.venueAddress = body.venueAddress ? String(body.venueAddress).trim() : null;
+    if (body.venueMapsUrl !== undefined)
+      data.venueMapsUrl = body.venueMapsUrl ? String(body.venueMapsUrl).trim() : null;
     if (body.venueTeaser !== undefined)
       data.venueTeaser = body.venueTeaser ? String(body.venueTeaser).trim() : null;
 

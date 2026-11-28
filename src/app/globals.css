@@ -42,6 +42,20 @@
   --color-christmas-dark: #0c1f13;
 }
 
+[data-theme="daylight"] {
+  --bg-ink: #f6f3ec;
+  --bg-paper-dark: #ffffff;
+  --bg-paper-elevated: #eee9de;
+  --ink-bone: #171614;
+  --ink-muted: #5c5850;
+  --ink-vermilion: #d62828;
+  --ink-vermilion-dark: #b91c1c;
+  --btn-accent-ink: #ffffff;
+  --border-hair: rgba(23, 22, 20, 0.16);
+  --theme-radius: 3px;
+  --theme-card-shadow: 0 6px 20px rgba(23, 22, 20, 0.06);
+}
+
 [data-theme="doomsday"] {
   --bg-ink: #060d09;
   --bg-paper-dark: #0d1812;
@@ -285,7 +299,21 @@ body {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='%23E52E2D' fill-opacity='0.28' stroke='%23ECE9E1' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23E52E2D'/%3E%3C/svg%3E") 12 12, pointer;
   }
 
-  [data-theme="doomsday"] {
+  [data-theme="daylight"] {
+  --bg-ink: #f6f3ec;
+  --bg-paper-dark: #ffffff;
+  --bg-paper-elevated: #eee9de;
+  --ink-bone: #171614;
+  --ink-muted: #5c5850;
+  --ink-vermilion: #d62828;
+  --ink-vermilion-dark: #b91c1c;
+  --btn-accent-ink: #ffffff;
+  --border-hair: rgba(23, 22, 20, 0.16);
+  --theme-radius: 3px;
+  --theme-card-shadow: 0 6px 20px rgba(23, 22, 20, 0.06);
+}
+
+[data-theme="doomsday"] {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpolygon points='12,2 20,7 20,17 12,22 4,17 4,7' fill='%23060D09' fill-opacity='0.85' stroke='%231ED77A' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%231ED77A'/%3E%3C/svg%3E") 12 12, auto;
   }
   [data-theme="doomsday"] a,
@@ -393,6 +421,16 @@ body {
   [data-theme="vapor"] [role="button"],
   [data-theme="vapor"] .cursor-pointer {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23FF6FA8' fill-opacity='0.3' stroke='%23FF6FA8' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  [data-theme="daylight"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l7 17 2.4-6.4L19 11z' fill='%23171614' stroke='%23D62828' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3, auto;
+  }
+  [data-theme="daylight"] a,
+  [data-theme="daylight"] button,
+  [data-theme="daylight"] [role="button"],
+  [data-theme="daylight"] .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='%23D62828' fill-opacity='0.22' stroke='%23171614' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23D62828'/%3E%3C/svg%3E") 12 12, pointer;
   }
 }
 
@@ -555,6 +593,40 @@ button {
 
 [data-theme]:not([data-theme="obsidian"]) :where(:not(.theme-2025):not(.theme-2025 *):not(.paper-receipt):not(.paper-receipt *):not(#kiki-theme-studio):not(#kiki-theme-studio *)).bg-\[\#151513\] {
   background-color: color-mix(in srgb, var(--bg-paper-dark) 88%, transparent);
+}
+
+[data-theme="daylight"] :where(:not(.theme-2025):not(.theme-2025 *):not(.paper-receipt):not(.paper-receipt *):not(#kiki-theme-studio):not(#kiki-theme-studio *)):is([class*="border-[#ECE9E1]"], [class*="divide-[#ECE9E1]"]) {
+  border-color: rgba(23, 22, 20, 0.16);
+}
+
+[data-theme="daylight"] :where(:not(.theme-2025):not(.theme-2025 *):not(.paper-receipt):not(.paper-receipt *):not(#kiki-theme-studio):not(#kiki-theme-studio *)):is(.bg-\[\#0E0E0D\], [class*="bg-[#0E0E0D]/"]) {
+  background-color: #efece4;
+}
+
+[data-theme="daylight"] :where(:not(.theme-2025):not(.theme-2025 *):not(.paper-receipt):not(.paper-receipt *):not(#kiki-theme-studio):not(#kiki-theme-studio *)):is(.bg-\[\#121210\], .bg-\[\#1C1C19\], [class*="bg-[#1C1C19]/"], .bg-\[\#181212\]) {
+  background-color: #ffffff;
+}
+
+[data-theme="daylight"] :where(:not(.theme-2025):not(.theme-2025 *):not(.paper-receipt):not(.paper-receipt *):not(#kiki-theme-studio):not(#kiki-theme-studio *):not(.btn-neon):not(.btn-neon *):not(.bg-\[\#E52E2D\]):not(.bg-\[\#E52E2D\] *)):is(.text-white, .text-slate-300, .text-slate-400) {
+  color: #171614;
+}
+
+[data-theme="daylight"] .club-card-crimson {
+  background: #fff6f5;
+  border-color: rgba(214, 40, 40, 0.35);
+}
+
+[data-theme="daylight"] .btn-chrome:hover:not(:disabled) {
+  background: #2c2925;
+}
+
+[data-theme="daylight"] .btn-ghost:hover:not(:disabled) {
+  background: rgba(23, 22, 20, 0.06);
+  border-color: rgba(23, 22, 20, 0.45);
+}
+
+[data-theme="daylight"] .film-grain {
+  opacity: 0.015;
 }
 
 /* Tactile printed thermal receipt paper */

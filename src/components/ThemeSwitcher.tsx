@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Palette, Power, Shuffle, X } from "lucide-react";
+import { Check, Palette, Power, Shuffle, Sun, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useTheme2026 } from "@/components/ThemeProvider";
 import { ThemeCategory, THEMES_2026 } from "@/lib/themes2026";
@@ -28,8 +28,10 @@ export default function ThemeSwitcher() {
 
   useEffect(() => {
     if (!pickerOpen) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPickerOpen(false);
@@ -37,7 +39,8 @@ export default function ThemeSwitcher() {
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [pickerOpen, setPickerOpen]);
@@ -64,7 +67,7 @@ export default function ThemeSwitcher() {
             onClick={() => setPickerOpen(false)}
           >
             <div
-              className="w-full max-w-4xl max-h-[86vh] flex flex-col bg-[#111110] text-[#F4F1EA] border border-white/25 shadow-2xl overflow-hidden"
+              className="w-full max-w-4xl max-h-[88dvh] flex flex-col bg-[#111110] text-[#F4F1EA] border border-white/25 shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Fixed Modal Header (never scrolls away or clips under Chrome bars) */}
@@ -114,21 +117,37 @@ export default function ThemeSwitcher() {
                       : `Theme Backdrop: ${bgEnabled ? "ON" : "OFF (Minimal Noir)"}`}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={pickRandom}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-white/25 text-[#F4F1EA] hover:bg-white/10 transition cursor-pointer"
-                  >
-                    <Shuffle className="w-3.5 h-3.5" />
-                    {language === "tr" ? "Sürpriz Yap" : "Surprise Me"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setThemeId(themeId === "daylight" ? "obsidian" : "daylight")
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border transition cursor-pointer ${
+                        themeId === "daylight"
+                          ? "border-amber-300 bg-amber-300 text-black font-bold"
+                          : "border-white/25 text-[#F4F1EA] hover:bg-white/10"
+                      }`}
+                    >
+                      <Sun className="w-3.5 h-3.5" />
+                      {language === "tr" ? "Aydınlık Mod" : "Light Mode"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={pickRandom}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-white/25 text-[#F4F1EA] hover:bg-white/10 transition cursor-pointer"
+                    >
+                      <Shuffle className="w-3.5 h-3.5" />
+                      {language === "tr" ? "Sürpriz Yap" : "Surprise Me"}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Category Filter Tabs */}
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { id: "all", tr: "Tümü (12)", en: "All (12)" },
+                      { id: "all", tr: "Tümü (13)", en: "All (13)" },
                       { id: "cinema", tr: "Sinema & Evren", en: "Cinema & Lore" },
                       { id: "retro", tr: "Retro & Oyun", en: "Retro & Game" },
                       { id: "holiday", tr: "Gece & Yılbaşı", en: "Night & Holiday" },
@@ -151,8 +170,11 @@ export default function ThemeSwitcher() {
                 </div>
               </div>
 
-              {/* Scrollable Grid Body */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              {/* Scrollable Grid Body (overscroll-contain + touch-pan-y + pr-5 prevents iOS scrollbar edge collision) */}
+              <div
+                className="flex-1 overflow-y-auto overscroll-contain touch-pan-y p-4 pr-5 sm:p-6 sm:pr-7"
+                style={{ WebkitOverflowScrolling: "touch" }}
+              >
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   {filtered.map((t) => {
                     const isSelected =

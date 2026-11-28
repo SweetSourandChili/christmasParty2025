@@ -78,8 +78,8 @@ export default function KpGamesInfoTooltip({ language }: KpGamesInfoTooltipProps
         icon: Trophy,
         label: isTr ? "Büyük Ödül Havuzu (Opsiyonel)" : "Grand Prize Pool (Optional)",
         desc: isTr
-          ? "Saat 03:00'te KP sıralamasının lideri, bu seçeneği işaretleyenlerin ortak katkısıyla alınacak büyük hediyeyi kazanır. İşaretlemeden de tüm oyunları oynayabilirsin!"
-          : "Whoever tops the KP leaderboard at 03:00 wins the pooled grand prize funded by opted-in guests. You can still play every game even if you opt out.",
+          ? "Saat 03:00'te KP sıralamasının lideri büyük ödül ve şampiyonluk kupasının sahibi oluyor. İşaretleyerek 200 ₺ ödül havuzuna katılabilir, işaretlemeden de tüm oyunları oynayabilirsin!"
+          : "Whoever tops the KP leaderboard at 03:00 wins the grand prize and championship trophy. You can join the 200 ₺ prize pool here or still play every game if you opt out.",
       },
     ],
     close: isTr ? "Anladım" : "Got it",

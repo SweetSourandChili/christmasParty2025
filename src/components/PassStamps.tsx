@@ -75,7 +75,7 @@ export default function PassStamps({
   if (is2025Member) {
     stamps.push({
       key: "vet25",
-      label: "2025 MEZUNU",
+      label: "GEÇEN SENE ’26",
       sub: "ARŞİV",
       colorClass: "border-amber-400/80 text-amber-300",
       rotation: 3,

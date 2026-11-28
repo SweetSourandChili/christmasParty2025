@@ -11,7 +11,7 @@ async function main() {
       data: {
         eventTitle: "kiki ’26 — yılbaşı evi",
         eventDate: "2026-12-31T20:00:00+03:00",
-        venueTitle: "Yılbaşı Evi · İstanbul",
+        venueTitle: "Yılbaşı Evi · Ankara",
         venueAddress: "Konum, kaydı onaylanan arkadaşlara burada açılır",
         venueTeaser:
           "İki katlı ev, sağlam ses sistemi, açık teras ve sabah kahvaltısına kadar bizim.",
@@ -37,10 +37,10 @@ async function main() {
         ]),
         paymentNote:
           "Ödemeyi FAST/IBAN ile gönderirken açıklama kısmına adını yazmayı unutma.",
-        secretSantaBudget: "400 ₺",
-        gamesPrizeTitle: "Büyük Ödül: Gece İçecek Payı Bizden + 2027 Şampiyonluk Kupası",
+        secretSantaBudget: "500 ₺",
+        gamesPrizeTitle: "Büyük Ödül & 2027 Şampiyonluk Kupası",
         gamesPrizeDescription:
-          "31 Aralık gecesi 03:00 itibarıyla KIKI Puanı lideri olan kişi ödülü alır. Canlı Masa (Rulet, Blackjack 21, Çarkıfelek), İddia Borsası ve Gizli Görevler ile KP topla.",
+          "31 Aralık gecesi 03:00 itibarıyla KIKI Puanı lideri büyük ödül ve şampiyonluk kupasının sahibi oluyor. Canlı Masa (Rulet, Blackjack 21, Çarkıfelek), İddia Borsası ve Gizli Görevler ile KP topla. İstersen 200 ₺ KP Oyunları Büyük Ödül Havuzu'na katılabilir, katılmadan da tüm oyunları oynayabilirsin.",
       },
     });
     console.log("Created default Edition2026Settings");
@@ -110,14 +110,14 @@ async function main() {
       {
         title: "Yılbaşı Hediye Çekilişi",
         description:
-          "Fiziksel yılbaşı hediye çekilişi etkinliği (400 ₺ bütçe). Hediye ipuçlarını ve istemediklerini Oyun Alanı sayfasından bırakabilirsin.",
+          "İsteğe bağlı yılbaşı hediye çekilişi etkinliği (500 ₺). Hediye ipuçlarını ve istemediklerini Çekiliş & Plan sayfasından bırakabilirsin.",
         category: "GIFT",
         icon: "🎁",
         startTime: "00:30",
         endTime: "01:15",
         sortOrder: 5,
         pricingMode: "FIXED",
-        price: 400,
+        price: 500,
         isMandatory: false,
         isActive: true,
         isFeatured: true,
@@ -125,14 +125,14 @@ async function main() {
       {
         title: "KP Oyunları Büyük Ödül Havuzu",
         description:
-          "Gece boyunca oyunlardan KP puanı toplayıp 03:00 lideri olan kişiye alınacak büyük ödül havuzuna katıl. Katılım isteğe bağlıdır; tüm oyunları ücretsiz 1.000 KP ile oynayabilirsin.",
+          "Gece boyunca oyunlardan KP puanı toplayıp 03:00 lideri olan kişiye alınacak büyük ödül havuzuna katıl (200 ₺). Katılım isteğe bağlıdır; havuza katılmadan da ücretsiz 1.000 KP ile tüm oyunları oynayabilirsin.",
         category: "GAME",
         icon: "🏆",
         startTime: "21:00",
         endTime: "03:00",
         sortOrder: 6,
-        pricingMode: "TBA",
-        price: 0,
+        pricingMode: "FIXED",
+        price: 200,
         isMandatory: false,
         isActive: true,
         isFeatured: true,
@@ -198,15 +198,15 @@ async function main() {
       },
       {
         title: "Duvara İlk Kare",
-        description: "Duvar’a kombini, hazırlığı veya eski bir 2025 anısını anlatan paylaşım bırak.",
+        description: "Duvar’a kombini, hazırlığı veya eski bir 2026 anısını anlatan paylaşım bırak.",
         difficulty: "MEDIUM",
         points: 140,
         phase: "PREPARTY",
         needsTarget: false,
       },
       {
-        title: "2025 Nostalji Tuzağı",
-        description: "Hedef kişiye hiç çaktırmadan 2025 partisinden bir olayı kendi ağzıyla anlattır.",
+        title: "2026 Nostalji Tuzağı",
+        description: "Hedef kişiye hiç çaktırmadan geçen seneki (2026) partiden bir olayı kendi ağzıyla anlattır.",
         difficulty: "MEDIUM",
         points: 200,
         phase: "PARTY",
@@ -317,7 +317,7 @@ async function main() {
       },
       {
         authorId: admin.id,
-        content: "Büyük ödül açıklandı: 03:00 lideri içecek payını bizden alıyor. İddia Borsası açık.",
+        content: "Büyük ödül açıklandı: 03:00 lideri büyük ödül ve şampiyonluk kupasının sahibi oluyor. İddia Borsası açık.",
         color: "vermilion",
         sticker: "ÖDÜL",
         posX: 38,

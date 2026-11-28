@@ -139,7 +139,7 @@ export default function LandingPage() {
               href="/2025"
               className="hover:text-[#ECE9E1] underline underline-offset-4"
             >
-              2025 arşivi
+              {language === "tr" ? "geçen sene (2026)" : "2026 archive"}
             </Link>
           </div>
         </div>
@@ -235,7 +235,7 @@ export default function LandingPage() {
                   href="/2025"
                   className="btn-ghost px-5 py-3.5 text-sm w-full sm:w-auto justify-center"
                 >
-                  <span>2025</span>
+                  <span>’26 Arşivi</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -276,7 +276,7 @@ export default function LandingPage() {
                   </div>
                   <div className="font-semibold text-[#ECE9E1] mt-0.5 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#E52E2D]" />
-                    {settings?.venueTitle || "Yılbaşı Evi · İstanbul"}
+                    {settings?.venueTitle || "Yılbaşı Evi · Ankara"}
                   </div>
                   <p className="text-xs text-[#9A968C] mt-1 leading-relaxed">
                     {settings?.venueTeaser ||
@@ -371,8 +371,8 @@ export default function LandingPage() {
               </h2>
               <p className="text-xs text-[#9A968C] mt-1.5">
                 {language === "tr"
-                  ? "Saat saat katı bir takvim yok — her etkinlik sırası geldiğinde ana ekrandan canlı çağrılır."
-                  : "No rigid hourly timetable — each activity is called live with a countdown when it’s time."}
+                  ? "Etkinlikler henüz netleşmediği için yeni etkinlikler belli oldukça buraya eklenecektir. Saat saat katı takvim yok — sırası gelince canlı çağrılır."
+                  : "New events will be added here as soon as they are finalized. No rigid hourly timetable — activities are called live."}
               </p>
             </div>
             <Link

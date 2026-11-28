@@ -8,6 +8,8 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import ClubAtmosphere from "@/components/ClubAtmosphere";
 import ThemeTransitionOverlay from "@/components/ThemeTransitionOverlay";
 import PartyLiveOverlay from "@/components/PartyLiveOverlay";
+import FirstVisitWelcomeModal from "@/components/FirstVisitWelcomeModal";
+import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import NavigationProgress from "@/components/NavigationProgress";
 import SmartGuideNudge from "@/components/SmartGuideNudge";
 import KikiConcierge from "@/components/KikiConcierge";
@@ -69,6 +71,8 @@ export default function RootLayout({
               <ThemeTransitionOverlay />
               <Navbar />
               <InstallAppBanner />
+              <PushPermissionPrompt />
+              <FirstVisitWelcomeModal />
               <PartyLiveOverlay />
               <main className="relative z-10 min-h-[calc(100vh-3.5rem)]">
                 {children}
@@ -85,7 +89,7 @@ export default function RootLayout({
               <MobileBottomNav />
               <footer className="relative z-10 pt-8 pb-28 xl:pb-8 border-t border-[#ECE9E1]/10 px-4 sm:px-6">
                 <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono-code tracking-wider text-[#9A968C]">
-                  <span>kiki ’27 · istanbul · 31 aralık → 2027</span>
+                  <span>kiki ’27 · ankara · 31 aralık → 2027</span>
                   <div className="flex items-center gap-3">
                     <FooterThemeRelic />
                     <span>arda meriç</span>

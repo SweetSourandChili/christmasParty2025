@@ -221,7 +221,9 @@ export default function KikiConcierge() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-[4.75rem] xl:bottom-4 right-3 sm:right-4 z-40 flex items-center gap-2 px-3.5 py-2.5 bg-[var(--ink-vermilion)] text-[var(--btn-accent-ink,#f9f7f2)] border border-white/20 shadow-2xl font-mono-code text-xs font-semibold hover:opacity-95 transition cursor-pointer"
+        className={`fixed xl:bottom-4 right-3 sm:right-4 z-40 flex items-center gap-2 px-3.5 py-2.5 bg-[var(--ink-vermilion)] text-[var(--btn-accent-ink,#f9f7f2)] border border-white/20 shadow-2xl font-mono-code text-xs font-semibold hover:opacity-95 transition cursor-pointer ${
+          pathname === "/enroll" ? "bottom-[8.85rem]" : "bottom-[4.75rem]"
+        }`}
         aria-label="KIKI Asistan"
       >
         {open ? (

@@ -6,7 +6,9 @@ import { ArrowLeft, Maximize2, Minimize2 } from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
 import LiveCasinoStage from "@/components/LiveCasinoStage";
 import EventCalloutBanner from "@/components/EventCalloutBanner";
+import FlashMissionBanner from "@/components/FlashMissionBanner";
 import { formatEventCalloutState } from "@/lib/eventCallout";
+import { FlashMissionData } from "@/lib/flashMission";
 
 interface LiveScreenPayload {
   settings: {
@@ -71,6 +73,7 @@ interface LiveScreenPayload {
     totalPool: number;
     options: { id: string; label: string; pct: number; multiplier?: number }[];
   }[];
+  flashMission?: FlashMissionData | null;
 }
 
 export default function LiveScreenPage() {
@@ -162,7 +165,7 @@ export default function LiveScreenPage() {
   const activeCallout = formatEventCalloutState(data.settings);
 
   return (
-    <div className="min-h-screen bg-[#0E0E0D] text-[#ECE9E1] flex flex-col justify-between p-4 sm:p-6 pb-28">
+    <div className="min-h-screen bg-[#0E0E0D] text-[#ECE9E1] flex flex-col justify-between p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:p-6 sm:pt-[calc(1.5rem+env(safe-area-inset-top))] pb-28">
       {/* Top Broadcast Strip */}
       <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ECE9E1]/15">
         <div className="flex items-center gap-4">
@@ -198,6 +201,8 @@ export default function LiveScreenPage() {
       </header>
 
       <EventCalloutBanner callout={data.settings} variant="tv" />
+
+      <FlashMissionBanner mission={data.flashMission} variant="tv" />
 
       {data.settings.liveAnnouncement && (
         <div className="my-3 py-2 px-4 bg-[#E52E2D] text-white font-mono-code text-sm text-center">
@@ -287,40 +292,83 @@ export default function LiveScreenPage() {
           </div>
         </div>
 
-        {/* Center: Live Photo Reel */}
-        <div className="lg:col-span-5 club-card p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C] mb-3">
-            <span>DUVARDAN CANLI KARELER</span>
-            <span>
-              {data.photos.length > 0
-                ? `${(photoIdx % data.photos.length) + 1} / ${data.photos.length}`
-                : "0 FOTOĞRAF"}
-            </span>
-          </div>
+        {/* Center: Live Photo Reel + Prominent Center Pano & Alerts */}
+        <div className="lg:col-span-5 flex flex-col gap-5">
+          <div className="club-card p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C] mb-3">
+              <span>DUVARDAN CANLI KARELER</span>
+              <span>
+                {data.photos.length > 0
+                  ? `${(photoIdx % data.photos.length) + 1} / ${data.photos.length}`
+                  : "0 FOTOĞRAF"}
+              </span>
+            </div>
 
-          {currentPhoto?.imageUrl ? (
-            <div className="flex-1 flex flex-col justify-center">
-              <div className="bg-[#F2EFE9] text-[#141412] p-3 pb-5">
-                <img
-                  src={currentPhoto.imageUrl}
-                  alt={currentPhoto.caption}
-                  className="w-full max-h-[380px] object-cover"
-                />
-                <div className="mt-3 flex items-center justify-between font-mono-code text-xs">
-                  <span className="truncate pr-2">{currentPhoto.caption}</span>
-                  <span className="opacity-65 shrink-0">— {currentPhoto.authorName}</span>
+            {currentPhoto?.imageUrl ? (
+              <div className="flex flex-col justify-center">
+                <div className="bg-[#F2EFE9] text-[#141412] p-3 pb-4">
+                  <img
+                    src={currentPhoto.imageUrl}
+                    alt={currentPhoto.caption}
+                    className="w-full max-h-[300px] object-cover"
+                  />
+                  <div className="mt-2.5 flex items-center justify-between font-mono-code text-xs">
+                    <span className="truncate pr-2">{currentPhoto.caption}</span>
+                    <span className="opacity-65 shrink-0">— {currentPhoto.authorName}</span>
+                  </div>
                 </div>
               </div>
+            ) : (
+              <div className="py-12 flex items-center justify-center text-sm text-[#9A968C] text-center px-6">
+                Duvar’a fotoğraf yüklendikçe burada otomatik dönecek.
+              </div>
+            )}
+          </div>
+
+          <div className="club-card p-5 space-y-3 flex-1">
+            <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
+              <span>PANO NOTLARI &amp; UYARILAR</span>
+              <span className="text-[#9A968C]">{data.boardNotes.length} İZ</span>
             </div>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-sm text-[#9A968C] text-center px-6">
-              Duvar’a fotoğraf yüklendikçe burada otomatik dönecek.
-            </div>
-          )}
+            {data.boardNotes.length === 0 ? (
+              <div className="text-xs text-[#9A968C] py-4 text-center">
+                Henüz panoya not bırakılmadı — ana sayfadaki mantar panodan yazabilirsin.
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                {data.boardNotes.slice(0, 10).map((n, idx) => {
+                  const isFresh = idx < 2;
+                  return (
+                    <div
+                      key={n.id}
+                      style={{ opacity: Math.max(0.6, 1 - idx * 0.045) }}
+                      className={`bg-[#F2EFE9] text-[#141412] transition-opacity ${
+                        isFresh
+                          ? "p-3 text-xs font-medium border-l-4 border-[#E52E2D] shadow-md"
+                          : "p-2.5 text-[11px] border-l-2 border-black/25"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="break-words">{n.content}</span>
+                        {isFresh && (
+                          <span className="shrink-0 font-mono-code text-[8px] px-1 py-0.5 bg-[#E52E2D] text-white font-bold">
+                            YENİ
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-mono-code text-[9px] opacity-65 mt-1">
+                        — {n.authorName}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right: Leaderboard + Live Prediction Odds + Board */}
-        <div className="lg:col-span-3 flex flex-col justify-between gap-5">
+        {/* Right: Leaderboard + Live Prediction Odds (Bottom-Right kept open for Canli Masa widget) */}
+        <div className="lg:col-span-3 flex flex-col gap-5 lg:pb-52">
           <div className="club-card p-5 space-y-2.5">
             <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
               OYUN LİDERLERİ · KP
@@ -369,41 +417,6 @@ export default function LiveScreenPage() {
               </div>
             </div>
           )}
-
-          <div className="club-card p-5 space-y-2">
-            <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
-              <span>PANO NOTLARI</span>
-              <span>{data.boardNotes.length} İZ</span>
-            </div>
-            <div className="space-y-1.5 max-h-[250px] overflow-y-auto pr-1">
-              {data.boardNotes.slice(0, 10).map((n, idx) => {
-                const isFresh = idx < 2;
-                return (
-                  <div
-                    key={n.id}
-                    style={{ opacity: Math.max(0.55, 1 - idx * 0.055) }}
-                    className={`bg-[#F2EFE9] text-[#141412] transition-opacity ${
-                      isFresh
-                        ? "p-2.5 text-xs font-medium border-l-4 border-[#E52E2D] shadow-md"
-                        : "px-2.5 py-1.5 text-[11px] border-l-2 border-black/25"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span>{n.content}</span>
-                      {isFresh && (
-                        <span className="shrink-0 font-mono-code text-[8px] px-1 py-0.5 bg-[#E52E2D] text-white font-bold">
-                          YENİ
-                        </span>
-                      )}
-                    </div>
-                    <div className="font-mono-code text-[9px] opacity-65 mt-0.5">
-                      — {n.authorName}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </div>
 

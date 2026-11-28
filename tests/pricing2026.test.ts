@@ -167,7 +167,7 @@ test("isKpPrizeEvent identifies KP and GAME events without false positives", () 
   );
 });
 
-test("calculateUserPricing handles 2027 FIXED overnight house, 400 TL gift exchange, and KP prize opt-in vs opt-out", () => {
+test("calculateUserPricing handles 2027 FIXED overnight house, 500 TL gift exchange, and 200 TL KP prize pool opt-in vs opt-out", () => {
   const singleTierJson = JSON.stringify([
     {
       id: "overnight",
@@ -191,23 +191,23 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 400 TL gift excha
 
   const events = [
     {
-      id: "gift-400",
+      id: "gift-500",
       title: "Yılbaşı Hediye Çekilişi",
       category: "GIFT",
       icon: "🎁",
       pricingMode: "FIXED",
-      price: 400,
+      price: 500,
       isMandatory: false,
       isActive: true,
       joiningCount: 8,
     },
     {
-      id: "kp-prize",
+      id: "kp-prize-200",
       title: "KP Oyunları Büyük Ödül Havuzu",
       category: "GAME",
       icon: "🏆",
-      pricingMode: "TBA",
-      price: 0,
+      pricingMode: "FIXED",
+      price: 200,
       isMandatory: false,
       isActive: true,
       joiningCount: 6,
@@ -217,7 +217,7 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 400 TL gift excha
   const optedIn = calculateUserPricing({
     settings,
     events,
-    selectedEventIds: ["gift-400", "kp-prize"],
+    selectedEventIds: ["gift-500", "kp-prize-200"],
     stayTierId: "overnight",
     totalEnrolledCount: 10,
     tierCounts: { overnight: 10 },
@@ -228,9 +228,9 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 400 TL gift excha
     optedIn.house.stayTierNameTr,
     "Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)"
   );
-  assert.equal(optedIn.eventsSubtotal, 400);
-  assert.equal(optedIn.totalAmount, 500 + 1786 + 400);
-  assert.equal(optedIn.hasTba, true);
+  assert.equal(optedIn.eventsSubtotal, 700);
+  assert.equal(optedIn.totalAmount, 500 + 1786 + 700);
+  assert.equal(optedIn.hasTba, false);
 
   const optedOut = calculateUserPricing({
     settings,

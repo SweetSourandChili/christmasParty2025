@@ -12,11 +12,14 @@ import {
   Send,
   ShieldAlert,
   SkipForward,
+  Sparkles,
   Target,
   Trophy,
 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import LiveCasinoPanel from "@/components/LiveCasinoPanel";
+import FlashMissionBanner from "@/components/FlashMissionBanner";
+import { FlashMissionData } from "@/lib/flashMission";
 import { previewBetImpact } from "@/lib/predictionOdds";
 import { playCoinTick, playStampThud } from "@/lib/soundFx";
 
@@ -42,6 +45,8 @@ interface MissionsPayload {
   prizeDescription: string | null;
   missionsLiveMode: boolean;
   activePhase: string;
+  maxActiveForMe?: number;
+  availablePoolCount?: number;
   partyWave?: {
     activeAgentsCount: number;
     maxActiveAgents: number;
@@ -117,14 +122,16 @@ function GamesContent() {
     "missions" | "predictions" | "leaderboard" | "casino"
   >(initialTab);
   const [missionsData, setMissionsData] = useState<MissionsPayload | null>(null);
+  const [flashMission, setFlashMission] = useState<FlashMissionData | null>(null);
   const [markets, setMarkets] = useState<MarketItem[]>([]);
   const [myPoints, setMyPoints] = useState(1000);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // Bust & suggest states
+  // Bust, draw & suggest states
   const [suspectId, setSuspectId] = useState("");
   const [proofNotes, setProofNotes] = useState<Record<string, string>>({});
+  const [drawingMission, setDrawingMission] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [sTitle, setSTitle] = useState("");
   const [sDesc, setSDesc] = useState("");
@@ -147,9 +154,10 @@ function GamesContent() {
 
   const fetchAll = async () => {
     try {
-      const [mRes, pRes] = await Promise.all([
+      const [mRes, pRes, fRes] = await Promise.all([
         fetch("/api/games/missions"),
         fetch("/api/games/predictions"),
+        fetch("/api/games/flash-mission", { cache: "no-store" }),
       ]);
       if (mRes.ok) {
         const md: MissionsPayload = await mRes.json();
@@ -161,6 +169,10 @@ function GamesContent() {
         setMarkets(pd.markets || []);
         setMyPoints(pd.myPoints);
       }
+      if (fRes.ok) {
+        const fd = await fRes.json();
+        setFlashMission(fd.activeMission || null);
+      }
     } finally {
       setLoading(false);
     }
@@ -169,6 +181,27 @@ function GamesContent() {
   useEffect(() => {
     if (session?.user?.id) fetchAll();
   }, [session?.user?.id]);
+
+  const handleDrawMission = async () => {
+    setDrawingMission(true);
+    try {
+      const res = await fetch("/api/games/missions/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "draw" }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        showToast(false, d.error || "Görev alınamadı");
+        return;
+      }
+      playStampThud();
+      showToast(true, d.message || "Havuzdan yeni görev çekildi!");
+      fetchAll();
+    } finally {
+      setDrawingMission(false);
+    }
+  };
 
   const handleCompleteMission = async (assignmentId: string) => {
     const res = await fetch("/api/games/missions/action", {
@@ -199,7 +232,10 @@ function GamesContent() {
     const d = await res.json();
     if (!res.ok) showToast(false, d.error || "Pas geçilemedi");
     else {
-      showToast(true, "Yeni görev çekildi.");
+      showToast(
+        true,
+        d.message || "Görev pas geçildi — dilersen havuzdan yenisini alabilirsin."
+      );
       fetchAll();
     }
   };
@@ -385,6 +421,16 @@ function GamesContent() {
       {/* TAB 1: HOUSE MISSIONS */}
       {tab === "missions" && (
         <div className="space-y-8">
+          <FlashMissionBanner
+            mission={flashMission}
+            variant="card"
+            onClaimed={(newPts, upd) => {
+              setMyPoints(newPts);
+              setFlashMission(upd);
+              fetchAll();
+            }}
+          />
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="font-mono-code text-xs text-[#9A968C]">
               MOD:{" "}
@@ -442,23 +488,18 @@ function GamesContent() {
             </form>
           )}
 
-          {/* Party-Night Wave Rotation Radar */}
+          {/* Party-Night Wave Status + Opt-in Draw Info */}
           {missionsData.missionsLiveMode && missionsData.partyWave && (
             <div className="p-4 border border-[#E52E2D]/40 bg-[#E52E2D]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
-                  SIRA / DALGA ROTASYONU · ODADAKİ AKTİF AJANLAR:{" "}
-                  {missionsData.partyWave.activeAgentsCount} /{" "}
-                  {missionsData.partyWave.maxActiveAgents}
+                  GECE MODU AÇIK · ODADAKİ AKTİF GÖREVLİLER:{" "}
+                  {missionsData.partyWave.activeAgentsCount}
                 </div>
                 <p className="text-xs text-[#ECE9E1] leading-relaxed">
                   {missionsData.partyWave.amIActiveAgent
-                    ? "Şu an gizli görevli ajanlardan birisin! Hedefini çaktırmadan tamamla ya da biri seni yakalamadan bitir."
-                    : `Şu an Sivil / Avcı modundasın — sıran geldiğinde (${
-                        missionsData.partyWave.queuePosition
-                          ? `${missionsData.partyWave.queuePosition}. sıradaki aday`
-                          : "bir ajan görevini bitirince"
-                      }) gizli görev otomatik düşer. Bu arada şüpheli birini yakalarsan +150 KP senin!`}
+                    ? "Şu an elinde gizli bir gece görevi var! Fark edilmeden tamamla."
+                    : "Görevler otomatik atanmıyor — oynamak istersen aşağıdan «Havuzdan Görev Al» butonuna basıp rastgele bir görev çekebilirsin."}
                 </p>
               </div>
               <span
@@ -469,13 +510,13 @@ function GamesContent() {
                 }`}
               >
                 {missionsData.partyWave.amIActiveAgent
-                  ? "AKTİF AJAN"
-                  : "AVCI / SİVİL"}
+                  ? "AKTİF GÖREVLİ"
+                  : "GÖREVE HAZIR"}
               </span>
             </div>
           )}
 
-          {/* Active Mission Cards */}
+          {/* Active Mission Cards + Opt-In Pool Draw */}
           <div className="grid md:grid-cols-2 gap-5">
             {activeMissions.map((m) => (
               <div
@@ -539,6 +580,46 @@ function GamesContent() {
                 </div>
               </div>
             ))}
+
+            {activeMissions.length < (missionsData.maxActiveForMe ?? 2) && (
+              <div
+                className={`club-card p-6 flex flex-col justify-between gap-4 border-dashed border-[#ECE9E1]/30 ${
+                  activeMissions.length === 0 ? "md:col-span-2" : ""
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
+                    OPT-İN GÖREV HAVUZU ·{" "}
+                    {missionsData.availablePoolCount ?? 0} GÖREV HAZIR
+                  </div>
+                  <h3 className="font-display font-bold text-xl text-[#ECE9E1]">
+                    {activeMissions.length === 0
+                      ? "Oynamaya hazır olduğunda havuzdan bir görev çek."
+                      : "İkinci görev slotun boşta."}
+                  </h3>
+                  <p className="text-xs text-[#9A968C] leading-relaxed">
+                    Görevler kimseye zorla atanmıyor. İsteyen butona basıp
+                    havuzdan kendi gizli görevini çeker, tamamlayınca KP kazanır.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleDrawMission}
+                  disabled={
+                    drawingMission || (missionsData.availablePoolCount ?? 0) === 0
+                  }
+                  className="btn-neon py-3 px-5 text-xs w-full sm:w-fit"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>
+                    {drawingMission
+                      ? "Görev Çekiliyor..."
+                      : "Havuzdan Görev Al"}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Bust Someone Panel */}

@@ -9,9 +9,11 @@ import {
   Camera,
   CornerDownRight,
   MessageSquare,
+  Phone,
   Pin,
   Send,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import Avatar from "@/components/Avatar";
@@ -59,13 +61,26 @@ interface GuestListItem {
   id: string;
   name: string;
   avatarUrl: string | null;
+  phone: string;
+  bio: string | null;
+  instagram: string | null;
+  enrolled: boolean;
+  vipNumber: number | null;
   is2025Member: boolean;
+}
+
+interface ProfileNoteItem {
+  id: string;
+  content: string;
+  createdAt: string;
+  author: { id: string; name: string; avatarUrl: string | null };
 }
 
 interface GuestModalProfile {
   id: string;
   name: string;
   avatarUrl: string | null;
+  phone: string;
   bio: string | null;
   instagram: string | null;
   isAdmin: boolean;
@@ -73,6 +88,7 @@ interface GuestModalProfile {
   enrollment: { completed: boolean; vipNumber: number | null } | null;
   joinedEvents: { id: string; title: string; icon: string }[];
   recentPosts: { id: string; content: string; imageUrl: string | null }[];
+  profileNotes: ProfileNoteItem[];
 }
 
 const REACTION_EMOJIS = ["🔥", "🥂", "⚡", "❤️", "💀"];
@@ -112,6 +128,11 @@ function SocialWallContent() {
   } | null>(null);
 
   const [guestModal, setGuestModal] = useState<GuestModalProfile | null>(null);
+  const [viewMode, setViewMode] = useState<"wall" | "guests">(
+    searchParams.get("tab") === "guests" ? "guests" : "wall"
+  );
+  const [profileNoteDraft, setProfileNoteDraft] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -248,8 +269,51 @@ function SocialWallContent() {
   };
 
   const openGuestModal = async (userId: string) => {
+    setProfileNoteDraft("");
     const res = await fetch(`/api/social/users/${userId}`);
     if (res.ok) setGuestModal(await res.json());
+  };
+
+  const handleAddProfileNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestModal || !profileNoteDraft.trim() || savingNote) return;
+    setSavingNote(true);
+    try {
+      const res = await fetch(`/api/social/users/${guestModal.id}/notes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: profileNoteDraft.trim() }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setProfileNoteDraft("");
+        setGuestModal((prev) =>
+          prev
+            ? { ...prev, profileNotes: [d.note, ...(prev.profileNotes || [])] }
+            : prev
+        );
+      }
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteProfileNote = async (noteId: string) => {
+    if (!guestModal) return;
+    const res = await fetch(
+      `/api/social/users/${guestModal.id}/notes?noteId=${encodeURIComponent(noteId)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      setGuestModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              profileNotes: prev.profileNotes.filter((n) => n.id !== noteId),
+            }
+          : prev
+      );
+    }
   };
 
   if (status === "loading" || loading) {
@@ -271,18 +335,149 @@ function SocialWallContent() {
   ];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-8">
-      <div className="border-b border-[#ECE9E1]/15 pb-5">
-        <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
-          <span lang="en">KIKI ’27</span> · duvar
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-28 sm:pb-24 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5">
+        <div>
+          <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
+            <span lang="en">KIKI ’27</span> · {viewMode === "guests" ? (language === "tr" ? "katılımcılar" : "guestlist") : "duvar"}
+          </div>
+          <h1 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1] mt-1">
+            {viewMode === "guests"
+              ? language === "tr"
+                ? "Kimler Geliyor?"
+                : "Who’s Coming?"
+              : t26("socialWallTitle")}
+          </h1>
+          <p className="text-sm text-[#9A968C] mt-1">
+            {viewMode === "guests"
+              ? language === "tr"
+                ? "Gelen arkadaşlarını gör, numaralarına ulaş ve profillerine not bırak."
+                : "See who’s coming, grab their number, and leave notes on their profile."
+              : t26("socialWallSubtitle")}
+          </p>
         </div>
-        <h1 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1] mt-1">
-          {t26("socialWallTitle")}
-        </h1>
-        <p className="text-sm text-[#9A968C] mt-1">{t26("socialWallSubtitle")}</p>
+
+        <div className="grid grid-cols-2 w-full sm:w-[320px] border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewMode("wall")}
+            className={`w-full px-3 py-2 min-h-[42px] text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
+              viewMode === "wall"
+                ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
+            }`}
+          >
+            {t26("socialWallTitle")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("guests")}
+            className={`w-full px-3 py-2 min-h-[42px] text-xs font-mono-code flex items-center justify-center gap-1.5 text-center transition cursor-pointer ${
+              viewMode === "guests"
+                ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {language === "tr"
+                ? `Kimler Geliyor (${guests.length})`
+                : `Guests (${guests.length})`}
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* COMPOSER */}
+      {viewMode === "guests" ? (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {guests.map((g) => (
+            <div
+              key={g.id}
+              className="club-card p-5 flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar
+                      name={g.name}
+                      avatarUrl={g.avatarUrl}
+                      size="md"
+                      is2025Member={g.is2025Member}
+                    />
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => openGuestModal(g.id)}
+                        className="font-display font-bold text-base text-[#ECE9E1] hover:text-[#E52E2D] truncate block text-left cursor-pointer"
+                      >
+                        {g.name}
+                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <span
+                          className={`font-mono-code text-[10px] px-1.5 py-0.5 border ${
+                            g.enrolled
+                              ? "border-emerald-400/50 text-emerald-300 bg-emerald-500/10"
+                              : "border-[#ECE9E1]/15 text-[#9A968C]"
+                          }`}
+                        >
+                          {g.enrolled
+                            ? language === "tr"
+                              ? "LİSTEDE"
+                              : "IN"
+                            : language === "tr"
+                            ? "BEKLİYOR"
+                            : "PENDING"}
+                        </span>
+                        {g.instagram && (
+                          <span className="font-mono-code text-[11px] text-[#9A968C] truncate">
+                            @{g.instagram.replace(/^@/, "")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {g.bio && (
+                  <p className="text-xs text-[#9A968C] leading-relaxed">
+                    {g.bio}
+                  </p>
+                )}
+
+                {g.phone && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0E0E0D] border border-[#ECE9E1]/10 text-xs font-mono-code">
+                    <a
+                      href={`tel:${g.phone.replace(/\s+/g, "")}`}
+                      className="flex items-center gap-1.5 text-[#ECE9E1] hover:text-[#E52E2D] truncate"
+                    >
+                      <Phone className="w-3 h-3 text-[#E52E2D] shrink-0" />
+                      <span className="truncate">{g.phone}</span>
+                    </a>
+                    <a
+                      href={`https://wa.me/${g.phone.replace(/[^0-9]/g, "")}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[10px] text-emerald-300 hover:underline shrink-0"
+                    >
+                      WhatsApp ↗
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openGuestModal(g.id)}
+                className="btn-ghost w-full text-xs py-2"
+              >
+                {language === "tr" ? "Profil & Not Bırak →" : "Profile & Leave Note →"}
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* COMPOSER */}
       <form onSubmit={handlePublish} className="club-card p-5 space-y-4">
         {error && (
           <div className="p-3 border border-[#E52E2D] bg-[#E52E2D]/10 text-xs text-[#f7a8a8]">
@@ -723,6 +918,8 @@ function SocialWallContent() {
           })
         )}
       </div>
+        </>
+      )}
 
       {/* GUEST PROFILE MODAL */}
       {guestModal && (
@@ -731,7 +928,7 @@ function SocialWallContent() {
           onClick={() => setGuestModal(null)}
         >
           <div
-            className="club-card max-w-md w-full p-6 space-y-4"
+            className="club-card max-w-md w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between">
@@ -766,11 +963,31 @@ function SocialWallContent() {
               </div>
               <button
                 onClick={() => setGuestModal(null)}
-                className="text-[#9A968C] hover:text-[#ECE9E1]"
+                className="text-[#9A968C] hover:text-[#ECE9E1] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {guestModal.phone && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0E0E0D] border border-[#ECE9E1]/15 text-xs font-mono-code">
+                <a
+                  href={`tel:${guestModal.phone.replace(/\s+/g, "")}`}
+                  className="flex items-center gap-1.5 text-[#ECE9E1] hover:text-[#E52E2D]"
+                >
+                  <Phone className="w-3.5 h-3.5 text-[#E52E2D]" />
+                  <span>{guestModal.phone}</span>
+                </a>
+                <a
+                  href={`https://wa.me/${guestModal.phone.replace(/[^0-9]/g, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-emerald-300 hover:underline"
+                >
+                  WhatsApp ↗
+                </a>
+              </div>
+            )}
 
             {guestModal.bio && (
               <p className="text-sm text-[#ECE9E1] bg-[#0E0E0D] border border-[#ECE9E1]/10 p-3">
@@ -795,6 +1012,75 @@ function SocialWallContent() {
                 </div>
               </div>
             )}
+
+            {/* PROFILE NOTES GUESTBOOK */}
+            <div className="pt-3 border-t border-[#ECE9E1]/15 space-y-3">
+              <div className="font-mono-code text-[10px] uppercase tracking-wider text-[#9A968C]">
+                {language === "tr"
+                  ? `PROFİL NOTLARI (${guestModal.profileNotes?.length || 0})`
+                  : `PROFILE NOTES (${guestModal.profileNotes?.length || 0})`}
+              </div>
+
+              <form onSubmit={handleAddProfileNote} className="flex gap-2">
+                <input
+                  type="text"
+                  value={profileNoteDraft}
+                  onChange={(e) => setProfileNoteDraft(e.target.value)}
+                  maxLength={280}
+                  placeholder={
+                    language === "tr"
+                      ? "Bu profile kısa bir not bırak..."
+                      : "Leave a note on this profile..."
+                  }
+                  className="input-club text-sm py-2"
+                />
+                <button
+                  type="submit"
+                  disabled={savingNote || !profileNoteDraft.trim()}
+                  className="btn-chrome px-3.5 py-2 text-xs shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </form>
+
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {!guestModal.profileNotes || guestModal.profileNotes.length === 0 ? (
+                  <p className="text-xs text-[#9A968C]">
+                    {language === "tr"
+                      ? "Henüz not bırakılmamış — ilk notu sen yaz."
+                      : "No notes yet — leave the first one."}
+                  </p>
+                ) : (
+                  guestModal.profileNotes.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-2.5 bg-[#0E0E0D] border border-[#ECE9E1]/10 flex items-start justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#ECE9E1]">
+                          {n.author.name}
+                        </div>
+                        <p className="text-[#9A968C] mt-0.5 break-words">
+                          {n.content}
+                        </p>
+                      </div>
+                      {(n.author.id === session.user.id ||
+                        guestModal.id === session.user.id ||
+                        session.user.isAdmin) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProfileNote(n.id)}
+                          className="text-[#9A968C] hover:text-[#E52E2D] p-1 shrink-0 cursor-pointer"
+                          aria-label="Notu sil"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
 
             {guestModal.id !== session.user.id && (
               <Link

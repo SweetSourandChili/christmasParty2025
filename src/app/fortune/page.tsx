@@ -13,6 +13,7 @@ import { playCasinoWin } from "@/lib/soundFx";
 interface FortunePayload {
   fortune: NewYearFortune | null;
   rerollUsed: boolean;
+  isAdmin?: boolean;
   assignedAt: string | null;
   userName: string;
 }
@@ -211,8 +212,8 @@ export default function FortunePage() {
               </div>
             </div>
 
-            {/* CHEEKY 1-TIME REROLL CONTROL */}
-            {!data?.rerollUsed ? (
+            {/* CHEEKY 1-TIME REROLL CONTROL (UNLIMITED FOR ADMIN) */}
+            {(!data?.rerollUsed || data?.isAdmin || session.user.isAdmin) ? (
               <div className="club-card p-4 space-y-2.5 text-center border border-[#FACC15]/30">
                 <button
                   type="button"
@@ -224,15 +225,23 @@ export default function FortunePage() {
                   <span>
                     {working
                       ? tr
-                        ? "Evren yeni zarf seçiyor..."
-                        : "Arguing with destiny..."
+                        ? "Yeni zarf seçiliyor..."
+                        : "Choosing a new message..."
+                      : data?.isAdmin || session.user.isAdmin
+                      ? tr
+                        ? "Admin · Yeni Mesaj Çek (Sınırsız)"
+                        : "Admin · Draw Another Message (Unlimited)"
                       : tr
                       ? "Evren beni yanlış tanımış — 1 kez değiştir!"
                       : "The universe misread me — 1 last reroll!"}
                   </span>
                 </button>
                 <p className="text-[11px] text-[#9A968C] leading-snug">
-                  {tr
+                  {data?.isAdmin || session.user.isAdmin
+                    ? tr
+                      ? "Admin modundasın — 36 mesajın tamamını sınırsız deneyebilirsin."
+                      : "Admin mode — unlimited rerolls enabled to preview all 36 messages."
+                    : tr
                     ? "Uyarı: İtiraz hakkın tek seferliktir. İkinci kez zarf açarsan kader mührü kurşunla basılır!"
                     : "Warning: You only get one cosmic appeal. Reroll once and your fate is sealed forever!"}
                 </p>

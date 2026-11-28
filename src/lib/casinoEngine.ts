@@ -151,9 +151,16 @@ export function calculateRoulettePayout(
 
 export type WheelTarget = "1X" | "2X" | "5X" | "10X" | "25X" | "JACKPOT";
 
-// 36 evenly balanced wedges around the festive New Year wheel
+// 54-wedge real Money Wheel layout with authentic casino house edge (<100% RTP on every bet)
 export const WHEEL_SEGMENTS: readonly WheelTarget[] = [
-  "JACKPOT",
+  "JACKPOT", // 0
+  "1X",
+  "2X",
+  "1X",
+  "5X",
+  "2X",
+  "1X",
+  "10X", // 7
   "1X",
   "2X",
   "1X",
@@ -161,22 +168,16 @@ export const WHEEL_SEGMENTS: readonly WheelTarget[] = [
   "1X",
   "2X",
   "1X",
-  "10X",
-  "1X",
   "2X",
   "1X",
   "5X",
-  "2X",
-  "1X",
-  "25X",
+  "25X", // 18
   "1X",
   "2X",
+  "10X", // 21
   "1X",
+  "2X",
   "5X",
-  "1X",
-  "2X",
-  "1X",
-  "10X",
   "1X",
   "2X",
   "1X",
@@ -184,11 +185,28 @@ export const WHEEL_SEGMENTS: readonly WheelTarget[] = [
   "1X",
   "2X",
   "1X",
-  "10X",
+  "2X",
   "1X",
-  "25X",
+  "10X", // 34
+  "1X",
+  "25X", // 36
+  "5X",
+  "1X",
+  "2X",
+  "1X",
+  "2X",
+  "1X",
+  "5X",
+  "1X",
+  "2X",
+  "1X",
+  "10X", // 47
+  "1X",
   "2X",
   "5X",
+  "1X",
+  "2X",
+  "1X", // 53
 ] as const;
 
 export const WHEEL_SEGMENT_STYLE: Record<

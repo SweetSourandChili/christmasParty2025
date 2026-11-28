@@ -5,13 +5,11 @@ import prisma from "@/lib/prisma";
 import { sendWelcomeEmail, verifyEmailCode } from "@/lib/email";
 import { logAction } from "@/lib/serverLogger";
 import { NOT_ARCHIVED_2025_WHERE } from "@/lib/activeUsers2026";
+import { normalizePhone } from "@/lib/phone";
 import {
-  extractTurkishCore10,
-  getPhoneLookupVariants,
-  isPlaceholderPhone,
-  normalizePhone,
-} from "@/lib/phone";
-import { findUserByEmailSafe } from "@/lib/userLookup";
+  findUserByEmailSafe,
+  isPhoneTakenByOtherActiveUser,
+} from "@/lib/userLookup";
 
 export async function POST(request: NextRequest) {
   try {
@@ -50,33 +48,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (cleanPhone) {
-      const phoneVariants = getPhoneLookupVariants(cleanPhone);
-      const existingUserByPhone = await prisma.user.findFirst({
-        where: {
-          AND: [
-            NOT_ARCHIVED_2025_WHERE,
-            { OR: phoneVariants.map((p) => ({ phone: p })) },
-          ],
-        },
-      });
-
-      let phoneTaken = Boolean(existingUserByPhone);
-      if (!phoneTaken) {
-        const inputCore10 = extractTurkishCore10(cleanPhone);
-        if (inputCore10) {
-          const activeWithPhones = await prisma.user.findMany({
-            where: {
-              AND: [NOT_ARCHIVED_2025_WHERE, { phone: { not: null } }],
-            },
-            select: { id: true, phone: true },
-          });
-          phoneTaken = activeWithPhones.some(
-            (u) =>
-              !isPlaceholderPhone(u.phone) &&
-              extractTurkishCore10(u.phone || "") === inputCore10
-          );
-        }
-      }
+      const phoneTaken = await isPhoneTakenByOtherActiveUser(cleanPhone);
 
       if (phoneTaken) {
         return NextResponse.json(

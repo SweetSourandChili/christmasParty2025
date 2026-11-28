@@ -1,5 +1,15 @@
 import prisma from "@/lib/prisma";
 import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
+import { sendWebPushToUsers } from "@/lib/webPush";
+
+const PUSH_ELIGIBLE_TYPES = new Set([
+  "DM",
+  "ANNOUNCEMENT",
+  "MISSION",
+  "TICKET",
+  "SANTA",
+  "MENTION",
+]);
 
 export async function createNotification({
   recipientId,
@@ -11,14 +21,14 @@ export async function createNotification({
 }: {
   recipientId: string;
   actorId?: string | null;
-  type: "MENTION" | "COMMENT" | "REPLY" | "REACTION" | "DM" | "SANTA" | "TICKET" | "ANNOUNCEMENT" | "MISSION" | "PREDICTION";
+  type: "MENTION" | "COMMENT" | "REPLY" | "REACTION" | "DM" | "SANTA" | "TICKET" | "ANNOUNCEMENT" | "MISSION" | "PREDICTION" | "PROFILE_NOTE";
   title: string;
   body: string;
   linkUrl?: string | null;
 }) {
   if (actorId && actorId === recipientId) return null;
   try {
-    return await prisma.notification.create({
+    const created = await prisma.notification.create({
       data: {
         recipientId,
         actorId: actorId || null,
@@ -28,6 +38,15 @@ export async function createNotification({
         linkUrl: linkUrl || null,
       },
     });
+    if (PUSH_ELIGIBLE_TYPES.has(type)) {
+      sendWebPushToUsers([recipientId], {
+        title,
+        body: body.slice(0, 180),
+        url: linkUrl || "/",
+        tag: type.toLowerCase(),
+      }).catch(() => {});
+    }
+    return created;
   } catch (err) {
     console.error("Failed to create notification:", err);
     return null;

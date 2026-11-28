@@ -1,5 +1,6 @@
 export type ThemeId =
   | "obsidian"
+  | "daylight"
   | "doomsday"
   | "dune"
   | "lotr"
@@ -65,6 +66,26 @@ export const THEMES_2026: ThemeDefinition[] = [
       labelEn: "35mm Darkroom Relic",
       secretTr: "Saat 01:00'den sonra slow şarkı çalınması hâlâ kesinlikle yasak — kural değişmedi.",
       secretEn: "House rule still stands: strictly no slow songs after 01:00.",
+      effect: "burst",
+    },
+  },
+  {
+    id: "daylight",
+    nameTr: "KIKI Gündüz (Aydınlık)",
+    nameEn: "KIKI Daylight (Light)",
+    taglineTr: "Sıcak kemik kağıt zemini, yüksek kontrastlı mürekkep & temiz gündüz modu",
+    taglineEn: "Warm editorial paper ground, crisp dark ink & bright daylight mode",
+    badgeLabel: "GÜNDÜZ",
+    category: "editorial",
+    swatches: ["#F6F3EC", "#171614", "#D62828"],
+    fontFamilyPreview: "var(--font-serif-display), Georgia, serif",
+    keywords: ["light", "day", "gunduz", "aydinlik", "beyaz", "acik", "white", "daylight"],
+    easterEgg: {
+      icon: "☀",
+      labelTr: "Sabah Kahvaltısı Güneşi",
+      labelEn: "Morning Sun",
+      secretTr: "Gündüz modu açıldı — gece uzarsa ertesi sabah kahvaltısı da burada planlanıyor.",
+      secretEn: "Light mode enabled — crisp daylight paper for planning before midnight.",
       effect: "burst",
     },
   },

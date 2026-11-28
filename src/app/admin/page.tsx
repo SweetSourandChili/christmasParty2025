@@ -29,6 +29,7 @@ interface AdminOverview {
     eventDate: string;
     venueTitle: string;
     venueAddress: string | null;
+    venueMapsUrl?: string | null;
     venueTeaser: string | null;
     baseExpensePrice: number;
     baseExpensePricingMode: string;
@@ -610,6 +611,20 @@ export default function Admin2026Page() {
                 onChange={(e) =>
                   setSettingsForm({ ...settingsForm, venueAddress: e.target.value })
                 }
+                className="input-club"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono-code text-slate-400 mb-1">
+                Google Maps Linki (Onaylı Biletlerde Açılır)
+              </label>
+              <input
+                type="url"
+                value={settingsForm.venueMapsUrl || ""}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, venueMapsUrl: e.target.value })
+                }
+                placeholder="https://maps.app.goo.gl/..."
                 className="input-club"
               />
             </div>

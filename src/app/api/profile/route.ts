@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { formatDisplayPhone, normalizePhone } from "@/lib/phone";
+import { isPhoneTakenByOtherActiveUser } from "@/lib/userLookup";
 
 export async function GET() {
   try {
@@ -89,12 +90,16 @@ export async function PUT(request: NextRequest) {
     if (body.phone !== undefined) {
       const cleanPhone = normalizePhone(String(body.phone || ""));
       if (cleanPhone) {
-        const conflict = await prisma.user.findFirst({
-          where: { phone: cleanPhone, id: { not: session.user.id } },
-        });
-        if (conflict) {
+        const taken = await isPhoneTakenByOtherActiveUser(
+          cleanPhone,
+          session.user.id
+        );
+        if (taken) {
           return NextResponse.json(
-            { error: "Phone number already used by another account" },
+            {
+              error:
+                "Bu telefon numarası başka bir aktif 2027 hesabında kullanılıyor.",
+            },
             { status: 400 }
           );
         }

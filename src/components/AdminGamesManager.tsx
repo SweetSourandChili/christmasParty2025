@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Plus, Trash2, Trophy } from "lucide-react";
+import { Bell, Check, Loader2, Plus, Trash2, Trophy, Zap } from "lucide-react";
+import { FLASH_MISSION_PRESETS, FlashMissionData } from "@/lib/flashMission";
 
 interface MissionTemplateItem {
   id: string;
@@ -43,10 +44,23 @@ export default function AdminGamesManager({
   const [qText, setQText] = useState("");
   const [qOpts, setQOpts] = useState("Seçenek A, Seçenek B, Seçenek C");
 
+  const [activeFlash, setActiveFlash] = useState<FlashMissionData | null>(null);
+  const [fTitle, setFTitle] = useState(FLASH_MISSION_PRESETS[0].title);
+  const [fDesc, setFDesc] = useState(FLASH_MISSION_PRESETS[0].description);
+  const [fDuration, setFDuration] = useState(FLASH_MISSION_PRESETS[0].durationMinutes);
+  const [fReward, setFReward] = useState(FLASH_MISSION_PRESETS[0].rewardPoints);
+  const [fMaxWinners, setFMaxWinners] = useState(FLASH_MISSION_PRESETS[0].maxWinners);
+  const [launchingFlash, setLaunchingFlash] = useState(false);
+
+  const [pushTitle, setPushTitle] = useState("KIKI ’27 Duyuru");
+  const [pushBody, setPushBody] = useState("");
+  const [pushBusy, setPushBusy] = useState(false);
+
   const load = async () => {
-    const [mRes, pRes] = await Promise.all([
+    const [mRes, pRes, fRes] = await Promise.all([
       fetch("/api/admin/2026/missions"),
       fetch("/api/games/predictions"),
+      fetch("/api/games/flash-mission", { cache: "no-store" }),
     ]);
     if (mRes.ok) {
       const md = await mRes.json();
@@ -58,6 +72,10 @@ export default function AdminGamesManager({
     if (pRes.ok) {
       const pd = await pRes.json();
       setMarkets(pd.markets || []);
+    }
+    if (fRes.ok) {
+      const fd = await fRes.json();
+      setActiveFlash(fd.activeMission || null);
     }
   };
 
@@ -142,8 +160,238 @@ export default function AdminGamesManager({
     }
   };
 
+  const launchFlashMission = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLaunchingFlash(true);
+    try {
+      const res = await fetch("/api/games/flash-mission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "launch",
+          title: fTitle,
+          description: fDesc,
+          durationMinutes: fDuration,
+          rewardPoints: fReward,
+          maxWinners: fMaxWinners,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        onFlash(d.error || "Flaş görev başlatılamadı.");
+        return;
+      }
+      setActiveFlash(d.activeMission || null);
+      onFlash("⚡ Flaş görev başlatıldı ve herkese push/uygulama bildirimi gitti!");
+    } finally {
+      setLaunchingFlash(false);
+    }
+  };
+
+  const closeFlashMission = async () => {
+    const res = await fetch("/api/games/flash-mission", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "close" }),
+    });
+    if (res.ok) {
+      setActiveFlash(null);
+      onFlash("Aktif flaş görev kapatıldı.");
+    }
+  };
+
+  const sendPushBroadcast = async (testSelfOnly: boolean) => {
+    if (!pushBody.trim()) {
+      onFlash("Lütfen bildirim mesajı yaz.");
+      return;
+    }
+    setPushBusy(true);
+    try {
+      const res = await fetch("/api/admin/2026/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: pushTitle.trim() || "KIKI ’27",
+          body: pushBody.trim(),
+          url: "/",
+          testSelfOnly,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        onFlash(d.error || "Push bildirimi gönderilemedi.");
+        return;
+      }
+      onFlash(
+        `Push bildirimi gönderildi: ${d.sent} cihaza ulaştı (temizlenen eski kayıt: ${d.cleaned}).`
+      );
+      if (!testSelfOnly) setPushBody("");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6 mt-6">
+      {/* SYNCHRONIZED FLASH MISSIONS & PHONE PUSH BROADCAST */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="club-card p-6 space-y-4 border border-[#FACC15]/40">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display font-bold text-lg text-[#ECE9E1] flex items-center gap-2">
+              <Zap className="w-4 h-4 text-[#FACC15]" />
+              Anlık Flaş Görev Başlat (Herkese Aynı Anda)
+            </h2>
+            {activeFlash && activeFlash.isActive && (
+              <button
+                type="button"
+                onClick={closeFlashMission}
+                className="text-[11px] font-mono-code px-2.5 py-1 border border-[#E52E2D]/60 text-[#f7a8a8] cursor-pointer"
+              >
+                Aktifi Bitir ({activeFlash.claims.length}/{activeFlash.maxWinners})
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {FLASH_MISSION_PRESETS.map((p) => (
+              <button
+                key={p.title}
+                type="button"
+                onClick={() => {
+                  setFTitle(p.title);
+                  setFDesc(p.description);
+                  setFDuration(p.durationMinutes);
+                  setFReward(p.rewardPoints);
+                  setFMaxWinners(p.maxWinners);
+                }}
+                className="text-[11px] font-mono-code px-2 py-1 border border-[#ECE9E1]/20 hover:border-[#FACC15] text-[#ECE9E1] cursor-pointer"
+              >
+                {p.title} (+{p.rewardPoints})
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={launchFlashMission} className="space-y-2.5">
+            <input
+              type="text"
+              value={fTitle}
+              onChange={(e) => setFTitle(e.target.value)}
+              placeholder="Flaş görev başlığı..."
+              className="input-club text-xs"
+              required
+            />
+            <textarea
+              value={fDesc}
+              onChange={(e) => setFDesc(e.target.value)}
+              rows={2}
+              placeholder="Herkese düşecek kısa görev açıklaması..."
+              className="input-club text-xs resize-none"
+              required
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block font-mono-code text-[10px] text-[#9A968C] mb-1">
+                  Süre (dk)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={fDuration}
+                  onChange={(e) => setFDuration(Number(e.target.value) || 10)}
+                  className="input-club text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-mono-code text-[10px] text-[#9A968C] mb-1">
+                  Ödül (KP)
+                </label>
+                <input
+                  type="number"
+                  min={20}
+                  max={1000}
+                  value={fReward}
+                  onChange={(e) => setFReward(Number(e.target.value) || 150)}
+                  className="input-club text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-mono-code text-[10px] text-[#9A968C] mb-1">
+                  İlk Kaç Kişi
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={fMaxWinners}
+                  onChange={(e) => setFMaxWinners(Number(e.target.value) || 3)}
+                  className="input-club text-xs"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={launchingFlash}
+              className="btn-neon w-full py-2.5 text-xs flex items-center justify-center gap-1.5"
+            >
+              {launchingFlash ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Zap className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {launchingFlash
+                  ? "Başlatılıyor..."
+                  : "Flaş Görevi Başlat & Bildirim Gönder"}
+              </span>
+            </button>
+          </form>
+        </div>
+
+        <div className="club-card p-6 space-y-4">
+          <h2 className="font-display font-bold text-lg text-[#ECE9E1] flex items-center gap-2">
+            <Bell className="w-4 h-4 text-[#E52E2D]" />
+            Telefonlara Anlık Push Bildirim Gönder
+          </h2>
+          <p className="text-xs text-[#9A968C]">
+            Bildirim izni vermiş Android ve Ana Ekrana eklenmiş iPhone’ların kilit ekranına doğrudan bildirim düşer.
+          </p>
+          <input
+            type="text"
+            value={pushTitle}
+            onChange={(e) => setPushTitle(e.target.value)}
+            placeholder="Bildirim başlığı..."
+            className="input-club text-xs"
+          />
+          <textarea
+            value={pushBody}
+            onChange={(e) => setPushBody(e.target.value)}
+            rows={2}
+            placeholder="Örn: 5 dk içinde terasta yılbaşı çekilişi başlıyor!"
+            className="input-club text-xs resize-none"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={() => sendPushBroadcast(false)}
+              className="btn-neon text-xs py-2.5 px-4 flex-1 flex items-center justify-center gap-1.5"
+            >
+              {pushBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Tüm İzinli Telefonlara Gönder</span>
+            </button>
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={() => sendPushBroadcast(true)}
+              className="btn-ghost text-xs py-2.5 px-3"
+            >
+              Kendime Test Et
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* PRIZE CONFIG */}
       <div className="club-card-crimson p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
