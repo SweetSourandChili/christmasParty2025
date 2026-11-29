@@ -54,7 +54,10 @@ export type LogAction =
   | "ADMIN_SECRET_SANTA_DRAW"
   | "CREATE_SOCIAL_POST"
   | "VERIFY_TICKET_2026"
-  | "VERIFY_LEGACY_2025_TICKET";
+  | "VERIFY_LEGACY_2025_TICKET"
+  | "ADMIN_SET_KP"
+  | "ADMIN_RESET_USER_CASINO_KP"
+  | "ADMIN_RESET_ALL_CASINO_KP";
 
 /**
  * Log a user action (server-side)

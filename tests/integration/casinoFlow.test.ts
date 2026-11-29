@@ -4,6 +4,7 @@ import prisma from "../../src/lib/prisma";
 import { WHEEL_SEGMENTS } from "../../src/lib/casinoEngine";
 import {
   advanceBlackjackToDealerReveal,
+  advanceCasinoState,
   canUserClaimBailout,
   parseCasinoState,
   serializeCasinoRound,
@@ -19,7 +20,20 @@ test("canUserClaimBailout enforces < 10 KP and daily Istanbul limit", () => {
   assert.equal(canUserClaimBailout({ kikiPoints: 5, lastBailoutAt: yesterday }), true);
 });
 
-test("CasinoServer runs full Roulette, Wheel, and Blackjack lifecycles cleanly without leaking DB rows", async () => {
+test("CasinoServer runs full Roulette, Wheel, and Blackjack lifecycles cleanly without leaking DB rows", async (t) => {
+  const dbUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || "";
+  const isLocalDb =
+    dbUrl.includes("localhost") ||
+    dbUrl.includes("127.0.0.1") ||
+    process.env.ALLOW_LOCAL_DB_TESTS === "1";
+
+  if (!isLocalDb) {
+    t.skip(
+      "Skipped: integration test never runs against production MongoDB; set TEST_DATABASE_URL (localhost) or ALLOW_LOCAL_DB_TESTS=1 to run locally."
+    );
+    return;
+  }
+
   const admin = await prisma.user.findFirst({
     where: { isAdmin: true },
     select: { id: true, kikiPoints: true },
@@ -117,6 +131,7 @@ test("CasinoServer runs full Roulette, Wheel, and Blackjack lifecycles cleanly w
             betAmount: 100,
             betJson: JSON.stringify({ amount: 100 }),
             isReady: false,
+            handStatus: "ACTIVE",
           },
         },
       },
@@ -128,6 +143,12 @@ test("CasinoServer runs full Roulette, Wheel, and Blackjack lifecycles cleanly w
     const serializedPlaying = serializeCasinoRound(bjStarted);
     assert.equal(serializedPlaying.dealerCards?.length, 2);
     if (bjStarted.status === "PLAYING") {
+      // Polling while player is ACTIVE must keep dealer hole card hidden & status PLAYING
+      const polled = await advanceCasinoState();
+      assert.equal(polled.activeRound?.id, bj.id);
+      assert.equal(polled.activeRound?.status, "PLAYING");
+      assert.equal(polled.activeRound?.dealerHoleHidden, true);
+
       assert.equal(serializedPlaying.dealerHoleHidden, true);
       assert.equal(serializedPlaying.dealerCards?.[1].rank, "?");
 

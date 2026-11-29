@@ -19,3 +19,4 @@ Always follow these rules for every conversation in this repository:
    - Any client component using `useSearchParams()` must be wrapped in `<Suspense>`.
    - `User.phone` has no `@unique` constraint in Prisma and OAuth users without a phone receive `oauth:<uuid>` placeholders (hidden in UI via `src/lib/phone.ts`) to avoid legacy MongoDB `E11000` duplicate-null collisions.
 6. **Verify Before Finishing**: Run `./node_modules/.bin/tsc --noEmit --pretty false && npm run build` after code changes.
+7. **Never Run Functional/Integration Tests Against Production DB**: Never execute DB-mutating integration tests (`npm run test:integration`) against the production `DATABASE_URL`; keep automated verification strictly local (`npm test`) unless a dedicated `TEST_DATABASE_URL` (localhost/staging) is active.

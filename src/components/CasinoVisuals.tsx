@@ -8,6 +8,7 @@ import {
   ROULETTE_WHEEL_ORDER,
   WHEEL_SEGMENTS,
   WHEEL_SEGMENT_STYLE,
+  evaluateBlackjackHand,
   getRouletteColor,
 } from "@/lib/casinoEngine";
 import {
@@ -570,6 +571,7 @@ export function BlackjackTable({
   dealerTotal,
   dealerHoleHidden,
   revealDealer = false,
+  isResult = false,
   entries,
   compact = false,
   enableSound = false,
@@ -579,29 +581,45 @@ export function BlackjackTable({
   dealerTotal?: number;
   dealerHoleHidden?: boolean;
   revealDealer?: boolean;
+  isResult?: boolean;
   entries: PublicCasinoEntry[];
   compact?: boolean;
   enableSound?: boolean;
 }) {
   const [visibleDealerCount, setVisibleDealerCount] = useState(
-    dealerHoleHidden ? dealerCards.length : 1
+    dealerHoleHidden ? dealerCards.length : isResult ? dealerCards.length : 1
   );
+  const revealedRoundRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (dealerHoleHidden) {
+      revealedRoundRef.current = null;
       setVisibleDealerCount(dealerCards.length);
       return;
     }
 
-    if (!revealDealer) {
+    if (!revealDealer || isResult || revealedRoundRef.current === (roundId || "bj")) {
       setVisibleDealerCount(dealerCards.length);
+      if (revealDealer || isResult) {
+        revealedRoundRef.current = roundId || "bj";
+      }
       return;
     }
 
-    // Sequentially reveal dealer's hole card and any extra draw cards cleanly
-    setVisibleDealerCount(Math.min(2, dealerCards.length));
+    // Dealer opens LAST card-by-card after all players finish
+    const key = roundId || "bj";
+    setVisibleDealerCount(1);
     const timers: ReturnType<typeof setTimeout>[] = [];
-    if (enableSound) playCardFlip();
+
+    timers.push(
+      setTimeout(() => {
+        setVisibleDealerCount(Math.min(2, dealerCards.length));
+        if (enableSound) playCardFlip();
+        if (dealerCards.length <= 2) {
+          revealedRoundRef.current = key;
+        }
+      }, 350)
+    );
 
     for (let i = 2; i < dealerCards.length; i++) {
       const target = i + 1;
@@ -609,14 +627,27 @@ export function BlackjackTable({
         setTimeout(() => {
           setVisibleDealerCount(target);
           if (enableSound) playCardFlip();
-        }, (i - 1) * 520)
+          if (target === dealerCards.length) {
+            revealedRoundRef.current = key;
+          }
+        }, 350 + (i - 1) * 600)
       );
     }
 
     return () => timers.forEach(clearTimeout);
-  }, [roundId, dealerCards.length, dealerHoleHidden, revealDealer, enableSound]);
+  }, [roundId, dealerCards.length, dealerHoleHidden, revealDealer, isResult, enableSound]);
 
-  const shownDealerCards = dealerCards.slice(0, visibleDealerCount);
+  const shownDealerCards: PlayingCard[] = dealerHoleHidden
+    ? dealerCards
+    : dealerCards.length >= 2 && visibleDealerCount === 1
+    ? [dealerCards[0], { rank: "?", suit: "?" }]
+    : dealerCards.slice(0, visibleDealerCount);
+
+  const visibleEval = evaluateBlackjackHand(shownDealerCards);
+  const displayDealerTotal = dealerHoleHidden
+    ? dealerTotal ?? visibleEval.total
+    : visibleEval.total;
+  const dealerWaitingSecond = !dealerHoleHidden && visibleDealerCount === 1 && dealerCards.length >= 2;
 
   return (
     <div className="w-full space-y-5">
@@ -625,11 +656,11 @@ export function BlackjackTable({
         <div className="flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-widest text-emerald-300">
           <span>KRUPİYE (KIKI KASA)</span>
           <span className="px-2 py-0.5 bg-black/50 border border-emerald-400/40 text-white font-bold">
-            {dealerTotal ?? 0}
-            {dealerHoleHidden ? " + ?" : ""}
+            {displayDealerTotal}
+            {dealerHoleHidden || dealerWaitingSecond ? " + ?" : ""}
             {!dealerHoleHidden &&
-              visibleDealerCount === dealerCards.length &&
-              (dealerTotal || 0) > 21
+              visibleDealerCount >= dealerCards.length &&
+              displayDealerTotal > 21
               ? " · PATLADI"
               : ""}
           </span>

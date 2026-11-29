@@ -26,6 +26,7 @@ import {
   calculateWheelPayout,
   evaluateBlackjackHand,
   getRouletteColor,
+  isBlackjackHandDone,
 } from "@/lib/casinoEngine";
 
 void BLACKJACK_CARD_SUITS;
@@ -84,9 +85,15 @@ export function resolveDealerDraw(
 ): { dealerCards: PlayingCard[]; shoe: PlayingCard[] } {
   const nextDealer = [...dealerCards];
   const nextShoe = [...shoe];
-  while (evaluateBlackjackHand(nextDealer).total < 17 && nextShoe.length > 0) {
-    const card = nextShoe.shift();
-    if (card) nextDealer.push(card);
+  // Real Vegas H17 rule: dealer hits on totals < 17 AND on soft 17
+  while (nextShoe.length > 0) {
+    const ev = evaluateBlackjackHand(nextDealer);
+    if (ev.total < 17 || (ev.total === 17 && ev.isSoft)) {
+      const card = nextShoe.shift();
+      if (card) nextDealer.push(card);
+    } else {
+      break;
+    }
   }
   return { dealerCards: nextDealer, shoe: nextShoe };
 }
@@ -95,11 +102,14 @@ function getIstanbulDayKey(date: Date): string {
   return date.toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
 }
 
-export function canUserClaimBailout(user: {
-  kikiPoints: number;
-  lastBailoutAt: Date | null;
-}): boolean {
-  if (user.kikiPoints >= CASINO_MIN_BET) return false;
+export function canUserClaimBailout(
+  user: {
+    kikiPoints: number;
+    lastBailoutAt: Date | null;
+  },
+  minBet: number = CASINO_MIN_BET
+): boolean {
+  if (user.kikiPoints >= minBet) return false;
   if (!user.lastBailoutAt) return true;
   return getIstanbulDayKey(user.lastBailoutAt) !== getIstanbulDayKey(new Date());
 }
@@ -251,12 +261,12 @@ export async function startLobbyRoundNow(roundId: string) {
       nextState.hands = hands;
       nextState.shoe = shoe;
     } else {
-      const resolvedDealer = resolveDealerDraw(dealerCards, shoe);
+      // Everyone holds natural Blackjack — dealer only reveals initial 2 cards
       nextStatus = "SPINNING";
       phaseEndsAt = new Date(now.getTime() + CASINO_BJ_DEALER_MS);
-      nextState.dealerCards = resolvedDealer.dealerCards;
+      nextState.dealerCards = dealerCards;
       nextState.hands = hands;
-      nextState.shoe = resolvedDealer.shoe;
+      nextState.shoe = shoe;
     }
   }
 
@@ -269,16 +279,17 @@ export async function startLobbyRoundNow(roundId: string) {
     },
   });
 
-  if (claimed.count === 1 && entryUpdates.length > 0) {
-    await Promise.all(
-      entryUpdates.map((upd) =>
-        prisma.casinoEntry.update({
-          where: { id: upd.id },
-          data: { handStatus: upd.handStatus },
-        })
-      )
-    );
-  }
+    const blackjackUpdates = entryUpdates.filter((u) => u.handStatus !== "ACTIVE");
+    if (claimed.count === 1 && blackjackUpdates.length > 0) {
+      await Promise.all(
+        blackjackUpdates.map((upd) =>
+          prisma.casinoEntry.update({
+            where: { id: upd.id },
+            data: { handStatus: upd.handStatus },
+          })
+        )
+      );
+    }
 
   return prisma.casinoRound.findUnique({
     where: { id: round.id },
@@ -298,9 +309,11 @@ export async function advanceBlackjackToDealerReveal(roundId: string) {
   const state = parseCasinoState(round.stateJson);
   const dealerCards = state.dealerCards || [];
   const shoe = state.shoe || drawRandomShoe();
-  const anyPlayerAlive = round.entries.some((e) => e.handStatus !== "BUST");
+  const anyPlayerNeedsDealerDraw = round.entries.some(
+    (e) => e.handStatus !== "BUST" && e.handStatus !== "BLACKJACK"
+  );
 
-  const resolvedDealer = anyPlayerAlive
+  const resolvedDealer = anyPlayerNeedsDealerDraw
     ? resolveDealerDraw(dealerCards, shoe)
     : { dealerCards, shoe };
 
@@ -477,7 +490,7 @@ export async function advanceCasinoState(): Promise<{
     }
 
     if (active && active.status === "PLAYING" && active.gameType === "BLACKJACK") {
-      const allDone = active.entries.every((e) => e.handStatus !== "ACTIVE");
+      const allDone = active.entries.every((e) => isBlackjackHandDone(e.handStatus));
       const expired = Boolean(active.phaseEndsAt && now >= active.phaseEndsAt);
       if (allDone || expired) {
         active = await advanceBlackjackToDealerReveal(active.id);

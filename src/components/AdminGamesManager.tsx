@@ -1,8 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Check, Loader2, Plus, Trash2, Trophy, Zap } from "lucide-react";
+import {
+  Bell,
+  Check,
+  Coins,
+  Dices,
+  History,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Trophy,
+  Zap,
+} from "lucide-react";
+import { CASINO_GAME_META, CasinoGameType, CasinoLimitsMap, DEFAULT_CASINO_LIMITS } from "@/lib/casinoEngine";
 import { FLASH_MISSION_PRESETS, FlashMissionData } from "@/lib/flashMission";
+import { LedgerEntryItem } from "@/lib/pointsLedger";
 
 interface MissionTemplateItem {
   id: string;
@@ -14,6 +28,23 @@ interface MissionTemplateItem {
   isApproved: boolean;
   createdBy: { id: string; name: string } | null;
   _count: { assignments: number };
+}
+
+interface AuditUserItem {
+  id: string;
+  name: string;
+  email: string;
+  isAdmin: boolean;
+  kikiPoints: number;
+  baseStart: number;
+  missionsNet: number;
+  flashMissionsTotal: number;
+  boardBonus: number;
+  predictionsNet: number;
+  casinoNet: number;
+  casinoPlays: number;
+  expectedWithoutCasino: number;
+  recentLedger: LedgerEntryItem[];
 }
 
 interface PredictionMarketAdmin {
@@ -56,11 +87,23 @@ export default function AdminGamesManager({
   const [pushBody, setPushBody] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
 
+  const [casinoLimits, setCasinoLimits] = useState<CasinoLimitsMap>(
+    DEFAULT_CASINO_LIMITS
+  );
+  const [savingLimits, setSavingLimits] = useState(false);
+
+  const [auditUsers, setAuditUsers] = useState<AuditUserItem[]>([]);
+  const [auditSearch, setAuditSearch] = useState("");
+  const [editPoints, setEditPoints] = useState<Record<string, string>>({});
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [pointsBusyId, setPointsBusyId] = useState<string | null>(null);
+
   const load = async () => {
-    const [mRes, pRes, fRes] = await Promise.all([
+    const [mRes, pRes, fRes, ptRes] = await Promise.all([
       fetch("/api/admin/2026/missions"),
       fetch("/api/games/predictions"),
       fetch("/api/games/flash-mission", { cache: "no-store" }),
+      fetch("/api/admin/2026/points", { cache: "no-store" }),
     ]);
     if (mRes.ok) {
       const md = await mRes.json();
@@ -76,6 +119,19 @@ export default function AdminGamesManager({
     if (fRes.ok) {
       const fd = await fRes.json();
       setActiveFlash(fd.activeMission || null);
+    }
+    if (ptRes.ok) {
+      const ptd = await ptRes.json();
+      const loadedUsers: AuditUserItem[] = ptd.users || [];
+      setAuditUsers(loadedUsers);
+      const draft: Record<string, string> = {};
+      for (const u of loadedUsers) {
+        draft[u.id] = String(u.kikiPoints);
+      }
+      setEditPoints(draft);
+      if (ptd.casinoLimits) {
+        setCasinoLimits(ptd.casinoLimits);
+      }
     }
   };
 
@@ -230,6 +286,94 @@ export default function AdminGamesManager({
       setPushBusy(false);
     }
   };
+
+  const saveCasinoLimits = async () => {
+    setSavingLimits(true);
+    try {
+      const res = await fetch("/api/admin/2026/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ casinoLimits }),
+      });
+      if (res.ok) {
+        onFlash("Oyun min/max bahis limitleri güncellendi.");
+        load();
+      }
+    } finally {
+      setSavingLimits(false);
+    }
+  };
+
+  const handleSetUserPoints = async (userId: string) => {
+    setPointsBusyId(userId);
+    try {
+      const val = Number(editPoints[userId]);
+      const res = await fetch("/api/admin/2026/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set", userId, kikiPoints: val }),
+      });
+      if (res.ok) {
+        onFlash("Kullanıcının KP bakiyesi güncellendi.");
+        await load();
+      }
+    } finally {
+      setPointsBusyId(null);
+    }
+  };
+
+  const handleResetUserCasino = async (userId: string, name: string) => {
+    if (!confirm(`${name} için kumar kazanç/kayıpları temizlenip görev puanları korunsun mu?`))
+      return;
+    setPointsBusyId(userId);
+    try {
+      const res = await fetch("/api/admin/2026/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_user_casino", userId }),
+      });
+      if (res.ok) {
+        onFlash(`${name} için kumar puanları sıfırlandı, görev puanları korundu.`);
+        await load();
+      }
+    } finally {
+      setPointsBusyId(null);
+    }
+  };
+
+  const handleResetAllCasino = async () => {
+    if (
+      !confirm(
+        "TÜM kullanıcıların kumardan kazandığı/kaybettiği KP farkları sıfırlansın ve sadece başlangıç 1000 KP + görev/flaş/iddia bakiyeleri kalsın mı?"
+      )
+    )
+      return;
+    setPointsBusyId("ALL");
+    try {
+      const res = await fetch("/api/admin/2026/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_all_casino" }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        onFlash(
+          `${d.updatedCount} kullanıcının kumar puanları temizlendi; görev puanları korundu.`
+        );
+        await load();
+      }
+    } finally {
+      setPointsBusyId(null);
+    }
+  };
+
+  const filteredAuditUsers = auditUsers.filter((u) => {
+    const q = auditSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6 mt-6">
@@ -620,6 +764,254 @@ export default function AdminGamesManager({
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* CASINO BET LIMITS PER GAME */}
+      <div className="club-card p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display font-bold text-lg text-[#ECE9E1] flex items-center gap-2">
+              <Dices className="w-4 h-4 text-[#E52E2D]" />
+              Canlı Masa Bahis Limitleri (Min / Max KP)
+            </h2>
+            <p className="text-xs text-[#9A968C] mt-0.5">
+              Görevlerin gölgede kalmaması için her oyunun alt ve üst bahis sınırını buradan belirleyebilirsin.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={savingLimits}
+            onClick={saveCasinoLimits}
+            className="btn-chrome text-xs px-4 py-2 flex items-center gap-1.5"
+          >
+            {savingLimits && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>Limitleri Kaydet</span>
+          </button>
+        </div>
+
+        <div className="grid sm:grid-cols-3 gap-4">
+          {(["ROULETTE", "BLACKJACK", "WHEEL"] as CasinoGameType[]).map(
+            (gt) => (
+              <div
+                key={gt}
+                className="p-4 bg-[#0E0E0D] border border-[#ECE9E1]/15 space-y-3"
+              >
+                <div className="font-mono-code text-xs font-bold text-[#ECE9E1]">
+                  {CASINO_GAME_META[gt].labelTr}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-mono-code text-[10px] text-[#9A968C] mb-1">
+                      Min KP
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5000}
+                      value={casinoLimits[gt].min}
+                      onChange={(e) => {
+                        const minVal = Math.max(1, Number(e.target.value) || 1);
+                        setCasinoLimits((prev) => ({
+                          ...prev,
+                          [gt]: {
+                            min: minVal,
+                            max: Math.max(minVal, prev[gt].max),
+                          },
+                        }));
+                      }}
+                      className="input-club text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-code text-[10px] text-[#9A968C] mb-1">
+                      Max KP
+                    </label>
+                    <input
+                      type="number"
+                      min={casinoLimits[gt].min}
+                      max={5000}
+                      value={casinoLimits[gt].max}
+                      onChange={(e) => {
+                        const maxVal = Math.max(
+                          casinoLimits[gt].min,
+                          Number(e.target.value) || casinoLimits[gt].min
+                        );
+                        setCasinoLimits((prev) => ({
+                          ...prev,
+                          [gt]: { ...prev[gt], max: maxVal },
+                        }));
+                      }}
+                      className="input-club text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+
+      {/* KP AUDIT & ECONOMY CONTROL */}
+      <div className="club-card p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display font-bold text-lg text-[#ECE9E1] flex items-center gap-2">
+              <Coins className="w-4 h-4 text-[#FACC15]" />
+              KP &amp; Ekonomi Denetimi ({auditUsers.length} Hesap)
+            </h2>
+            <p className="text-xs text-[#9A968C] mt-0.5">
+              Herkesin parasının nereden geldiğini gör, test bakiyelerini düzenle veya kumar kazançlarını sıfırla.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={pointsBusyId !== null}
+            onClick={handleResetAllCasino}
+            className="btn-neon text-xs px-4 py-2 flex items-center gap-1.5"
+          >
+            {pointsBusyId === "ALL" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="w-3.5 h-3.5" />
+            )}
+            <span>Tüm Kumar Paralarını Sıfırla (Görevler Kalsın)</span>
+          </button>
+        </div>
+
+        <input
+          type="text"
+          value={auditSearch}
+          onChange={(e) => setAuditSearch(e.target.value)}
+          placeholder="İsim veya e-posta ara..."
+          className="input-club text-xs"
+        />
+
+        <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+          {filteredAuditUsers.map((u) => {
+            const expanded = expandedUserId === u.id;
+            const isBusy = pointsBusyId === u.id;
+            return (
+              <div
+                key={u.id}
+                className="p-3.5 bg-[#0E0E0D] border border-[#ECE9E1]/15 space-y-2.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#ECE9E1] flex items-center gap-2">
+                      <span>{u.name}</span>
+                      {u.isAdmin && (
+                        <span className="font-mono-code text-[9px] px-1.5 py-0.5 border border-[#E52E2D]/50 text-[#E52E2D]">
+                          ADMIN
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-mono-code text-[10px] text-[#9A968C] flex flex-wrap gap-2 mt-1">
+                      <span>Başlangıç: {u.baseStart}</span>
+                      <span>
+                        · Görev: {u.missionsNet >= 0 ? `+${u.missionsNet}` : u.missionsNet}
+                      </span>
+                      <span>· Flaş: +{u.flashMissionsTotal}</span>
+                      <span>
+                        · İddia:{" "}
+                        {u.predictionsNet >= 0
+                          ? `+${u.predictionsNet}`
+                          : u.predictionsNet}
+                      </span>
+                      <span>· Pano: +{u.boardBonus}</span>
+                      <span
+                        className={
+                          u.casinoNet > 0
+                            ? "text-emerald-300"
+                            : u.casinoNet < 0
+                            ? "text-[#f7a8a8]"
+                            : ""
+                        }
+                      >
+                        · Kumar ({u.casinoPlays} el):{" "}
+                        {u.casinoNet >= 0 ? `+${u.casinoNet}` : u.casinoNet}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      value={editPoints[u.id] ?? String(u.kikiPoints)}
+                      onChange={(e) =>
+                        setEditPoints((prev) => ({
+                          ...prev,
+                          [u.id]: e.target.value,
+                        }))
+                      }
+                      className="input-club w-24 text-xs py-1 px-2 text-right font-mono-code"
+                      aria-label={`${u.name} KP`}
+                    />
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleSetUserPoints(u.id)}
+                      className="btn-chrome text-[11px] py-1 px-2.5"
+                    >
+                      {isBusy ? "..." : "Kaydet"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleResetUserCasino(u.id, u.name)}
+                      className="btn-ghost text-[11px] py-1 px-2"
+                      title={`Kumarı sıfırla → ${u.expectedWithoutCasino} KP`}
+                    >
+                      Kumarı Sil ({u.expectedWithoutCasino})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedUserId(expanded ? null : u.id)
+                      }
+                      className="btn-ghost text-[11px] py-1 px-2 flex items-center gap-1"
+                    >
+                      <History className="w-3 h-3" />
+                      <span>{u.recentLedger.length}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {expanded && (
+                  <div className="pt-2 border-t border-[#ECE9E1]/10 space-y-1">
+                    {u.recentLedger.length === 0 ? (
+                      <div className="text-[11px] text-[#9A968C]">
+                        Henüz KP hareketi yok (1.000 KP başlangıç).
+                      </div>
+                    ) : (
+                      u.recentLedger.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-2 text-[11px] font-mono-code py-0.5"
+                        >
+                          <span className="text-[#ECE9E1] truncate">
+                            [{item.kind}] {item.label}
+                          </span>
+                          <span
+                            className={`shrink-0 font-bold ${
+                              item.delta > 0
+                                ? "text-emerald-300"
+                                : item.delta < 0
+                                ? "text-[#f7a8a8]"
+                                : "text-[#9A968C]"
+                            }`}
+                          >
+                            {item.delta > 0 ? `+${item.delta}` : item.delta} KP
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

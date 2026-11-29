@@ -11,8 +11,10 @@ import {
   evaluateBlackjackHand,
   formatRouletteBetLabel,
   getRouletteColor,
+  isBlackjackHandDone,
   mergeRouletteChips,
   mergeWheelChips,
+  parseCasinoLimits,
   validateRouletteChips,
   validateWheelChips,
 } from "../src/lib/casinoEngine";
@@ -110,14 +112,14 @@ test("Festive Wheel has balanced 54 wedges with real casino RTP (<100%) and pays
     JACKPOT: 1,
   });
 
-  // Anti-exploit check: every Wheel target has < 100% expected return (true casino house edge)
+  // Anti-exploit check: every Wheel target has strictly < 93% expected return (true casino house edge)
   for (const [target, count] of Object.entries(counts)) {
     const grossMult =
       WHEEL_SEGMENT_STYLE[target as keyof typeof WHEEL_SEGMENT_STYLE].grossMultiplier;
     const rtp = (count * grossMult) / WHEEL_SEGMENTS.length;
     assert.ok(
-      rtp > 0.75 && rtp < 0.98,
-      `Expected casino RTP in (0.75, 0.98) for ${target}, got ${rtp}`
+      rtp > 0.75 && rtp < 0.93,
+      `Expected casino RTP in (0.75, 0.93) for ${target}, got ${rtp}`
     );
   }
 
@@ -143,8 +145,21 @@ test("Festive Wheel has balanced 54 wedges with real casino RTP (<100%) and pays
   );
   assert.equal(win25.totalBet, 70);
   assert.equal(win25.payout, 20 * WHEEL_SEGMENT_STYLE["25X"].grossMultiplier);
-  assert.equal(win25.payout, 520);
-  assert.equal(win25.netDelta, 450);
+  assert.equal(win25.payout, 500);
+  assert.equal(win25.netDelta, 430);
+
+  const parsedLimits = parseCasinoLimits(
+    JSON.stringify({
+      ROULETTE: { min: 5, max: 80 },
+      BLACKJACK: { min: 50, max: 20 }, // max below min gets clamped to min
+      WHEEL: { min: -5, max: 99999 },
+    })
+  );
+  assert.deepEqual(parsedLimits, {
+    ROULETTE: { min: 5, max: 80 },
+    BLACKJACK: { min: 50, max: 50 },
+    WHEEL: { min: 1, max: 5000 },
+  });
 
   const winJackpot = calculateWheelPayout([{ target: "JACKPOT", amount: 10 }], "JACKPOT");
   assert.equal(winJackpot.payout, 500);
@@ -236,4 +251,12 @@ test("Blackjack 4-deck shoe, hand evaluation (soft/hard/aces/bust), and payouts 
   );
   assert.equal(bustRes.outcome, "LOSE");
   assert.equal(bustRes.payout, 0);
+
+  // Null / undefined / ACTIVE hands must NOT trigger premature dealer reveal
+  assert.equal(isBlackjackHandDone(null), false);
+  assert.equal(isBlackjackHandDone(undefined), false);
+  assert.equal(isBlackjackHandDone("ACTIVE"), false);
+  assert.equal(isBlackjackHandDone("STAND"), true);
+  assert.equal(isBlackjackHandDone("BUST"), true);
+  assert.equal(isBlackjackHandDone("BLACKJACK"), true);
 });

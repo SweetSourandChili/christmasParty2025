@@ -6,6 +6,7 @@ import { getOrCreateEditionSettings } from "@/lib/edition2026";
 import { createNotification } from "@/lib/notifications";
 import { logAction } from "@/lib/serverLogger";
 import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
+import { parseCasinoLimits } from "@/lib/casinoEngine";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -76,6 +77,10 @@ export async function PUT(request: NextRequest) {
         : null;
     if (body.missionsLiveMode !== undefined)
       data.missionsLiveMode = Boolean(body.missionsLiveMode);
+    if (body.casinoLimits !== undefined) {
+      const normalized = parseCasinoLimits(JSON.stringify(body.casinoLimits));
+      data.casinoLimitsJson = JSON.stringify(normalized);
+    }
 
     let triggeredEventCallTitle: string | null = null;
     if (body.clearEventCall === true) {

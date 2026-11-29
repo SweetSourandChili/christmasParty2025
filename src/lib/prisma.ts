@@ -9,6 +9,7 @@ const globalForPrisma = globalThis as unknown as {
   prisma2027v6?: PrismaClient;
   prisma2027v7?: PrismaClient;
   prisma2027v8?: PrismaClient;
+  prisma2027v9?: PrismaClient;
 };
 
 if (globalForPrisma.prisma) {
@@ -39,11 +40,15 @@ if (globalForPrisma.prisma2027v7) {
   globalForPrisma.prisma2027v7.$disconnect().catch(() => {});
   globalForPrisma.prisma2027v7 = undefined;
 }
+if (globalForPrisma.prisma2027v8) {
+  globalForPrisma.prisma2027v8.$disconnect().catch(() => {});
+  globalForPrisma.prisma2027v8 = undefined;
+}
 
-export const prisma = globalForPrisma.prisma2027v8 ?? new PrismaClient();
+export const prisma = globalForPrisma.prisma2027v9 ?? new PrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma2027v8 = prisma;
+  globalForPrisma.prisma2027v9 = prisma;
 }
 
 export default prisma;

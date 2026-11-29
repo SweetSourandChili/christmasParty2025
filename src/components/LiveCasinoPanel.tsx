@@ -26,9 +26,9 @@ import {
 } from "@/components/CasinoVisuals";
 import {
   CASINO_GAME_META,
-  CASINO_MAX_BET,
-  CASINO_MIN_BET,
   CasinoGameType,
+  CasinoLimitsMap,
+  DEFAULT_CASINO_LIMITS,
   PublicCasinoRound,
   RouletteBetChip,
   RouletteBetKind,
@@ -48,10 +48,19 @@ interface CasinoApiResponse {
   lastFinished: PublicCasinoRound | null;
   myPoints: number | null;
   canBailout: boolean;
+  limits?: CasinoLimitsMap;
   currentUserId: string | null;
 }
 
-const CHIP_AMOUNTS = [10, 25, 50, 100, 250] as const;
+const STANDARD_AMOUNTS = [5, 10, 20, 25, 50, 75, 100, 150, 250, 500, 1000] as const;
+
+function buildPresetAmounts(min: number, max: number): number[] {
+  const set = new Set<number>([min, max]);
+  for (const a of STANDARD_AMOUNTS) {
+    if (a >= min && a <= max) set.add(a);
+  }
+  return Array.from(set).sort((a, b) => a - b).slice(0, 6);
+}
 
 const OUTSIDE_ROULETTE_OPTIONS: {
   kind: Exclude<RouletteBetKind, "STRAIGHT">;
@@ -144,6 +153,26 @@ export default function LiveCasinoPanel({
   const lockedGame: CasinoGameType | null =
     activeRound?.status === "LOBBY" ? activeRound.gameType : null;
   const activeTabGame = lockedGame ?? selectedGame;
+  const allLimits = data?.limits || DEFAULT_CASINO_LIMITS;
+  const activeLimit = allLimits[activeTabGame];
+  const presetAmounts = buildPresetAmounts(activeLimit.min, activeLimit.max);
+
+  useEffect(() => {
+    setChipSize((prev) =>
+      prev < activeLimit.min
+        ? activeLimit.min
+        : prev > activeLimit.max
+        ? activeLimit.max
+        : prev
+    );
+    setBjAmount((prev) =>
+      prev < activeLimit.min
+        ? activeLimit.min
+        : prev > activeLimit.max
+        ? activeLimit.max
+        : prev
+    );
+  }, [activeLimit.min, activeLimit.max]);
 
   const syncedNow = nowMs + clockOffsetMs;
 
@@ -264,7 +293,7 @@ export default function LiveCasinoPanel({
           <div className="text-xs text-[#9A968C]">
             Telefondan masa aç veya katıl — oyun{" "}
             <strong className="text-[#ECE9E1]">Salondaki Canlı TV</strong>{" "}
-            ekranında büyüyerek oynanır. Limit: {CASINO_MIN_BET}–{CASINO_MAX_BET} KP/el.
+            ekranında büyüyerek oynanır. Limit: {activeLimit.min}–{activeLimit.max} KP/el.
           </div>
         </div>
         <a
@@ -280,7 +309,7 @@ export default function LiveCasinoPanel({
       {data?.canBailout && (
         <div className="p-4 border border-amber-400/50 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-amber-100">
-            Bakiyen {CASINO_MIN_BET} KP altına düştü! Günde 1 kez ücretsiz{" "}
+            Bakiyen minimum bahis sınırının altına düştü! Günde 1 kez ücretsiz{" "}
             <strong>+200 KP Kurtarma Bonusu</strong> alabilirsin.
           </div>
           <button
@@ -470,6 +499,7 @@ export default function LiveCasinoPanel({
                     activeRound.status === "SPINNING" ||
                     activeRound.status === "RESULT"
                   }
+                  isResult={activeRound.status === "RESULT"}
                   entries={activeRound.entries}
                   compact
                 />
@@ -620,7 +650,7 @@ export default function LiveCasinoPanel({
                 FİŞ DEĞERİ:
               </span>
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
-                {CHIP_AMOUNTS.map((amt) => (
+                {presetAmounts.map((amt) => (
                   <button
                     key={amt}
                     type="button"
@@ -790,7 +820,7 @@ export default function LiveCasinoPanel({
                 BLACKJACK EL BAHİSİ (KAZANÇ 2x · BLACKJACK 2.5x):
               </div>
               <div className="flex flex-wrap gap-2">
-                {[10, 25, 50, 100, 250, 500].map((amt) => (
+                {presetAmounts.map((amt) => (
                   <button
                     key={amt}
                     type="button"
@@ -811,12 +841,18 @@ export default function LiveCasinoPanel({
             </div>
           )}
 
+          {slipTotal > activeLimit.max && (
+            <div className="text-xs font-mono-code text-[#f7a8a8]">
+              Bu oyunda el başına en fazla {activeLimit.max} KP basabilirsin (kupon: {slipTotal} KP).
+            </div>
+          )}
+
           <button
             type="button"
             disabled={
               busy ||
-              slipTotal < CASINO_MIN_BET ||
-              slipTotal > CASINO_MAX_BET ||
+              slipTotal < activeLimit.min ||
+              slipTotal > activeLimit.max ||
               (typeof data?.myPoints === "number" && data.myPoints < slipTotal)
             }
             onClick={handleJoinOrAddBet}

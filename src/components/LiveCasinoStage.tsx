@@ -308,6 +308,7 @@ export default function LiveCasinoStage({
                   activeRound.status === "SPINNING" ||
                   activeRound.status === "RESULT"
                 }
+                isResult={activeRound.status === "RESULT"}
                 entries={activeRound.entries}
                 enableSound
               />

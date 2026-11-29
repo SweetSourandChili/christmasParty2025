@@ -7,8 +7,53 @@ export type CasinoRoundStatus =
   | "FINISHED";
 
 export const CASINO_MIN_BET = 10;
-export const CASINO_MAX_BET = 500;
+export const CASINO_MAX_BET = 100;
 export const CASINO_BAILOUT_AMOUNT = 200;
+
+export interface CasinoBetLimit {
+  min: number;
+  max: number;
+}
+
+export type CasinoLimitsMap = Record<CasinoGameType, CasinoBetLimit>;
+
+export const DEFAULT_CASINO_LIMITS: CasinoLimitsMap = {
+  ROULETTE: { min: 10, max: 100 },
+  BLACKJACK: { min: 10, max: 100 },
+  WHEEL: { min: 10, max: 100 },
+};
+
+export function parseCasinoLimits(
+  json: string | null | undefined
+): CasinoLimitsMap {
+  const clone: CasinoLimitsMap = {
+    ROULETTE: { ...DEFAULT_CASINO_LIMITS.ROULETTE },
+    BLACKJACK: { ...DEFAULT_CASINO_LIMITS.BLACKJACK },
+    WHEEL: { ...DEFAULT_CASINO_LIMITS.WHEEL },
+  };
+  if (!json) return clone;
+  try {
+    const parsed = JSON.parse(json) as Partial<
+      Record<CasinoGameType, Partial<CasinoBetLimit>>
+    >;
+    for (const game of ["ROULETTE", "BLACKJACK", "WHEEL"] as CasinoGameType[]) {
+      const entry = parsed?.[game];
+      if (!entry || typeof entry !== "object") continue;
+      const rawMin = Number(entry.min);
+      const rawMax = Number(entry.max);
+      const min = Number.isFinite(rawMin)
+        ? Math.max(1, Math.min(5000, Math.floor(rawMin)))
+        : clone[game].min;
+      const max = Number.isFinite(rawMax)
+        ? Math.max(min, Math.min(5000, Math.floor(rawMax)))
+        : Math.max(min, clone[game].max);
+      clone[game] = { min, max };
+    }
+    return clone;
+  } catch {
+    return clone;
+  }
+}
 
 export const CASINO_LOBBY_MS = 30_000; // Initial 30s countdown before READY/grace starts
 export const CASINO_GRACE_MS = 45_000; // Extra 45s after 30s while waiting for Ready & latecomers
@@ -241,7 +286,7 @@ export const WHEEL_SEGMENT_STYLE: Record<
     label: "25x",
     color: "#E52E2D",
     text: "#FFFFFF",
-    grossMultiplier: 26,
+    grossMultiplier: 25,
   },
   JACKPOT: {
     label: "🎄50x",
@@ -373,6 +418,16 @@ export interface BlackjackPlayerState {
   cards: PlayingCard[];
   doubled?: boolean;
   outcome?: "WIN" | "BLACKJACK" | "PUSH" | "LOSE";
+}
+
+export function isBlackjackHandDone(
+  handStatus: string | null | undefined
+): boolean {
+  return (
+    handStatus === "STAND" ||
+    handStatus === "BUST" ||
+    handStatus === "BLACKJACK"
+  );
 }
 
 export interface PublicCasinoEntry {

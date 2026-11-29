@@ -278,6 +278,7 @@ model Edition2026Settings {
   gamesPrizeTitle        String    @default("Büyük Ödül & 2027 Şampiyonluk Kupası")
   gamesPrizeDescription  String?
   missionsLiveMode       Boolean   @default(false)
+  casinoLimitsJson       String    @default("{\"ROULETTE\":{\"min\":10,\"max\":100},\"BLACKJACK\":{\"min\":10,\"max\":100},\"WHEEL\":{\"min\":10,\"max\":100}}")
   calledEventId          String?
   calledEventTitle       String?
   calledEventIcon        String?

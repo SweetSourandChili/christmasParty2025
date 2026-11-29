@@ -5,15 +5,15 @@ import prisma from "@/lib/prisma";
 import {
   CASINO_GRACE_MS,
   CASINO_LOBBY_MS,
-  CASINO_MAX_BET,
-  CASINO_MIN_BET,
   CasinoGameType,
   mergeRouletteChips,
   mergeWheelChips,
+  parseCasinoLimits,
   validateRouletteChips,
   validateWheelChips,
 } from "@/lib/casinoEngine";
 import { advanceCasinoState } from "@/lib/casinoServer";
+import { getOrCreateEditionSettings } from "@/lib/edition2026";
 
 export async function POST(request: NextRequest) {
   try {
@@ -50,15 +50,19 @@ export async function POST(request: NextRequest) {
       betPayload = { amount: deltaBet };
     }
 
-    if (!Number.isFinite(deltaBet) || deltaBet < CASINO_MIN_BET) {
+    const settings = await getOrCreateEditionSettings();
+    const limits = parseCasinoLimits(settings.casinoLimitsJson);
+    const gameLimit = limits[gameType];
+
+    if (!Number.isFinite(deltaBet) || deltaBet < gameLimit.min) {
       return NextResponse.json(
-        { error: `En az ${CASINO_MIN_BET} KP bahis oynamalısın` },
+        { error: `Bu oyunda en az ${gameLimit.min} KP bahis oynamalısın` },
         { status: 400 }
       );
     }
-    if (deltaBet > CASINO_MAX_BET) {
+    if (deltaBet > gameLimit.max) {
       return NextResponse.json(
-        { error: `El başına en fazla ${CASINO_MAX_BET} KP basabilirsin` },
+        { error: `Bu oyunda el başına en fazla ${gameLimit.max} KP basabilirsin` },
         { status: 400 }
       );
     }
@@ -95,9 +99,9 @@ export async function POST(request: NextRequest) {
       ? state.activeRound.entries.find((e) => e.userId === session.user.id)
       : null;
 
-    if (existingEntry && existingEntry.betAmount + deltaBet > CASINO_MAX_BET) {
+    if (existingEntry && existingEntry.betAmount + deltaBet > gameLimit.max) {
       return NextResponse.json(
-        { error: `Bu el toplam bahsin ${CASINO_MAX_BET} KP sınırını aşamaz` },
+        { error: `Bu el toplam bahsin ${gameLimit.max} KP sınırını aşamaz` },
         { status: 400 }
       );
     }
@@ -173,6 +177,7 @@ export async function POST(request: NextRequest) {
             betAmount: deltaBet,
             betJson: JSON.stringify(betPayload),
             isReady: false,
+            handStatus: gameType === "BLACKJACK" ? "ACTIVE" : null,
           },
         });
       }

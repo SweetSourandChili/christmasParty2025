@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { evaluateBlackjackHand } from "@/lib/casinoEngine";
+import { evaluateBlackjackHand, isBlackjackHandDone } from "@/lib/casinoEngine";
 import {
   advanceBlackjackToDealerReveal,
   advanceCasinoState,
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
         round.gameType !== "BLACKJACK" ||
         round.status !== "PLAYING" ||
         !entry ||
-        entry.handStatus !== "ACTIVE"
+        (entry.handStatus !== "ACTIVE" && entry.handStatus !== null)
       ) {
         return NextResponse.json(
           { error: "Şu an Blackjack hamlesi yapılamaz" },
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Elin bulunamadı" }, { status: 400 });
       }
 
-      let nextHandStatus: string = entry.handStatus;
+      let nextHandStatus: string = entry.handStatus || "ACTIVE";
 
       if (action === "STAND") {
         nextHandStatus = "STAND";
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
       if (
         refreshed &&
         refreshed.status === "PLAYING" &&
-        refreshed.entries.every((e) => e.handStatus !== "ACTIVE")
+        refreshed.entries.every((e) => isBlackjackHandDone(e.handStatus))
       ) {
         await advanceBlackjackToDealerReveal(round.id);
       }
