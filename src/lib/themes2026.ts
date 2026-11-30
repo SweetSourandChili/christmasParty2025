@@ -1,6 +1,7 @@
 export type ThemeId =
   | "obsidian"
   | "daylight"
+  | "gta6"
   | "doomsday"
   | "dune"
   | "lotr"
@@ -22,7 +23,8 @@ export type EasterEggEffect =
   | "bat"
   | "snow"
   | "matrix"
-  | "coin";
+  | "coin"
+  | "vice";
 
 export interface ThemeEasterEggDef {
   icon: string;
@@ -33,6 +35,13 @@ export interface ThemeEasterEggDef {
   effect: EasterEggEffect;
 }
 
+export interface ThemeGalleryItem {
+  src: string;
+  titleTr: string;
+  titleEn: string;
+  station: string;
+}
+
 export interface ThemeDefinition {
   id: ThemeId;
   nameTr: string;
@@ -41,8 +50,10 @@ export interface ThemeDefinition {
   taglineEn: string;
   badgeLabel: string;
   category: ThemeCategory;
+  featured?: boolean;
   swatches: [string, string, string];
   previewImage?: string;
+  galleryImages?: ThemeGalleryItem[];
   fontFamilyPreview: string;
   keywords: string[];
   easterEgg: ThemeEasterEggDef;
@@ -87,6 +98,64 @@ export const THEMES_2026: ThemeDefinition[] = [
       secretTr: "Gündüz modu açıldı — gece uzarsa ertesi sabah kahvaltısı da burada planlanıyor.",
       secretEn: "Light mode enabled — crisp daylight paper for planning before midnight.",
       effect: "burst",
+    },
+  },
+  {
+    id: "gta6",
+    nameTr: "GTA VI · Vice City",
+    nameEn: "GTA VI · Vice City",
+    taglineTr: "Leonida gün batımı, 3 sahneli Vice City manzarası, Aranma Yıldızları & Radyo HUD",
+    taglineEn: "Leonida sunset, 3-scene Vice City backdrops, Wanted Stars & Radio HUD",
+    badgeLabel: "VICE ’26",
+    category: "retro",
+    featured: true,
+    swatches: ["#110818", "#FF4DA6", "#2EE6D6"],
+    previewImage: "/themes/gta6.png",
+    galleryImages: [
+      {
+        src: "/themes/gta6.png",
+        titleTr: "Vice Gün Batımı Bulvarı",
+        titleEn: "Vice Sunset Blvd",
+        station: "FLASH FM 86",
+      },
+      {
+        src: "/themes/gta6-ocean.png",
+        titleTr: "Leonida Keys Köprüsü",
+        titleEn: "Leonida Keys Causeway",
+        station: "LEONIDA KEYS",
+      },
+      {
+        src: "/themes/gta6-night.png",
+        titleTr: "Ocean Beach Gece Neonları",
+        titleEn: "Ocean Beach Neon",
+        station: "VICE NIGHTS",
+      },
+    ],
+    fontFamilyPreview: "var(--font-theme-gta-display), sans-serif",
+    keywords: [
+      "gta",
+      "gta6",
+      "gta 6",
+      "gta vi",
+      "vice",
+      "vice city",
+      "leonida",
+      "miami",
+      "lucia",
+      "jason",
+      "rockstar",
+      "palmiye",
+      "flamingo",
+    ],
+    easterEgg: {
+      icon: "🌴",
+      labelTr: "Leonida Kartpostalı",
+      labelEn: "Leonida Postcard",
+      secretTr:
+        "GÖREV TAMAMLANDI! Vice City sırrı: sağ üstteki Aranma Yıldızlarını 5★ yapabilir, radyo ile 3 farklı sahneyi değiştirebilir veya bilgisayarda 'hesoyam' / 'leavemealone' yazabilirsin!",
+      secretEn:
+        "MISSION PASSED! Vice secret: crank your Wanted Stars to 5★, switch all 3 scenes via the radio pill, or type 'hesoyam' / 'leavemealone' on desktop!",
+      effect: "vice",
     },
   },
   {

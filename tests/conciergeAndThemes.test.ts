@@ -9,11 +9,15 @@ import {
 } from "../src/lib/chatRateLimit";
 import { askKikiConcierge } from "../src/lib/kikiConcierge";
 
-test("THEMES_2026 exposes 13 unique themes including daylight light mode with valid metadata", () => {
-  assert.equal(THEMES_2026.length, 13);
+test("THEMES_2026 exposes 14 unique themes including daylight and GTA VI Vice City with valid metadata", () => {
+  assert.equal(THEMES_2026.length, 14);
   const ids = new Set(THEMES_2026.map((t) => t.id));
-  assert.equal(ids.size, 13);
+  assert.equal(ids.size, 14);
   assert.equal(getThemeById("daylight").id, "daylight");
+  const gta6 = getThemeById("gta6");
+  assert.equal(gta6.id, "gta6");
+  assert.equal(gta6.easterEgg.effect, "vice");
+  assert.equal(gta6.galleryImages?.length, 3);
   for (const t of THEMES_2026) {
     assert.ok(t.easterEgg.icon.length > 0);
     assert.ok(t.easterEgg.labelTr.length > 0);
@@ -55,6 +59,9 @@ test("askKikiConcierge answers theme, games/casino, pricing, QR, and 2025 archiv
 
   const themeReply = askKikiConcierge("Dune teması yap", ctx);
   assert.deepEqual(themeReply.themeAction, { type: "set_theme", themeId: "dune" });
+
+  const gtaReply = askKikiConcierge("GTA 6 teması yap", ctx);
+  assert.deepEqual(gtaReply.themeAction, { type: "set_theme", themeId: "gta6" });
 
   const pickerReply = askKikiConcierge("Başka tema nasıl seçebilirim", ctx);
   assert.equal(pickerReply.themeAction?.type, "open_picker");

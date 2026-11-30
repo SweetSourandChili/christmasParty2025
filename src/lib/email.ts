@@ -39,6 +39,7 @@ export function escapeEmailHtml(value: string): string {
 
 function pickEmailAccent(swatches: [string, string, string], id: ThemeId): string {
   if (id === "winter") return "#1D4D4F";
+  if (id === "gta6") return "#E02E8A";
   if (id === "cyberpunk") return "#D92662";
   if (id === "pixel") return "#0284C7";
   if (id === "matrix") return "#15803D";
@@ -85,7 +86,7 @@ export function buildWelcomeEmail({
     "",
     "Geceyi birlikte planlamak, muhabbeti büyütmek ve herkesin kolayca takip edebileceği sıcak bir alan oluşturmak için bu siteyi hazırladık. İçeride şimdiden ufak oyunlar, tahminler, sana özel 2027 yeni yıl mesajın ve akşamın programı hazır.",
     "",
-    `Bu mail sana rastgele ${themeName} havasıyla geldi — ama sitede birbirinden farklı 12 tema var. Siteye girip kendi tarzına en yakın tasarımı seçebilir, yerini ayırtıp detaylara göz atabilirsin.`,
+    `Bu mail sana rastgele ${themeName} havasıyla geldi — ama sitede birbirinden farklı ${THEMES_2026.length} tema var. Siteye girip kendi tarzına en yakın tasarımı seçebilir, yerini ayırtıp detaylara göz atabilirsin.`,
     "",
     `Siteye gir ve tasarımını seç: ${baseUrl}`,
     "",
@@ -124,7 +125,7 @@ export function buildWelcomeEmail({
         ${safeIcon} Bugünkü rastgele havan: ${safeThemeName}
       </div>
       <div style="color:#5B5750;font-size:13px;">
-        ${safeTagline}. Bu mail sana rastgele bu temayla geldi — ama sitede 12 farklı tema var. Siteye girip kendi tarzına en yakın tasarımı seçebilirsin.
+        ${safeTagline}. Bu mail sana rastgele bu temayla geldi — ama sitede ${THEMES_2026.length} farklı tema var. Siteye girip kendi tarzına en yakın tasarımı seçebilirsin.
       </div>
     </div>
 

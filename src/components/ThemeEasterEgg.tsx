@@ -6,7 +6,12 @@ import { Palette, Sparkles, X } from "lucide-react";
 import { useTheme2026 } from "@/components/ThemeProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { THEMES_2026, ThemeDefinition } from "@/lib/themes2026";
-import { playCasinoWin, playCoinTick } from "@/lib/soundFx";
+import {
+  playCasinoWin,
+  playCoinTick,
+  playGtaMissionPassed,
+} from "@/lib/soundFx";
+import { dispatchGtaMissionPassed } from "@/components/Gta6Overlay";
 
 const FOUND_EGGS_KEY = "kiki27_found_theme_eggs_v1";
 const EGG_EVENT_NAME = "kiki27:open-theme-egg";
@@ -79,14 +84,21 @@ export default function ThemeEasterEgg() {
       } catch {
         // silent
       }
-      if (isNew) {
+      if (activeTheme.easterEgg.effect === "vice") {
+        playGtaMissionPassed();
+        dispatchGtaMissionPassed(
+          language === "tr"
+            ? "SAYGI + · LEONİDA KARTPOSTALI"
+            : "RESPECT + · LEONIDA POSTCARD"
+        );
+      } else if (isNew) {
         playCasinoWin();
       } else {
         playCoinTick();
       }
       return next;
     });
-  }, [activeTheme]);
+  }, [activeTheme, language]);
 
   useEffect(() => {
     const handler = () => openRelic();

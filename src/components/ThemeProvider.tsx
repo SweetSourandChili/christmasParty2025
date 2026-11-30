@@ -15,7 +15,7 @@ import { playThemeShift } from "@/lib/soundFx";
 const THEME_STORAGE_KEY = "kiki26_theme_id";
 const BG_STORAGE_KEY = "kiki26_bg_enabled";
 
-export type TransitionMode = "portal" | "pixel" | "curtain";
+export type TransitionMode = "portal" | "pixel" | "curtain" | "vice";
 
 export interface ThemeTransitionState {
   targetTheme: ThemeDefinition;
@@ -24,6 +24,7 @@ export interface ThemeTransitionState {
 }
 
 function getTransitionMode(id: ThemeId): TransitionMode {
+  if (id === "gta6") return "vice";
   if (id === "doomsday" || id === "lotr" || id === "stranger") return "portal";
   if (id === "pixel" || id === "arcade" || id === "cyberpunk" || id === "matrix") {
     return "pixel";

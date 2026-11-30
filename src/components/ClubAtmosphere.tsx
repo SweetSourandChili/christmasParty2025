@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme2026 } from "@/components/ThemeProvider";
+import { GTA6_SCENE_EVENT } from "@/components/Gta6Overlay";
 
 interface SeedParticle {
   id: number;
@@ -122,34 +123,89 @@ function MatrixRainCanvas() {
 export default function ClubAtmosphere() {
   const pathname = usePathname();
   const { themeId, bgEnabled, activeTheme } = useTheme2026();
+  const [gtaSceneIdx, setGtaSceneIdx] = useState(0);
+
+  const isGtaActive = bgEnabled && themeId === "gta6";
+
+  useEffect(() => {
+    if (!isGtaActive) return;
+
+    const handleSceneEvent = (e: Event) => {
+      const idx = (e as CustomEvent<{ index?: number }>).detail?.index;
+      if (typeof idx === "number") {
+        setGtaSceneIdx(idx % 3);
+      }
+    };
+
+    window.addEventListener(GTA6_SCENE_EVENT, handleSceneEvent);
+    const interval = setInterval(() => {
+      setGtaSceneIdx((prev) => {
+        const next = (prev + 1) % 3;
+        window.dispatchEvent(
+          new CustomEvent(GTA6_SCENE_EVENT, { detail: { index: next } })
+        );
+        return next;
+      });
+    }, 24_000);
+
+    return () => {
+      window.removeEventListener(GTA6_SCENE_EVENT, handleSceneEvent);
+      clearInterval(interval);
+    };
+  }, [isGtaActive]);
 
   if (pathname?.startsWith("/2025")) {
     return null;
   }
 
   const active = bgEnabled ? themeId : "obsidian";
+  const gtaSlides = activeTheme.galleryImages || [];
 
   return (
     <div
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Generated High-Resolution Widescreen Artwork Layer (for custom themes) */}
-      {active !== "obsidian" && activeTheme.previewImage && (
+      {/* GTA VI Multi-Scene Crossfading Vice City Artwork */}
+      {active === "gta6" && gtaSlides.length > 0 ? (
         <>
-          <img
-            src={activeTheme.previewImage}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover opacity-45 transition-opacity duration-500"
-          />
+          {gtaSlides.map((slide, idx) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt=""
+              className={`absolute inset-0 w-full h-full object-cover gta-ken-burns transition-opacity duration-1000 ${
+                idx === gtaSceneIdx % gtaSlides.length ? "opacity-55" : "opacity-0"
+              }`}
+            />
+          ))}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--bg-ink) 74%, transparent) 0%, color-mix(in srgb, var(--bg-ink) 52%, transparent) 48%, color-mix(in srgb, var(--bg-ink) 88%, transparent) 100%)",
+                "linear-gradient(180deg, rgba(17,8,24,0.72) 0%, rgba(17,8,24,0.44) 48%, rgba(17,8,24,0.88) 100%)",
             }}
           />
         </>
+      ) : (
+        /* Generated High-Resolution Widescreen Artwork Layer (for custom themes) */
+        active !== "obsidian" &&
+        activeTheme.previewImage && (
+          <>
+            <img
+              src={activeTheme.previewImage}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover opacity-45 transition-opacity duration-500"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--bg-ink) 74%, transparent) 0%, color-mix(in srgb, var(--bg-ink) 52%, transparent) 48%, color-mix(in srgb, var(--bg-ink) 88%, transparent) 100%)",
+              }}
+            />
+          </>
+        )
       )}
 
       {/* Subtle 35mm Film Grain always present */}
@@ -468,6 +524,55 @@ export default function ClubAtmosphere() {
               }}
             />
           ))}
+        </>
+      )}
+
+      {active === "gta6" && (
+        <>
+          {/* Warm Vice City tropical twilight horizon glow */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-[42vh] opacity-40"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 100%, rgba(255,77,166,0.28) 0%, rgba(255,138,76,0.14) 38%, rgba(46,230,214,0.08) 65%, transparent 100%)",
+            }}
+          />
+
+          {/* Swaying outer-corner palm silhouettes (never block center UI) */}
+          <svg
+            viewBox="0 0 220 260"
+            className="hidden sm:block absolute -left-8 -bottom-6 w-52 h-64 opacity-[0.22] gta-palm-sway origin-bottom-left text-[#090311]"
+            fill="currentColor"
+          >
+            <path d="M18 260 C28 190 42 135 66 84 C60 86 52 92 48 96 C58 76 74 62 94 56 C86 44 70 36 52 38 C76 26 98 30 114 48 C124 30 144 20 166 24 C146 32 134 44 128 58 C148 50 172 52 192 66 C166 64 146 70 130 82 C152 84 172 96 184 114 C162 104 140 98 118 98 C128 114 132 132 130 150 C118 130 104 112 88 96 C66 145 50 200 42 260 Z" />
+          </svg>
+          <svg
+            viewBox="0 0 220 260"
+            className="hidden sm:block absolute -right-8 -bottom-6 w-52 h-64 opacity-[0.22] gta-palm-sway origin-bottom-right text-[#090311] -scale-x-100"
+            fill="currentColor"
+          >
+            <path d="M18 260 C28 190 42 135 66 84 C60 86 52 92 48 96 C58 76 74 62 94 56 C86 44 70 36 52 38 C76 26 98 30 114 48 C124 30 144 20 166 24 C146 32 134 44 128 58 C148 50 172 52 192 66 C166 64 146 70 130 82 C152 84 172 96 184 114 C162 104 140 98 118 98 C128 114 132 132 130 150 C118 130 104 112 88 96 C66 145 50 200 42 260 Z" />
+          </svg>
+
+          {/* Vice sunset bokeh particles (pink, golden peach, turquoise) */}
+          {SPARKS.map((p) => {
+            const colors = ["#FF4DA6", "#FFD166", "#2EE6D6"];
+            return (
+              <span
+                key={p.id}
+                className="absolute bottom-0 rounded-full theme-float-up"
+                style={{
+                  left: p.left,
+                  width: `${p.size + 1}px`,
+                  height: `${p.size + 1}px`,
+                  backgroundColor: colors[p.id % colors.length],
+                  animationDuration: p.duration,
+                  animationDelay: p.delay,
+                  opacity: p.opacity * 0.65,
+                }}
+              />
+            );
+          })}
         </>
       )}
     </div>

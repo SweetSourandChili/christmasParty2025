@@ -147,7 +147,11 @@ export default function ThemeSwitcher() {
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { id: "all", tr: "Tümü (13)", en: "All (13)" },
+                      {
+                        id: "all",
+                        tr: `Tümü (${THEMES_2026.length})`,
+                        en: `All (${THEMES_2026.length})`,
+                      },
                       { id: "cinema", tr: "Sinema & Evren", en: "Cinema & Lore" },
                       { id: "retro", tr: "Retro & Oyun", en: "Retro & Game" },
                       { id: "holiday", tr: "Gece & Yılbaşı", en: "Night & Holiday" },
@@ -186,8 +190,12 @@ export default function ThemeSwitcher() {
                         onClick={() => {
                           setThemeId(t.id);
                         }}
-                        className={`text-left p-3 border transition cursor-pointer flex flex-col justify-between ${
-                          isSelected
+                        className={`text-left p-3 border transition cursor-pointer flex flex-col justify-between relative ${
+                          t.featured
+                            ? isSelected
+                              ? "border-[#FF4DA6] bg-gradient-to-br from-[#FF4DA6]/20 via-[#1b1026] to-[#2EE6D6]/15 ring-1 ring-[#2EE6D6]/50"
+                              : "border-[#FF4DA6]/60 hover:border-[#2EE6D6] bg-gradient-to-br from-[#FF4DA6]/12 via-[#17121e] to-[#2EE6D6]/10"
+                            : isSelected
                             ? "border-white bg-white/[0.08]"
                             : "border-white/15 hover:border-white/45 bg-[#171715]"
                         }`}
@@ -209,14 +217,21 @@ export default function ThemeSwitcher() {
                             )}
                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20" />
 
-                            <div className="relative z-10 flex items-center justify-between">
-                              <span
-                                className="px-1.5 py-0.5 text-[9px] font-mono tracking-widest border border-white/20 bg-black/70 text-[#F4F1EA]"
-                              >
-                                {t.badgeLabel}
-                              </span>
+                            <div className="relative z-10 flex items-center justify-between gap-1">
+                              <div className="flex items-center gap-1 flex-wrap">
+                                <span
+                                  className="px-1.5 py-0.5 text-[9px] font-mono tracking-widest border border-white/20 bg-black/70 text-[#F4F1EA]"
+                                >
+                                  {t.badgeLabel}
+                                </span>
+                                {t.featured && (
+                                  <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-wider bg-gradient-to-r from-[#FF4DA6] to-[#FFD166] text-[#110818]">
+                                    {language === "tr" ? "★ ÖZEL · 3 SAHNE" : "★ FEATURED · 3 SCENES"}
+                                  </span>
+                                )}
+                              </div>
                               {isSelected && (
-                                <span className="px-1.5 py-0.5 bg-emerald-500 text-black text-[9px] font-mono font-bold flex items-center gap-1">
+                                <span className="px-1.5 py-0.5 bg-emerald-500 text-black text-[9px] font-mono font-bold flex items-center gap-1 shrink-0">
                                   <Check className="w-3 h-3" />
                                   AKTİF
                                 </span>

@@ -14,6 +14,7 @@ import NavigationProgress from "@/components/NavigationProgress";
 import SmartGuideNudge from "@/components/SmartGuideNudge";
 import KikiConcierge from "@/components/KikiConcierge";
 import ThemeEasterEgg from "@/components/ThemeEasterEgg";
+import Gta6Overlay from "@/components/Gta6Overlay";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import InstallAppBanner from "@/components/InstallAppBanner";
 import SiteFooter from "@/components/SiteFooter";
@@ -58,7 +59,7 @@ export default function RootLayout({
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bricolage+Grotesque:wght@200..800&family=Chakra+Petch:wght@400;500;600;700&family=Cinzel:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Lora:wght@400..700&family=Oxanium:wght@400..700&family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&family=VT323&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Audiowide&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bricolage+Grotesque:wght@200..800&family=Chakra+Petch:wght@400;500;600;700&family=Cinzel:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Lora:wght@400..700&family=Outfit:wght@400;500;600;700&family=Oxanium:wght@400..700&family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&family=VT323&display=swap"
         />
       </head>
       <body className="antialiased">
@@ -86,6 +87,9 @@ export default function RootLayout({
               </Suspense>
               <Suspense fallback={null}>
                 <ThemeEasterEgg />
+              </Suspense>
+              <Suspense fallback={null}>
+                <Gta6Overlay />
               </Suspense>
               <MobileBottomNav />
               <SiteFooter />

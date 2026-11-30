@@ -141,6 +141,53 @@ export default function ThemeTransitionOverlay() {
           </div>
         </>
       )}
+
+      {mode === "vice" && (
+        <>
+          <div
+            className="absolute inset-0 theme-curtain-fade"
+            style={{
+              background:
+                "linear-gradient(135deg, #110818 0%, #3a113b 42%, #ff4da6 74%, #2ee6d6 100%)",
+            }}
+          />
+          <div
+            className="absolute -inset-x-24 top-1/3 h-28 -rotate-6 opacity-35 theme-band-sweep"
+            style={{
+              background:
+                "linear-gradient(90deg, transparent 0%, #ffd166 45%, #2ee6d6 100%)",
+            }}
+          />
+          <div
+            lang="en"
+            className="absolute inset-0 flex items-center justify-center font-extrabold italic select-none opacity-20 tracking-tight theme-portal-expand"
+            style={{
+              fontFamily: "var(--font-theme-gta-display), sans-serif",
+              fontSize: "min(44vw, 340px)",
+              color: "#2ee6d6",
+              textShadow: "0 0 50px rgba(255,77,166,0.7)",
+            }}
+          >
+            VI
+          </div>
+          <div className="relative z-10 text-center px-6 theme-title-flash">
+            <div
+              lang="en"
+              className="text-xs font-mono tracking-[0.36em] uppercase mb-2 text-[#2ee6d6] drop-shadow"
+            >
+              WELCOME TO VICE CITY · LEONIDA
+            </div>
+            <div
+              lang="en"
+              className="text-4xl sm:text-6xl font-extrabold italic uppercase text-white tracking-wide drop-shadow-[0_4px_24px_rgba(255,77,166,0.8)]"
+              style={{ fontFamily: "var(--font-theme-gta-display), sans-serif" }}
+            >
+              GTA VI · VICE ’27
+            </div>
+            <div className="mx-auto mt-3 h-1 w-36 bg-gradient-to-r from-[#ff4da6] via-[#ffd166] to-[#2ee6d6]" />
+          </div>
+        </>
+      )}
     </div>,
     document.body
   );
