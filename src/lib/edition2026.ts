@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
 import {
   calculateUserPricing,
   HOUSE_EXPENSE_NOTE_EN,
@@ -14,10 +15,10 @@ export async function getOrCreateEditionSettings() {
       data: {
         eventTitle: "kiki ’27 — Yeni Yıl Evi",
         eventDate: "2026-12-31T20:00:00+03:00",
-        venueTitle: "Yılbaşı Evi · Ankara",
-        venueAddress: "Adres kesinleşince burada paylaşılır",
+        venueTitle: "Yılbaşı Evi · Gölbaşı, Ankara",
+        venueAddress: "Gölbaşı, Ankara — Eymir doğu girişine 1 km",
         venueTeaser:
-          "İki katlı ev, sağlam ses sistemi, teras ve ertesi gün kahvaltısına kadar bizim.",
+          "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede — hep birlikte kalacağımız ev, sağlam ses sistemi ve sabah kahvaltısına kadar bizim.",
         baseExpensePrice: 300,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
@@ -37,7 +38,7 @@ export async function getOrCreateEditionSettings() {
           },
         ]),
         paymentNote:
-          "Ortak masraf payını gönderirken açıklama kısmına adını yazman yeterli; onaylandığında evin açık adresi ve Google Maps konumu Katılım Kartım ekranında açılır.",
+          "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak. Şimdilik sadece gelmen ve keyfine bakman yeterli.",
         secretSantaBudget: "500 ₺",
       },
     });
@@ -62,7 +63,7 @@ export async function getPricingContext() {
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
     prisma.enrollment2026.findMany({
-      where: { completed: true },
+      where: { completed: true, user: ACTIVE_2026_USER_WHERE },
       select: { userId: true, stayTierId: true },
     }),
   ]);

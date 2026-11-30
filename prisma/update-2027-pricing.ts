@@ -52,11 +52,12 @@ async function main() {
   const gamesPrizeTitle = "Büyük Ödül & 2027 Şampiyonluk Kupası";
   const gamesPrizeDescription =
     "31 Aralık gecesi 03:00 itibarıyla KIKI Puanı lideri büyük ödül ve şampiyonluk kupasının sahibi oluyor. Canlı Masa (Rulet, Blackjack 21, Çarkıfelek), İddia Borsası ve Gizli Görevler ile KP topla. İstersen 200 ₺ KP Oyunları Büyük Ödül Havuzu'na katılabilir, katılmadan da tüm oyunları oynayabilirsin.";
-  const venueTitle = "Yılbaşı Evi · Ankara";
+  const venueTitle = "Yılbaşı Evi · Gölbaşı, Ankara";
+  const venueAddress = "Gölbaşı, Ankara — Eymir doğu girişine 1 km";
   const venueTeaser =
-    "Hep birlikte kalacağımız ev, sağlam ses sistemi, sabah kahvaltısına kadar bizim.";
+    "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede — hep birlikte kalacağımız ev, sağlam ses sistemi ve sabah kahvaltısına kadar bizim.";
   const paymentNote =
-    "Ortak masraf payını gönderirken açıklama kısmına adını yazman yeterli; onaylanınca evin açık konumu ve Google Maps linki Katılım Kartım ekranında açılır.";
+    "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak. Şimdilik sadece gelmen ve keyfine bakman yeterli.";
 
   const settings = await prisma.edition2026Settings.findFirst();
   if (settings) {
@@ -64,6 +65,7 @@ async function main() {
       where: { id: settings.id },
       data: {
         venueTitle,
+        venueAddress,
         venueTeaser,
         baseExpensePrice: 300,
         housePricingMode: "TBA",
@@ -81,6 +83,7 @@ async function main() {
     const created = await prisma.edition2026Settings.create({
       data: {
         venueTitle,
+        venueAddress,
         venueTeaser,
         baseExpensePrice: 300,
         housePricingMode: "TBA",
@@ -95,6 +98,15 @@ async function main() {
     });
     console.log("Created Edition2026Settings:", created.id);
   }
+
+  const activatedPending = await prisma.enrollment2026.updateMany({
+    where: { ticketStatus: "PAYMENT_PENDING" },
+    data: { ticketStatus: "ACTIVATED", paymentConfirmedAt: new Date() },
+  });
+  console.log(
+    "Migrated PAYMENT_PENDING enrollments to ACTIVATED:",
+    activatedPending.count
+  );
 
   await prisma.boardNote.updateMany({
     where: { content: { contains: "içecek payını bizden" } },

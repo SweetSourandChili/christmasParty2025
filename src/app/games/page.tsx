@@ -286,7 +286,7 @@ function GamesContent() {
       setSuggestOpen(false);
       showToast(
         true,
-        "Görev fikrin alındı! Onaylanıp başka biri yaptığında +50 KP kazanırsın."
+        "Görev fikrin admin onayına gönderildi! Onaylandığında 31 Aralık gecesi görev havuzuna eklenecek; başka biri yaptığında sana +50 KP yazılır."
       );
       fetchAll();
     }

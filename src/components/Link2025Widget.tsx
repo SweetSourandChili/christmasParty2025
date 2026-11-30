@@ -62,8 +62,8 @@ export default function Link2025Widget({
         type: "ok",
         text:
           language === "tr"
-            ? "Doğrulama kodu hazır (520260)."
-            : "Verification code ready (520260).",
+            ? "E-posta adresine 6 haneli doğrulama kodu gönderildi."
+            : "A 6-digit verification code was sent to your email.",
       });
     } catch (err: unknown) {
       setMsg({
@@ -215,7 +215,7 @@ export default function Link2025Widget({
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="520260"
+                placeholder="123456"
                 className="input-club text-sm flex-1"
                 required
               />

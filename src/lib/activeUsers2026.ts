@@ -14,9 +14,18 @@ export const NOT_ARCHIVED_2025_WHERE: Prisma.UserWhereInput = {
   ],
 };
 
+export const NOT_DEACTIVATED_WHERE: Prisma.UserWhereInput = {
+  OR: [
+    { isDeactivated: false },
+    { isDeactivated: null },
+    { isDeactivated: { isSet: false } },
+  ],
+};
+
 export const ACTIVE_2026_USER_WHERE: Prisma.UserWhereInput = {
   AND: [
     NOT_ARCHIVED_2025_WHERE,
+    NOT_DEACTIVATED_WHERE,
     {
       OR: [
         { lastLogin2026At: { isSet: true, not: null } },

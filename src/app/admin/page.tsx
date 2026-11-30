@@ -103,6 +103,13 @@ interface AdminOverview {
     } | null;
     breakdown: PricingBreakdown;
   }[];
+  deactivatedUsers?: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    createdAt: string;
+  }[];
 }
 
 interface PollItem {
@@ -282,6 +289,37 @@ export default function Admin2026Page() {
     if (res.ok) {
       flash("Bodyguard role updated");
       fetchAll();
+    }
+  };
+
+  const handleToggleDeactivate = async (
+    userId: string,
+    userName: string,
+    action: "deactivate" | "reactivate"
+  ) => {
+    if (
+      action === "deactivate" &&
+      !window.confirm(
+        `${userName} hesabını deaktive etmek istiyor musun? Girişi ve 2027 listelerindeki görünürlüğü kapanır; geri açılabilir.`
+      )
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/admin/2026/users/${userId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      flash(
+        action === "deactivate"
+          ? `${userName} deaktive edildi`
+          : `${userName} tekrar aktifleştirildi`
+      );
+      fetchAll();
+    } else {
+      flash(d.error || "İşlem başarısız");
     }
   };
 
@@ -919,22 +957,69 @@ export default function Admin2026Page() {
                     </select>
                   </td>
                   <td className="py-3">
-                    <button
-                      onClick={() => handleToggleBodyguard(g.id, g.isBodyguard)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-mono-code cursor-pointer ${
-                        g.isBodyguard
-                          ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/40"
-                          : "bg-white/5 text-slate-400"
-                      }`}
-                    >
-                      <Shield className="w-3 h-3 inline mr-1" />
-                      {g.isBodyguard ? "Bodyguard" : "Guest"}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        onClick={() => handleToggleBodyguard(g.id, g.isBodyguard)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono-code cursor-pointer ${
+                          g.isBodyguard
+                            ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/40"
+                            : "bg-white/5 text-slate-400"
+                        }`}
+                      >
+                        <Shield className="w-3 h-3 inline mr-1" />
+                        {g.isBodyguard ? "Bodyguard" : "Guest"}
+                      </button>
+                      {!g.isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleDeactivate(g.id, g.name, "deactivate")
+                          }
+                          className="px-2.5 py-1 rounded-lg text-xs font-mono-code bg-[#E52E2D]/15 text-[#f7a8a8] border border-[#E52E2D]/35 hover:bg-[#E52E2D]/25 cursor-pointer"
+                        >
+                          Deaktive Et
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          {data.deactivatedUsers && data.deactivatedUsers.length > 0 && (
+            <div className="pt-4 border-t border-white/10 space-y-2.5">
+              <div className="font-mono-code text-xs uppercase text-[#9A968C]">
+                Deaktive Edilmiş Hesaplar ({data.deactivatedUsers.length})
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {data.deactivatedUsers.map((du) => (
+                  <div
+                    key={du.id}
+                    className="p-3 border border-white/10 bg-black/30 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {du.name}
+                      </div>
+                      <div className="text-[11px] font-mono-code text-slate-400 truncate">
+                        {du.email}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleToggleDeactivate(du.id, du.name, "reactivate")
+                      }
+                      className="px-2.5 py-1 text-[11px] font-mono-code border border-emerald-400/40 text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 shrink-0 cursor-pointer"
+                    >
+                      Aktifleştir
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -80,10 +80,12 @@ export async function GET() {
         note: ctx.settings.paymentNote,
         venueTitle: ctx.settings.venueTitle,
         venueAddress:
+          ensuredEnrollment.completed ||
           ensuredEnrollment.ticketStatus === "ACTIVATED"
             ? ctx.settings.venueAddress
             : null,
         venueMapsUrl:
+          ensuredEnrollment.completed ||
           ensuredEnrollment.ticketStatus === "ACTIVATED"
             ? ctx.settings.venueMapsUrl
             : null,

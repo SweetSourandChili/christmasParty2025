@@ -9,6 +9,7 @@ import { getDisplayEnrolledCount } from "@/lib/guestCount";
 import {
   ACTIVE_2026_USER_WHERE,
   DORMANT_2025_USER_WHERE,
+  NOT_ARCHIVED_2025_WHERE,
 } from "@/lib/activeUsers2026";
 
 export async function GET() {
@@ -24,6 +25,7 @@ export async function GET() {
     const [
       ctx,
       users,
+      deactivatedUsers,
       dormant2025Count,
       santaCount,
       postsCount,
@@ -42,6 +44,17 @@ export async function GET() {
           oauthAccounts: { select: { provider: true } },
         },
         orderBy: { createdAt: "desc" },
+      }),
+      prisma.user.findMany({
+        where: { isDeactivated: true, ...NOT_ARCHIVED_2025_WHERE },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          createdAt: true,
+        },
+        orderBy: { updatedAt: "desc" },
       }),
       prisma.user.count({ where: DORMANT_2025_USER_WHERE }),
       prisma.secretSantaParticipant.count({ where: { optedIn: true } }),
@@ -134,6 +147,13 @@ export async function GET() {
       },
       events: eventBreakdown,
       guests: guestRows,
+      deactivatedUsers: deactivatedUsers.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        phone: formatDisplayPhone(u.phone),
+        createdAt: u.createdAt,
+      })),
     });
   } catch (error) {
     console.error("GET admin 2026 overview error:", error);

@@ -31,6 +31,8 @@ function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
   const [error, setError] = useState("");
+  const [resendInfo, setResendInfo] = useState("");
+  const [resending, setResending] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -75,6 +77,33 @@ function RegisterForm() {
       setError(mapAuthError(null, language));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setError("");
+    setResendInfo("");
+    setResending(true);
+    try {
+      const res = await fetch("/api/auth/send-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(mapAuthError(data.error, language));
+        return;
+      }
+      setResendInfo(
+        language === "tr"
+          ? "Yeni doğrulama kodu e-postana gönderildi."
+          : "A new verification code was sent to your email."
+      );
+    } catch {
+      setError(mapAuthError(null, language));
+    } finally {
+      setResending(false);
     }
   };
 
@@ -279,23 +308,44 @@ function RegisterForm() {
         <form onSubmit={handleRegister} className="space-y-4">
           <div className="p-3.5 border border-[#ECE9E1]/20 bg-[#0E0E0D] text-xs text-[#ECE9E1]">
             <div className="font-semibold">{email}</div>
-            <div className="text-[#9A968C] mt-1">
+            <div className="text-[#9A968C] mt-1 leading-relaxed">
               {language === "tr"
-                ? "Şimdilik doğrulama kodu olarak şunu yaz: "
-                : "Temporary verification code: "}
-              <strong className="font-mono-code text-[#ECE9E1]">520260</strong>
+                ? "E-posta adresine 6 haneli bir doğrulama kodu gönderdik. Gelen kutunda göremezsen Spam / Gereksiz klasörüne de göz at."
+                : "We sent a 6-digit verification code to your email. If it’s not in your inbox after a minute, check Spam / Junk."}
             </div>
+            {resendInfo && (
+              <div className="text-emerald-400 mt-1.5 font-mono-code text-[11px]">
+                ✓ {resendInfo}
+              </div>
+            )}
           </div>
 
           <div>
-            <label className="block font-mono-code text-[11px] uppercase text-[#9A968C] mb-1.5">
-              {language === "tr" ? "Doğrulama Kodu" : "Verification Code"}
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block font-mono-code text-[11px] uppercase text-[#9A968C]">
+                {language === "tr" ? "Doğrulama Kodu" : "Verification Code"}
+              </label>
+              <button
+                type="button"
+                onClick={handleResendCode}
+                disabled={resending || loading}
+                className="text-[11px] font-mono-code text-[#ECE9E1] hover:text-[#E52E2D] underline underline-offset-4 cursor-pointer disabled:opacity-50"
+              >
+                {resending
+                  ? language === "tr"
+                    ? "Gönderiliyor..."
+                    : "Sending..."
+                  : language === "tr"
+                  ? "Kodu tekrar gönder"
+                  : "Resend code"}
+              </button>
+            </div>
             <input
               type="text"
+              inputMode="numeric"
               value={verificationCode}
               onChange={(e) => setVerificationCode(e.target.value)}
-              placeholder="520260"
+              placeholder="123456"
               className="input-club text-center font-mono-code text-xl tracking-[0.35em]"
               maxLength={6}
               required

@@ -45,6 +45,10 @@ const providers: NextAuthOptions["providers"] = [
         throw new Error("USER_NOT_FOUND");
       }
 
+      if (user.isDeactivated) {
+        throw new Error("ACCOUNT_DEACTIVATED");
+      }
+
       if (!user.password) {
         throw new Error("OAUTH_ONLY");
       }
@@ -186,7 +190,7 @@ export const authOptions: NextAuthOptions = {
       });
 
       if (existingOAuth) {
-        if (existingOAuth.user.archived2025) {
+        if (existingOAuth.user.archived2025 || existingOAuth.user.isDeactivated) {
           return false;
         }
         await prisma.user.update({
@@ -211,6 +215,9 @@ export const authOptions: NextAuthOptions = {
         const existingByEmail = await findUserByEmailSafe(user.email);
 
         if (existingByEmail) {
+          if (existingByEmail.isDeactivated) {
+            return false;
+          }
           await prisma.oAuthAccount.create({
             data: {
               userId: existingByEmail.id,

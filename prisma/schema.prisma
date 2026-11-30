@@ -27,6 +27,7 @@ model User {
   edition2025Member Boolean   @default(false)
   lastLogin2026At   DateTime?
   archived2025      Boolean?  @default(false)
+  isDeactivated     Boolean?  @default(false)
   legacy2025Email   String?
   kikiPoints        Int       @default(1000)
   lastBailoutAt     DateTime?

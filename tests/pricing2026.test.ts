@@ -324,8 +324,8 @@ test("calculateUserPricing keeps house expense pending (by headcount) in TBA and
 
 test("formatTicketStatusLabel converts internal enum codes into friendly TR/EN labels", () => {
   assert.equal(formatTicketStatusLabel("ACTIVATED", "tr"), "ONAYLANDI ✓");
-  assert.equal(formatTicketStatusLabel("PAYMENT_PENDING", "tr"), "ÖDEME BEKLENİYOR");
-  assert.equal(formatTicketStatusLabel("NOT_ACTIVATED", "tr"), "KAYIT BEKLENİYOR");
+  assert.equal(formatTicketStatusLabel("PAYMENT_PENDING", "tr"), "ONAYLANDI ✓");
+  assert.equal(formatTicketStatusLabel("NOT_ACTIVATED", "tr"), "KAYIT AÇIK");
   assert.equal(formatTicketStatusLabel("ACTIVATED", "en"), "CONFIRMED ✓");
-  assert.equal(formatTicketStatusLabel(null, "en"), "NOT COMPLETED");
+  assert.equal(formatTicketStatusLabel(null, "en"), "OPEN");
 });

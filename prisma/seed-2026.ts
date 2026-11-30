@@ -11,10 +11,10 @@ async function main() {
       data: {
         eventTitle: "kiki ’26 — yılbaşı evi",
         eventDate: "2026-12-31T20:00:00+03:00",
-        venueTitle: "Yılbaşı Evi · Ankara",
-        venueAddress: "Konum, kaydı onaylanan arkadaşlara burada açılır",
+        venueTitle: "Yılbaşı Evi · Gölbaşı, Ankara",
+        venueAddress: "Gölbaşı, Ankara — Eymir doğu girişine 1 km",
         venueTeaser:
-          "İki katlı ev, sağlam ses sistemi, açık teras ve sabah kahvaltısına kadar bizim.",
+          "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede — hep birlikte kalacağımız ev, sağlam ses sistemi ve sabah kahvaltısına kadar bizim.",
         baseExpensePrice: 300,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
@@ -36,7 +36,7 @@ async function main() {
           },
         ]),
         paymentNote:
-          "Ortak masraf payını gönderirken açıklama kısmına adını yazmayı unutma.",
+          "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak. Şimdilik sadece gelmen ve keyfine bakman yeterli.",
         secretSantaBudget: "500 ₺",
         gamesPrizeTitle: "Büyük Ödül & 2027 Şampiyonluk Kupası",
         gamesPrizeDescription:

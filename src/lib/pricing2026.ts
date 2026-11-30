@@ -23,16 +23,13 @@ export function formatTicketStatusLabel(
   language: "tr" | "en" = "tr"
 ): string {
   const norm = (status || "").toUpperCase();
-  if (norm === "ACTIVATED") {
+  if (norm === "ACTIVATED" || norm === "PAYMENT_PENDING") {
     return language === "tr" ? "ONAYLANDI ✓" : "CONFIRMED ✓";
   }
-  if (norm === "PAYMENT_PENDING") {
-    return language === "tr" ? "ÖDEME BEKLENİYOR" : "PAYMENT PENDING";
-  }
   if (norm === "ENROLLED") {
-    return language === "tr" ? "KAYITLI" : "REGISTERED";
+    return language === "tr" ? "LİSTEDE ✓" : "ON THE LIST ✓";
   }
-  return language === "tr" ? "KAYIT BEKLENİYOR" : "NOT COMPLETED";
+  return language === "tr" ? "KAYIT AÇIK" : "OPEN";
 }
 
 export interface StayTier {

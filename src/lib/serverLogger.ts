@@ -57,7 +57,9 @@ export type LogAction =
   | "VERIFY_LEGACY_2025_TICKET"
   | "ADMIN_SET_KP"
   | "ADMIN_RESET_USER_CASINO_KP"
-  | "ADMIN_RESET_ALL_CASINO_KP";
+  | "ADMIN_RESET_ALL_CASINO_KP"
+  | "ADMIN_DEACTIVATE_USER"
+  | "ADMIN_REACTIVATE_USER";
 
 /**
  * Log a user action (server-side)

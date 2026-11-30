@@ -45,6 +45,18 @@ export function mapAuthError(
       : "Everyone creates a fresh account this year! Your 2025 account stays in the archive — please use 'Create account' to join kiki ’27.";
   }
 
+  if (code === "ACCOUNT_DEACTIVATED") {
+    return tr
+      ? "Bu hesap yönetici tarafından devre dışı bırakılmış."
+      : "This account has been deactivated by an admin.";
+  }
+
+  if (code === "Verification email could not be sent") {
+    return tr
+      ? "Doğrulama e-postası gönderilemedi. Lütfen e-posta adresini kontrol edip tekrar dene."
+      : "Verification email could not be sent. Please check your email and try again.";
+  }
+
   if (
     code === "INVALID_PASSWORD" ||
     code === "Invalid password" ||
@@ -84,7 +96,7 @@ export function mapAuthError(
     code === "Invalid or expired verification code"
   ) {
     return tr
-      ? "Doğrulama kodu hatalı veya süresi dolmuş. Geçici kodu (520260) kontrol et."
+      ? "Doğrulama kodu hatalı veya süresi dolmuş. E-postandaki 6 haneli kodu kontrol et ya da yeni kod iste."
       : "Invalid or expired verification code.";
   }
 

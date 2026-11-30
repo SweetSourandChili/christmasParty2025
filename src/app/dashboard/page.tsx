@@ -148,10 +148,8 @@ export default function DashboardPage() {
               </h2>
               <span
                 className={`px-2.5 py-0.5 font-mono-code text-[10px] border ${
-                  ticketStatus === "ACTIVATED"
+                  ticketStatus === "ACTIVATED" || ticketStatus === "PAYMENT_PENDING"
                     ? "border-emerald-400/50 text-emerald-300"
-                    : ticketStatus === "PAYMENT_PENDING"
-                    ? "border-amber-400/50 text-amber-300"
                     : "border-[#ECE9E1]/20 text-[#9A968C]"
                 }`}
               >

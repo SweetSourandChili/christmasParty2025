@@ -242,11 +242,19 @@ export async function PUT(request: NextRequest) {
       : existingEnrollment?.completed ?? false;
 
     let nextStatus = existingEnrollment?.ticketStatus || "NOT_ACTIVATED";
-    if (complete && nextStatus === "NOT_ACTIVATED") {
-      nextStatus = "PAYMENT_PENDING";
-    } else if (complete && nextStatus === "ENROLLED") {
-      nextStatus = "PAYMENT_PENDING";
+    if (
+      complete &&
+      (nextStatus === "NOT_ACTIVATED" ||
+        nextStatus === "ENROLLED" ||
+        nextStatus === "PAYMENT_PENDING")
+    ) {
+      nextStatus = "ACTIVATED";
     }
+
+    const confirmedAt =
+      nextStatus === "ACTIVATED"
+        ? existingEnrollment?.paymentConfirmedAt ?? new Date()
+        : existingEnrollment?.paymentConfirmedAt ?? null;
 
     const saved = await prisma.enrollment2026.upsert({
       where: { userId: session.user.id },
@@ -262,6 +270,7 @@ export async function PUT(request: NextRequest) {
             : existingEnrollment?.plusOneNote,
         completed: nextCompleted,
         ticketStatus: nextStatus,
+        paymentConfirmedAt: confirmedAt,
         vipNumber,
       },
       create: {
@@ -271,6 +280,7 @@ export async function PUT(request: NextRequest) {
         plusOneNote: plusOneNote?.trim() || null,
         completed: nextCompleted,
         ticketStatus: nextStatus,
+        paymentConfirmedAt: confirmedAt,
         vipNumber,
       },
     });

@@ -829,8 +829,8 @@ export default function EnrollPage() {
               <p className="text-xs text-[#9A968C] leading-relaxed">
                 {data.settings.paymentNote ||
                   (isTr
-                    ? "Onayladığında katılım kartın oluşturulur. Payın onaylandığında kapı QR kodun ve evin açık konumu Katılımım sayfasında açılır."
-                    : "Confirming saves your plan. House address unlocks on your card once confirmed.")}
+                    ? "Katılımını onayladığında hemen listeye eklenirsin; kapı QR kodun ve evin açık konumu Katılımım ekranında açılır. Ev ve ortak masraflar kişi sayısı netleşince aramızda hesaplanıp sonradan IBAN ile paylaşılacak."
+                    : "Confirming adds you straight to the list and unlocks the house location on your card. Shared expenses will be settled later via IBAN once headcount is final.")}
               </p>
 
               {data.settings.paymentIban && (

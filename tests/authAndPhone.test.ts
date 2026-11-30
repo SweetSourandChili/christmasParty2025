@@ -48,7 +48,15 @@ test("mapAuthError maps credentials, registration, archive, and OAuth errors in 
   assert.match(mapAuthError("INVALID_PASSWORD", "tr"), /Şifre hatalı/i);
   assert.match(mapAuthError("USER_NOT_FOUND", "tr"), /bulunamadı/i);
   assert.match(mapAuthError("OAUTH_ONLY", "tr"), /Google/i);
-  assert.match(mapAuthError("Invalid or expired verification code", "tr"), /520260/);
+  assert.match(mapAuthError("ACCOUNT_DEACTIVATED", "tr"), /devre dışı/i);
+  assert.match(
+    mapAuthError("Invalid or expired verification code", "tr"),
+    /6 haneli/
+  );
+  assert.doesNotMatch(
+    mapAuthError("Invalid or expired verification code", "tr"),
+    /520260/
+  );
   assert.match(mapAuthError("Failed to process request", "tr"), /sunucu hatası/i);
   assert.match(mapAuthError("Failed to register user", "en"), /Server error/i);
 });

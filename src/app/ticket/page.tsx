@@ -82,7 +82,10 @@ export default function TicketPage() {
   if (!session || !data) return null;
 
   const { enrollment, user, payment, breakdown } = data;
-  const isActivated = enrollment.ticketStatus === "ACTIVATED";
+  const isActivated =
+    enrollment.completed ||
+    enrollment.ticketStatus === "ACTIVATED" ||
+    enrollment.ticketStatus === "PAYMENT_PENDING";
   const qrValue = `${
     typeof window !== "undefined" ? window.location.origin : ""
   }/verify/${enrollment.id}`;
@@ -158,8 +161,6 @@ export default function TicketPage() {
               className={`px-3 py-1 font-mono-code text-[11px] font-semibold border ${
                 isActivated
                   ? "border-emerald-400/50 text-emerald-300 bg-emerald-500/10"
-                  : enrollment.ticketStatus === "PAYMENT_PENDING"
-                  ? "border-amber-400/50 text-amber-300 bg-amber-500/10"
                   : "border-[#ECE9E1]/20 text-[#9A968C]"
               }`}
             >
@@ -236,8 +237,8 @@ export default function TicketPage() {
                   <div className="text-[11px] text-[#9A968C] pt-2 border-t border-[#ECE9E1]/10 flex items-center gap-1.5">
                     <Lock className="w-3 h-3" />
                     {language === "tr"
-                      ? "Açık adres ödeme onayında burada görünür."
-                      : "Address appears here once payment is confirmed."}
+                      ? "Listeye adını yazdırdığında evin açık konumu burada görünür."
+                      : "The exact location unlocks here once you confirm your spot."}
                   </div>
                 )}
               </div>
@@ -340,14 +341,19 @@ export default function TicketPage() {
           </p>
         )}
 
-        {!isActivated && (payment.iban || payment.note) && (
+        {(payment.iban || payment.note) && (
           <div className="mt-5 pt-4 border-t border-dashed border-black/30 space-y-2">
             <div className="text-[11px] font-bold text-[#E52E2D] uppercase">
-              ORTAK MASRAF &amp; IBAN
+              {language === "tr"
+                ? "ORTAK MASRAF & SONRADAN PAYLAŞIM"
+                : "SHARED EXPENSES & IBAN"}
             </div>
-            {payment.note && (
-              <p className="text-xs font-sans text-black/80">{payment.note}</p>
-            )}
+            <p className="text-xs font-sans text-black/80">
+              {payment.note ||
+                (language === "tr"
+                  ? "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak — şimdilik sadece gelmen ve keyfine bakman yeterli."
+                  : "Shared expenses will be tallied once headcount is final and settled later via IBAN.")}
+            </p>
             {payment.iban && (
               <div className="flex items-center justify-between gap-2 bg-black/5 p-2.5 border border-black/15">
                 <div className="min-w-0">
