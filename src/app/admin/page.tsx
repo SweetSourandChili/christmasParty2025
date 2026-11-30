@@ -7,6 +7,7 @@ import {
   BarChart3,
   CalendarPlus,
   Coins,
+  Dices,
   Flame,
   Gift,
   Plus,
@@ -133,7 +134,7 @@ export default function Admin2026Page() {
   const router = useRouter();
 
   const [tab, setTab] = useState<
-    "financials" | "events" | "pricing" | "guests" | "interactive" | "live"
+    "financials" | "events" | "pricing" | "guests" | "interactive" | "games" | "live"
   >("financials");
   const [data, setData] = useState<AdminOverview | null>(null);
   const [polls, setPolls] = useState<PollItem[]>([]);
@@ -298,6 +299,7 @@ export default function Admin2026Page() {
     { id: "pricing" as const, label: "Pricing & House", icon: Coins },
     { id: "guests" as const, label: "Guests & Passes", icon: Users },
     { id: "interactive" as const, label: "Santa & Polls", icon: Gift },
+    { id: "games" as const, label: "Oyunlar & KP", icon: Dices },
     { id: "live" as const, label: "Live Party", icon: Radio },
   ];
 
@@ -320,7 +322,7 @@ export default function Admin2026Page() {
       </div>
 
       {/* Tab Bar (equal-width responsive segmented grid) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 w-full border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 w-full border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
         {tabs.map((t) => {
           const Icon = t.icon;
           return (
@@ -1124,7 +1126,7 @@ export default function Admin2026Page() {
         </div>
       )}
 
-      {tab === "interactive" && <AdminGamesManager onFlash={flash} />}
+      {tab === "games" && <AdminGamesManager onFlash={flash} />}
 
       {/* TAB 6: LIVE PARTY CONTROLS */}
       {tab === "live" && (

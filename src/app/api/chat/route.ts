@@ -188,7 +188,7 @@ IMPORTANT RULE: NEVER write raw URL slash paths like "/games", "/enroll", "/tick
 Key facts:
 - No stage performances this year; instead proper dinner, rap set, DJ requests (live playback runs on Rekordbox), and transparent upfront split pricing.
 - Routes to use ONLY inside "links" / "action.href":
-  /enroll -> Katılım (quick single-screen plan: profile, 500 TRY shared house supplies + 1786 TRY house stay, optional events, receipt + ticket)
+  /enroll -> Katılım (quick single-screen plan: profile, 300 TRY shared house supplies + 1786 TRY house stay, optional events, receipt + ticket)
   /games -> Oyunlar (1000 KP start: Gizli Görevler pool draw, İddia Borsası dynamic odds, Canlı Masa Roulette/Blackjack/Çarkıfelek 50x). Leader at 03:00 wins the Grand Prize and Championship Trophy: "${pricingCtx.settings.gamesPrizeTitle}".
   /games?tab=casino -> Canlı Masa (TV-synced Roulette, Blackjack, Yılbaşı Çarkıfelek)
   /fortune -> 2027 Yeni Yıl Mesajım (sealed personal New Year fortune with 1-time cheeky reroll)

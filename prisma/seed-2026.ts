@@ -15,7 +15,7 @@ async function main() {
         venueAddress: "Konum, kaydı onaylanan arkadaşlara burada açılır",
         venueTeaser:
           "İki katlı ev, sağlam ses sistemi, açık teras ve sabah kahvaltısına kadar bizim.",
-        baseExpensePrice: 500,
+        baseExpensePrice: 300,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
         housePricingMode: "FIXED",

@@ -4,6 +4,13 @@ All notable updates to this repository are recorded here chronologically.
 
 ---
 
+## [2026-11-30] Admin "Oyunlar & KP" Sekmesi, 300 ₺ Temel Harcama & Sıralamada Kumar Net
+- **Ayrı `/admin` Oyunlar & KP Sekmesi (`src/app/admin/page.tsx`)**: `<AdminGamesManager />` `Santa & Polls` sekmesinden çıkarılıp üst sekme çubuğuna **`Oyunlar & KP`** (`lg:grid-cols-7`) olarak taşındı; Flaş Görevler, Telefon Push, Casino Limitleri ve KP Denetimi artık tek tıkla görünür.
+- **Temel Harcamalar 500 ₺ → 300 ₺ (`prisma/schema.prisma`, `prisma/seed-2026.ts`, `prisma/update-2027-pricing.ts`, `src/lib/edition2026.ts`, `src/app/api/chat/route.ts`, `tests/pricing2026.test.ts`)**: Zorunlu temel ortak harcama (`baseExpensePrice`) kod, veritabanı (`Edition2026Settings`) ve testlerde **`300 ₺`** yapıldı (`Yılbaşı Hediye Çekilişi` bütçesi `500 ₺` olarak korundu).
+- **Sıralamada Kumar Net Durumu (`src/app/api/games/missions/route.ts`, `src/app/games/page.tsx`)**: `/games` Leaderboard tablosuna her oyuncunun `CasinoEntry.netDelta` toplamını ve el sayısını gösteren **`Kumar Net`** sütunu (`+X KP` / `-X KP`, `(N el)`) eklendi.
+
+---
+
 ## [2026-11-29] Kumar Bakiyesi Sıfırlama, H17 & Düşük Bahis Limiti, Admin KP Denetimi & Aydınlık Mod Kontrastı
 - **Gerçek Casino Oranları & Oyun Başına Min/Max Bahis Limitleri (`prisma/schema.prisma`, `src/lib/casinoEngine.ts`, `src/lib/casinoServer.ts`, `src/app/api/games/casino/route.ts`, `src/app/api/games/casino/join/route.ts`, `src/app/api/admin/2026/settings/route.ts`, `src/components/LiveCasinoPanel.tsx`)**: Çarkıfelek `25x` ödemesi `25` çarpanına (%92.6 RTP), tüm oyunların varsayılan üst bahis limiti görevleri gölgelememesi için **`10–100 KP`** aralığına indirildi; Blackjack krupiyesi gerçek Vegas **H17** (soft 17’de çeker) kuralına geçirildi ve `/admin` üzerinden `ROULETTE`, `BLACKJACK`, `WHEEL` için ayrı Min/Max KP limiti belirlenebilir hale getirildi.
 - **KP Denetimi, Ekonomi Geçmişi & Kumar Puanı Sıfırlama (`src/lib/pointsLedger.ts`, `src/app/api/admin/2026/points/route.ts`, `src/components/AdminGamesManager.tsx`, `prisma/reset-casino-points.ts`)**: Admin paneline herkesin parasının kaynağını (Başlangıç `1.000` + Görev + Flaş + İddia + Pano vs Kumar) gösteren denetim, el geçmişi, tekil KP düzenleme ve *“Kumar Paralarını Sıfırla (Görevler Kalsın)”* araçları eklendi; canlı hesapların kumar farkları sıfırlanıp görev puanları korundu.

@@ -16,7 +16,7 @@ export async function getOrCreateEditionSettings() {
         venueAddress: "Konum, kaydı onaylananlara burada açılır",
         venueTeaser:
           "İki katlı ev, sağlam ses sistemi, teras ve ertesi gün kahvaltısına kadar bizim.",
-        baseExpensePrice: 500,
+        baseExpensePrice: 300,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
         housePricingMode: "FIXED",

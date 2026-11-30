@@ -259,7 +259,7 @@ model Edition2026Settings {
   venueAddress           String?
   venueMapsUrl           String?
   venueTeaser            String?
-  baseExpensePrice       Float     @default(500)
+  baseExpensePrice       Float     @default(300)
   baseExpensePricingMode String    @default("FIXED") // FIXED | SPLIT
   baseExpenseTotalPool   Float     @default(0)
   housePricingMode       String    @default("FIXED") // FIXED | SPLIT | TIERED

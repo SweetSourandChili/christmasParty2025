@@ -71,6 +71,8 @@ interface MissionsPayload {
     is2025Member: boolean;
     completedMissions: number;
     wonBetsCount: number;
+    casinoNet?: number;
+    casinoPlays?: number;
   }[];
   guests: { id: string; name: string; avatarUrl: string | null }[];
   recentActivity: {
@@ -863,18 +865,22 @@ function GamesContent() {
       {/* TAB 3: LEADERBOARD */}
       {tab === "leaderboard" && (
         <div className="club-card p-6 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm text-left">
+          <table className="w-full min-w-[580px] text-sm text-left">
             <thead>
               <tr className="border-b border-[#ECE9E1]/15 font-mono-code text-[11px] uppercase text-[#9A968C]">
                 <th className="py-2.5 pr-4">#</th>
                 <th className="py-2.5 pr-4">Oyuncu</th>
                 <th className="py-2.5 pr-4">Görev</th>
                 <th className="py-2.5 pr-4">Tutan Tahmin</th>
+                <th className="py-2.5 pr-4">Kumar Net</th>
                 <th className="py-2.5 text-right">KIKI Puanı</th>
               </tr>
             </thead>
             <tbody>
-              {missionsData.leaderboard.map((u) => (
+              {missionsData.leaderboard.map((u) => {
+                const casinoNet = u.casinoNet ?? 0;
+                const casinoPlays = u.casinoPlays ?? 0;
+                return (
                 <tr
                   key={u.id}
                   className={`border-b border-[#ECE9E1]/10 ${
@@ -901,11 +907,30 @@ function GamesContent() {
                   <td className="py-3 pr-4 font-mono-code text-xs text-[#9A968C]">
                     {u.wonBetsCount}
                   </td>
+                  <td className="py-3 pr-4 font-mono-code text-xs">
+                    {casinoPlays === 0 ? (
+                      <span className="text-[#9A968C]">—</span>
+                    ) : (
+                      <span
+                        className={
+                          casinoNet > 0
+                            ? "text-emerald-300 font-semibold"
+                            : casinoNet < 0
+                            ? "text-[#f7a8a8]"
+                            : "text-[#9A968C]"
+                        }
+                      >
+                        {casinoNet > 0 ? `+${casinoNet.toLocaleString()}` : casinoNet.toLocaleString()} KP{" "}
+                        <span className="opacity-70">({casinoPlays} el)</span>
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3 text-right font-mono-code font-bold text-[#ECE9E1]">
                     {u.kikiPoints.toLocaleString()} KP
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

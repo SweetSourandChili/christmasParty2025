@@ -180,7 +180,7 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 500 TL gift excha
   ]);
 
   const settings = {
-    baseExpensePrice: 500,
+    baseExpensePrice: 300,
     baseExpensePricingMode: "FIXED",
     baseExpenseTotalPool: 0,
     housePricingMode: "FIXED",
@@ -229,7 +229,7 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 500 TL gift excha
     "Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)"
   );
   assert.equal(optedIn.eventsSubtotal, 700);
-  assert.equal(optedIn.totalAmount, 500 + 1786 + 700);
+  assert.equal(optedIn.totalAmount, 300 + 1786 + 700);
   assert.equal(optedIn.hasTba, false);
 
   const optedOut = calculateUserPricing({
@@ -243,7 +243,7 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 500 TL gift excha
 
   assert.equal(optedOut.house.amount, 1786);
   assert.equal(optedOut.eventsSubtotal, 0);
-  assert.equal(optedOut.totalAmount, 500 + 1786);
+  assert.equal(optedOut.totalAmount, 300 + 1786);
   assert.equal(optedOut.hasTba, false);
 });
 

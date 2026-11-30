@@ -53,6 +53,13 @@ export async function GET() {
               where: { payout: { gt: 0 } },
               select: { payout: true },
             },
+            casinoEntries: {
+              select: {
+                betAmount: true,
+                netDelta: true,
+                round: { select: { payoutsSettled: true } },
+              },
+            },
           },
           orderBy: { kikiPoints: "desc" },
         }),
@@ -110,16 +117,25 @@ export async function GET() {
       };
     }
 
-    const leaderboard = users.map((u, idx) => ({
-      rank: idx + 1,
-      id: u.id,
-      name: u.name,
-      avatarUrl: u.avatarUrl,
-      kikiPoints: u.kikiPoints,
-      is2025Member: u.edition2025Member || Boolean(u.ticket),
-      completedMissions: u.missionsAssigned.length,
-      wonBetsCount: u.predictionBets.length,
-    }));
+    const leaderboard = users.map((u, idx) => {
+      const casinoNet = u.casinoEntries.reduce(
+        (sum, entry) =>
+          sum + (entry.round.payoutsSettled ? entry.netDelta : -entry.betAmount),
+        0
+      );
+      return {
+        rank: idx + 1,
+        id: u.id,
+        name: u.name,
+        avatarUrl: u.avatarUrl,
+        kikiPoints: u.kikiPoints,
+        is2025Member: u.edition2025Member || Boolean(u.ticket),
+        completedMissions: u.missionsAssigned.length,
+        wonBetsCount: u.predictionBets.length,
+        casinoNet,
+        casinoPlays: u.casinoEntries.length,
+      };
+    });
 
     return NextResponse.json({
       prizeTitle: settings.gamesPrizeTitle,

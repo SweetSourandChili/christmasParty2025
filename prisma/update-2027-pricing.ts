@@ -68,7 +68,7 @@ async function main() {
       data: {
         venueTitle,
         venueTeaser,
-        baseExpensePrice: 500,
+        baseExpensePrice: 300,
         housePricingMode: "FIXED",
         houseFixedPrice: HOUSE_2027_PER_PERSON,
         houseTotalPool: HOUSE_2027_TOTAL_POOL,
@@ -85,7 +85,7 @@ async function main() {
       data: {
         venueTitle,
         venueTeaser,
-        baseExpensePrice: 500,
+        baseExpensePrice: 300,
         housePricingMode: "FIXED",
         houseFixedPrice: HOUSE_2027_PER_PERSON,
         houseTotalPool: HOUSE_2027_TOTAL_POOL,
