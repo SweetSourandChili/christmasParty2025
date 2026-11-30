@@ -77,9 +77,46 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.action === "approve" && body.templateId) {
+      const updateData: { isApproved: boolean; phase?: string } = {
+        isApproved: true,
+      };
+      if (body.phase === "PREPARTY" || body.phase === "PARTY") {
+        updateData.phase = body.phase;
+      }
       const tpl = await prisma.missionTemplate.update({
         where: { id: String(body.templateId) },
-        data: { isApproved: true },
+        data: updateData,
+      });
+      return NextResponse.json(tpl);
+    }
+
+    if (body.action === "update" && body.templateId) {
+      const updateData: Record<string, unknown> = {};
+      if (body.title !== undefined) {
+        updateData.title = String(body.title).trim().slice(0, 100);
+      }
+      if (body.description !== undefined) {
+        updateData.description = String(body.description).trim().slice(0, 600);
+      }
+      if (body.phase === "PREPARTY" || body.phase === "PARTY") {
+        updateData.phase = body.phase;
+      }
+      if (["EASY", "MEDIUM", "CHAOS"].includes(String(body.difficulty))) {
+        updateData.difficulty = String(body.difficulty);
+      }
+      if (body.points !== undefined) {
+        updateData.points = Math.max(20, Math.min(1000, Number(body.points) || 150));
+      }
+      if (body.needsTarget !== undefined) {
+        updateData.needsTarget = Boolean(body.needsTarget);
+      }
+      if (body.isApproved !== undefined) {
+        updateData.isApproved = Boolean(body.isApproved);
+      }
+
+      const tpl = await prisma.missionTemplate.update({
+        where: { id: String(body.templateId) },
+        data: updateData,
       });
       return NextResponse.json(tpl);
     }

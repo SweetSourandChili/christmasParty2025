@@ -76,8 +76,8 @@ export default function SmartGuideNudge() {
         if (enrolled === false && pathname !== "/enroll") {
           pool.push({
             id: "finish_enrollment",
-            title: "Biletin henüz hazır değil",
-            body: "Katılmak istediğin kısımları tek ekranda seç, toplam payını gör ve biletini oluştur.",
+            title: "Katılımını henüz seçmedin",
+            body: "Katılmak istediğin kısımları tek ekranda seç, ortak payını gör ve listeye gir.",
             ctaLabel: "Katılımı tamamla",
             ctaHref: "/enroll",
           });
@@ -103,9 +103,9 @@ export default function SmartGuideNudge() {
         if (pathname !== "/ticket") {
           pool.push({
             id: "pass_stamps_tip",
-            title: "Biletindeki damgalar",
-            body: "Katıldığın her etkinlik ve tamamladığın görevler biletine ayrı damga ekler.",
-            ctaLabel: "Biletimi gör",
+            title: "Katılım kartındaki damgalar",
+            body: "Katıldığın her etkinlik ve tamamladığın görevler kartına ayrı damga ekler.",
+            ctaLabel: "Katılım kartımı gör",
             ctaHref: "/ticket",
           });
         }
@@ -159,7 +159,7 @@ export default function SmartGuideNudge() {
   if (!tip) return null;
 
   return (
-    <div className="fixed bottom-[8.35rem] xl:bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:w-88 z-40 bg-[#F2EFE9] text-[#141412] border border-black/30 p-4 shadow-2xl">
+    <div className="fixed bottom-[calc(8.35rem+env(safe-area-inset-bottom))] xl:bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:w-88 z-40 bg-[#F2EFE9] text-[#141412] border border-black/30 p-4 shadow-2xl">
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <span className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D] font-semibold">
           kiki rehber

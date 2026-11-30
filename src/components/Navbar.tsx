@@ -212,7 +212,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right Controls (never compressed or pushed off-screen) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             {session ? (
               <>
                 <Link
@@ -382,7 +382,7 @@ export default function Navbar() {
                 setSoundOn(next);
                 setSoundEnabled(next);
               }}
-              className="p-1.5 text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
+              className="hidden sm:inline-flex p-1.5 text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
               title={soundOn ? "Sesleri sustur" : "Sesleri aç"}
             >
               {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -417,7 +417,7 @@ export default function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="xl:hidden border-t border-[#ECE9E1]/15 bg-[var(--bg-ink)] px-4 py-4 space-y-1">
+        <div className="xl:hidden border-t border-[#ECE9E1]/15 bg-[var(--bg-ink)] px-4 py-4 space-y-1 max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain">
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -459,6 +459,24 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => {
+                  const next = !soundOn;
+                  setSoundOn(next);
+                  setSoundEnabled(next);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#9A968C]"
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                {soundOn
+                  ? language === "tr"
+                    ? "Ses Efektleri: Açık"
+                    : "Sound FX: On"
+                  : language === "tr"
+                  ? "Ses Efektleri: Kapalı"
+                  : "Sound FX: Off"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   setMobileOpen(false);
                   window.dispatchEvent(new Event("kiki:open-install"));
                 }}
@@ -480,6 +498,24 @@ export default function Navbar() {
             </div>
           ) : (
             <div className="pt-3 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !soundOn;
+                  setSoundOn(next);
+                  setSoundEnabled(next);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#9A968C]"
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                {soundOn
+                  ? language === "tr"
+                    ? "Ses Efektleri: Açık"
+                    : "Sound FX: On"
+                  : language === "tr"
+                  ? "Ses Efektleri: Kapalı"
+                  : "Sound FX: Off"}
+              </button>
               <button
                 type="button"
                 onClick={() => {

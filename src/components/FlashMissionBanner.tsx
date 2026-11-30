@@ -103,7 +103,7 @@ export default function FlashMissionBanner({
 
   if (variant === "tv") {
     return (
-      <div className="my-3 p-4 sm:p-5 border-2 border-[#FACC15] bg-gradient-to-r from-[#261805]/95 via-[#220B0A]/95 to-[#141412]/95 shadow-[0_0_30px_rgba(250,204,21,0.2)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="my-3 p-4 sm:p-5 border-2 border-[#FACC15] bg-gradient-to-r from-[#261805]/95 via-[#220B0A]/95 to-[#141412]/95 shadow-[0_0_30px_rgba(250,204,21,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="font-mono-code text-[11px] font-bold uppercase tracking-widest text-[#FACC15] flex items-center gap-1.5">
             <Zap className="w-4 h-4 animate-pulse" />

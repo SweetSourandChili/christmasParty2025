@@ -61,18 +61,28 @@ export async function POST(request: NextRequest) {
 
       const activeTplIds = new Set(myActive.map((a) => a.templateId));
       const drawnTplIds = new Set(myPastAssignments.map((a) => a.templateId));
+      const completedTplIds = new Set(
+        myPastAssignments
+          .filter((a) => a.status === "COMPLETED")
+          .map((a) => a.templateId)
+      );
 
       const unseenPool = approvedTemplates.filter(
         (t) => !drawnTplIds.has(t.id)
       );
-      const fallbackPool = approvedTemplates.filter(
-        (t) => !activeTplIds.has(t.id)
+      const skippedRetryPool = approvedTemplates.filter(
+        (t) => !activeTplIds.has(t.id) && !completedTplIds.has(t.id)
       );
-      const pool = unseenPool.length > 0 ? unseenPool : fallbackPool;
+      const pool = unseenPool.length > 0 ? unseenPool : skippedRetryPool;
 
       if (pool.length === 0) {
         return NextResponse.json(
-          { error: "Şu an havuzda yeni görev kalmadı." },
+          {
+            error:
+              activePhase === "PREPARTY"
+                ? "Şu anki tüm parti öncesi görevleri tamamladın! Parti gecesi görevleri 31 Aralık gecesi Gece Modu açılınca havuza gelecek."
+                : "Şu an havuzdaki tüm gece görevlerini tamamladın — yeni görev eklendiğinde buradan çekebilirsin.",
+          },
           { status: 400 }
         );
       }
@@ -288,14 +298,15 @@ export async function POST(request: NextRequest) {
 
     // 4. SUGGEST A NEW MISSION
     if (action === "suggest") {
-      const title = String(body.title || "").trim().slice(0, 80);
-      const description = String(body.description || "").trim().slice(0, 220);
+      const title = String(body.title || "").trim().slice(0, 100);
+      const description = String(body.description || "").trim().slice(0, 600);
       const difficulty = ["EASY", "MEDIUM", "CHAOS"].includes(body.difficulty)
         ? body.difficulty
         : "MEDIUM";
       const points =
         difficulty === "EASY" ? 120 : difficulty === "CHAOS" ? 260 : 180;
-      const needsTarget = body.needsTarget !== false;
+      const phase = body.phase === "PREPARTY" ? "PREPARTY" : "PARTY";
+      const needsTarget = Boolean(body.needsTarget);
 
       if (!title || !description) {
         return NextResponse.json(
@@ -310,7 +321,7 @@ export async function POST(request: NextRequest) {
           description,
           difficulty,
           points,
-          phase: "PARTY",
+          phase,
           needsTarget,
           isApproved: Boolean(session.user.isAdmin),
           createdById: session.user.id,

@@ -40,7 +40,24 @@ test("calculateUserPricing computes FIXED, SPLIT, FREE, TBA, and mandatory event
     housePricingMode: "TIERED",
     houseFixedPrice: 1500,
     houseTotalPool: 20000,
-    stayTiersJson: JSON.stringify(DEFAULT_STAY_TIERS),
+    stayTiersJson: JSON.stringify([
+      {
+        id: "overnight",
+        name: "Overnight Stay",
+        nameTr: "Gece Konaklamalı",
+        pricingMode: "FIXED",
+        price: 1800,
+        totalPool: 0,
+      },
+      {
+        id: "party-only",
+        name: "Party-Only",
+        nameTr: "Sadece Parti",
+        pricingMode: "FIXED",
+        price: 750,
+        totalPool: 0,
+      },
+    ]),
   };
 
   const events = [
@@ -245,6 +262,64 @@ test("calculateUserPricing handles 2027 FIXED overnight house, 500 TL gift excha
   assert.equal(optedOut.eventsSubtotal, 0);
   assert.equal(optedOut.totalAmount, 300 + 1786);
   assert.equal(optedOut.hasTba, false);
+});
+
+test("calculateUserPricing keeps house expense pending (by headcount) in TBA and 0-pool SPLIT modes", () => {
+  const tbaRes = calculateUserPricing({
+    settings: {
+      baseExpensePrice: 300,
+      baseExpensePricingMode: "FIXED",
+      baseExpenseTotalPool: 0,
+      housePricingMode: "TBA",
+      houseFixedPrice: 0,
+      houseTotalPool: 0,
+      stayTiersJson: JSON.stringify(DEFAULT_STAY_TIERS),
+    },
+    events: [
+      {
+        id: "gift-500",
+        title: "Yılbaşı Hediye Çekilişi",
+        category: "GIFT",
+        icon: "🎁",
+        pricingMode: "FIXED",
+        price: 500,
+        isMandatory: false,
+        isActive: true,
+        joiningCount: 5,
+      },
+    ],
+    selectedEventIds: ["gift-500"],
+    stayTierId: "overnight",
+    totalEnrolledCount: 8,
+    tierCounts: { overnight: 8 },
+  });
+
+  assert.equal(tbaRes.house.amount, 0);
+  assert.equal(tbaRes.house.isTba, true);
+  assert.equal(tbaRes.hasTba, true);
+  assert.equal(tbaRes.totalAmount, 300 + 500);
+
+  const zeroSplitRes = calculateUserPricing({
+    settings: {
+      baseExpensePrice: 300,
+      baseExpensePricingMode: "FIXED",
+      baseExpenseTotalPool: 0,
+      housePricingMode: "SPLIT",
+      houseFixedPrice: 0,
+      houseTotalPool: 0,
+      stayTiersJson: JSON.stringify(DEFAULT_STAY_TIERS),
+    },
+    events: [],
+    selectedEventIds: [],
+    stayTierId: "overnight",
+    totalEnrolledCount: 8,
+    tierCounts: { overnight: 8 },
+  });
+
+  assert.equal(zeroSplitRes.house.amount, 0);
+  assert.equal(zeroSplitRes.house.isTba, true);
+  assert.equal(zeroSplitRes.hasTba, true);
+  assert.equal(zeroSplitRes.totalAmount, 300);
 });
 
 test("formatTicketStatusLabel converts internal enum codes into friendly TR/EN labels", () => {

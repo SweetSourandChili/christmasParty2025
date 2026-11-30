@@ -69,7 +69,7 @@ export default function DashboardPage() {
   const ticketStatus = data.enrollment?.ticketStatus || "NOT_ACTIVATED";
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 pb-28 xl:pb-24 space-y-10">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-7 border-b border-[#ECE9E1]/15">
         <div>
@@ -112,8 +112,8 @@ export default function DashboardPage() {
             </h2>
             <p className="text-sm text-[#9A968C] max-w-xl">
               {language === "tr"
-                ? "Katılmak istediğin kısımları seç, payını anında gör ve biletini oluştur."
-                : "Pick the parts of the night you want in on to see your share and create your ticket."}
+                ? "Katılmak istediğin kısımları seç, ortak payını gör ve katılım kartını kaydet."
+                : "Pick the parts of the night you want in on to save your card."}
             </p>
           </div>
           <Link href="/enroll" className="btn-neon shrink-0 text-sm px-6 py-3">
@@ -160,10 +160,14 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-3 text-sm mb-6">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-[#9A968C]">{t26("housePricingTitle")}</span>
-                <span className="text-[#ECE9E1]">
-                  {language === "tr"
+                <span className="text-[#ECE9E1] text-right">
+                  {data.breakdown.house.isTba
+                    ? language === "tr"
+                      ? "Kişi sayısına göre"
+                      : "By headcount"
+                    : language === "tr"
                     ? data.breakdown.house.stayTierNameTr
                     : data.breakdown.house.stayTierName}
                 </span>
@@ -172,6 +176,11 @@ export default function DashboardPage() {
                 <span className="text-[#9A968C]">{t26("runningTotal")}</span>
                 <span className="font-mono-code font-semibold text-2xl text-[#ECE9E1]">
                   {data.breakdown.totalAmount.toLocaleString()} ₺
+                  {data.breakdown.house.isTba && (
+                    <span className="text-xs text-[#E52E2D] ml-1.5">
+                      + {language === "tr" ? "ev payı" : "house"}
+                    </span>
+                  )}
                 </span>
               </div>
             </div>
@@ -179,7 +188,7 @@ export default function DashboardPage() {
 
           <div className="flex gap-3">
             <Link href="/ticket" className="btn-chrome flex-1 text-xs">
-              {language === "tr" ? "Biletimi ve QR’ı aç" : "Open ticket & QR"}
+              {language === "tr" ? "Katılım Kartım & QR" : "Open card & QR"}
             </Link>
             <Link href="/enroll" className="btn-ghost text-xs">
               {language === "tr" ? "Düzenle" : "Edit"}

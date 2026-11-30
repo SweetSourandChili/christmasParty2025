@@ -25,6 +25,7 @@ interface MissionTemplateItem {
   difficulty: string;
   points: number;
   phase: string;
+  needsTarget?: boolean;
   isApproved: boolean;
   createdBy: { id: string; name: string } | null;
   _count: { assignments: number };
@@ -71,6 +72,15 @@ export default function AdminGamesManager({
   const [mDesc, setMDesc] = useState("");
   const [mDiff, setMDiff] = useState("MEDIUM");
   const [mPhase, setMPhase] = useState("PARTY");
+  const [mNeedsTarget, setMNeedsTarget] = useState(false);
+  const [editingTplId, setEditingTplId] = useState<string | null>(null);
+  const [editTpl, setEditTpl] = useState({
+    title: "",
+    description: "",
+    phase: "PARTY",
+    points: 180,
+    needsTarget: false,
+  });
 
   const [qText, setQText] = useState("");
   const [qOpts, setQOpts] = useState("Seçenek A, Seçenek B, Seçenek C");
@@ -174,13 +184,53 @@ export default function AdminGamesManager({
         description: mDesc,
         difficulty: mDiff,
         phase: mPhase,
+        needsTarget: mNeedsTarget,
         points: mDiff === "EASY" ? 120 : mDiff === "CHAOS" ? 260 : 180,
       }),
     });
     if (res.ok) {
       setMTitle("");
       setMDesc("");
+      setMNeedsTarget(false);
       onFlash("Görev eklendi.");
+      load();
+    }
+  };
+
+  const approveMission = async (templateId: string, phase?: "PREPARTY" | "PARTY") => {
+    const res = await fetch("/api/admin/2026/missions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "approve", templateId, phase }),
+    });
+    if (res.ok) {
+      onFlash(
+        phase === "PREPARTY"
+          ? "Görev Parti Öncesi (PREPARTY) havuzuna onaylandı!"
+          : "Görev Parti Gecesi (PARTY) havuzuna onaylandı!"
+      );
+      load();
+    }
+  };
+
+  const saveEditedMission = async (templateId: string, alsoApprove: boolean) => {
+    const res = await fetch("/api/admin/2026/missions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "update",
+        templateId,
+        title: editTpl.title,
+        description: editTpl.description,
+        phase: editTpl.phase,
+        points: editTpl.points,
+        needsTarget: editTpl.needsTarget,
+        ...(alsoApprove ? { isApproved: true } : {}),
+      }),
+    });
+    if (res.ok) {
+      setEditingTplId(null);
+      onFlash(alsoApprove ? "Görev güncellendi ve onaylandı." : "Görev güncellendi.");
       load();
     }
   };
@@ -366,6 +416,9 @@ export default function AdminGamesManager({
       setPointsBusyId(null);
     }
   };
+
+  const pendingTemplates = templates.filter((t) => !t.isApproved);
+  const approvedTemplates = templates.filter((t) => t.isApproved);
 
   const filteredAuditUsers = auditUsers.filter((u) => {
     const q = auditSearch.trim().toLowerCase();
@@ -608,11 +661,11 @@ export default function AdminGamesManager({
               className="input-club text-xs resize-none"
               required
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <select
                 value={mPhase}
                 onChange={(e) => setMPhase(e.target.value)}
-                className="input-club text-xs"
+                className="input-club text-xs flex-1 min-w-[110px]"
               >
                 <option value="PREPARTY">PREPARTY</option>
                 <option value="PARTY">PARTY</option>
@@ -620,7 +673,7 @@ export default function AdminGamesManager({
               <select
                 value={mDiff}
                 onChange={(e) => setMDiff(e.target.value)}
-                className="input-club text-xs"
+                className="input-club text-xs flex-1 min-w-[130px]"
               >
                 <option value="EASY">EASY (120 KP)</option>
                 <option value="MEDIUM">MEDIUM (180 KP)</option>
@@ -630,64 +683,302 @@ export default function AdminGamesManager({
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
+            <label className="flex items-center gap-2 text-[11px] text-[#9A968C] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={mNeedsTarget}
+                onChange={(e) => setMNeedsTarget(e.target.checked)}
+                className="accent-[#E52E2D]"
+              />
+              Rastgele hedef kişi atasın
+            </label>
           </form>
 
-          <div className="max-h-64 overflow-y-auto space-y-2 pt-2 border-t border-[#ECE9E1]/10">
-            {templates.map((t) => (
-              <div
-                key={t.id}
-                className="p-2.5 bg-[#0E0E0D] border border-[#ECE9E1]/10 flex items-start justify-between gap-2 text-xs"
-              >
-                <div>
-                  <div className="font-semibold text-[#ECE9E1]">
-                    {t.title}{" "}
-                    <span className="font-mono-code text-[10px] text-[#9A968C]">
-                      [{t.phase} · {t.points} KP]
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[#9A968C]">{t.description}</div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {!t.isApproved && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await fetch("/api/admin/2026/missions", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            action: "approve",
-                            templateId: t.id,
-                          }),
-                        });
-                        load();
-                      }}
-                      className="p-1 text-emerald-300 cursor-pointer"
-                      title="Onayla"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await fetch("/api/admin/2026/missions", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          action: "delete",
-                          templateId: t.id,
-                        }),
-                      });
-                      load();
-                    }}
-                    className="p-1 text-[#9A968C] hover:text-[#E52E2D] cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+          {pendingTemplates.length > 0 && (
+            <div className="p-3.5 border border-amber-400/50 bg-amber-500/10 space-y-2.5">
+              <div className="font-mono-code text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                ⏳ Onay Bekleyen Görev Önerileri ({pendingTemplates.length})
               </div>
-            ))}
+              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                {pendingTemplates.map((t) => {
+                  const isEditing = editingTplId === t.id;
+                  return (
+                    <div
+                      key={t.id}
+                      className="p-3 bg-[#0E0E0D] border border-amber-400/30 space-y-2 text-xs"
+                    >
+                      {isEditing ? (
+                        <div className="space-y-2">
+                          <input
+                            type="text"
+                            value={editTpl.title}
+                            onChange={(e) =>
+                              setEditTpl((p) => ({ ...p, title: e.target.value }))
+                            }
+                            className="input-club text-xs"
+                          />
+                          <textarea
+                            value={editTpl.description}
+                            onChange={(e) =>
+                              setEditTpl((p) => ({
+                                ...p,
+                                description: e.target.value,
+                              }))
+                            }
+                            rows={3}
+                            className="input-club text-xs resize-y"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              value={editTpl.phase}
+                              onChange={(e) =>
+                                setEditTpl((p) => ({ ...p, phase: e.target.value }))
+                              }
+                              className="input-club text-xs w-28"
+                            >
+                              <option value="PREPARTY">PREPARTY</option>
+                              <option value="PARTY">PARTY</option>
+                            </select>
+                            <input
+                              type="number"
+                              value={editTpl.points}
+                              onChange={(e) =>
+                                setEditTpl((p) => ({
+                                  ...p,
+                                  points: Number(e.target.value) || 150,
+                                }))
+                              }
+                              className="input-club text-xs w-20"
+                            />
+                            <label className="flex items-center gap-1.5 text-[11px] text-[#9A968C]">
+                              <input
+                                type="checkbox"
+                                checked={editTpl.needsTarget}
+                                onChange={(e) =>
+                                  setEditTpl((p) => ({
+                                    ...p,
+                                    needsTarget: e.target.checked,
+                                  }))
+                                }
+                              />
+                              Hedef kişi
+                            </label>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => saveEditedMission(t.id, true)}
+                              className="btn-neon px-3 py-1 text-[11px]"
+                            >
+                              Kaydet &amp; Onayla
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingTplId(null)}
+                              className="btn-ghost px-3 py-1 text-[11px]"
+                            >
+                              Vazgeç
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-[#ECE9E1]">
+                                {t.title}{" "}
+                                <span className="font-mono-code text-[10px] text-amber-300">
+                                  [{t.phase} · {t.points} KP]
+                                </span>
+                              </div>
+                              {t.createdBy?.name && (
+                                <div className="font-mono-code text-[10px] text-[#9A968C]">
+                                  Öneren: {t.createdBy.name}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetch("/api/admin/2026/missions", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    action: "delete",
+                                    templateId: t.id,
+                                  }),
+                                });
+                                load();
+                              }}
+                              className="p-1 text-[#9A968C] hover:text-[#E52E2D] cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-[#9A968C] whitespace-pre-wrap break-words leading-relaxed">
+                            {t.description}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => approveMission(t.id, "PARTY")}
+                              className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-mono-code cursor-pointer"
+                            >
+                              ✓ Geceye Onayla
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => approveMission(t.id, "PREPARTY")}
+                              className="px-2.5 py-1 bg-amber-500/15 border border-amber-400/50 text-amber-200 text-[10px] font-mono-code cursor-pointer"
+                            >
+                              ✓ Şimdiye (Isınma) Onayla
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingTplId(t.id);
+                                setEditTpl({
+                                  title: t.title,
+                                  description: t.description,
+                                  phase: t.phase,
+                                  points: t.points,
+                                  needsTarget: Boolean(t.needsTarget),
+                                });
+                              }}
+                              className="px-2.5 py-1 border border-[#ECE9E1]/20 text-[#9A968C] hover:text-[#ECE9E1] text-[10px] font-mono-code cursor-pointer"
+                            >
+                              Düzenle
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="max-h-72 overflow-y-auto space-y-2 pt-2 border-t border-[#ECE9E1]/10">
+            <div className="font-mono-code text-[10px] uppercase text-[#9A968C]">
+              Onaylı Aktif Havuz ({approvedTemplates.length})
+            </div>
+            {approvedTemplates.map((t) => {
+              const isEditing = editingTplId === t.id;
+              return (
+                <div
+                  key={t.id}
+                  className="p-2.5 bg-[#0E0E0D] border border-[#ECE9E1]/10 space-y-2 text-xs"
+                >
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={editTpl.title}
+                        onChange={(e) =>
+                          setEditTpl((p) => ({ ...p, title: e.target.value }))
+                        }
+                        className="input-club text-xs"
+                      />
+                      <textarea
+                        value={editTpl.description}
+                        onChange={(e) =>
+                          setEditTpl((p) => ({ ...p, description: e.target.value }))
+                        }
+                        rows={3}
+                        className="input-club text-xs resize-y"
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          value={editTpl.phase}
+                          onChange={(e) =>
+                            setEditTpl((p) => ({ ...p, phase: e.target.value }))
+                          }
+                          className="input-club text-xs w-28"
+                        >
+                          <option value="PREPARTY">PREPARTY</option>
+                          <option value="PARTY">PARTY</option>
+                        </select>
+                        <input
+                          type="number"
+                          value={editTpl.points}
+                          onChange={(e) =>
+                            setEditTpl((p) => ({
+                              ...p,
+                              points: Number(e.target.value) || 150,
+                            }))
+                          }
+                          className="input-club text-xs w-20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => saveEditedMission(t.id, false)}
+                          className="btn-chrome px-3 py-1 text-[11px]"
+                        >
+                          Kaydet
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTplId(null)}
+                          className="btn-ghost px-3 py-1 text-[11px]"
+                        >
+                          İptal
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#ECE9E1]">
+                          {t.title}{" "}
+                          <span className="font-mono-code text-[10px] text-[#9A968C]">
+                            [{t.phase} · {t.points} KP]
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#9A968C] whitespace-pre-wrap break-words">
+                          {t.description}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTplId(t.id);
+                            setEditTpl({
+                              title: t.title,
+                              description: t.description,
+                              phase: t.phase,
+                              points: t.points,
+                              needsTarget: Boolean(t.needsTarget),
+                            });
+                          }}
+                          className="px-1.5 py-0.5 border border-[#ECE9E1]/15 text-[10px] font-mono-code text-[#9A968C] hover:text-[#ECE9E1] cursor-pointer"
+                        >
+                          Düzenle
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await fetch("/api/admin/2026/missions", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                action: "delete",
+                                templateId: t.id,
+                              }),
+                            });
+                            load();
+                          }}
+                          className="p-1 text-[#9A968C] hover:text-[#E52E2D] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 

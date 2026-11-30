@@ -340,12 +340,12 @@ const INTENTS: IntentRule[] = [
         text: tr
           ? pickVariant(
               [
-                "Selam! Ben **kiki ’27** rehberi. Sıfır AI API maliyetiyle tamamen tarayıcında çalışıyorum — tema değiştirmekten hesap bölmeye kadar her konuda buradayım.",
-                "Hoş geldin! Kayıt, ortak ev hesabı, Gizli Görevler, İddia Borsası ya da yeni temalar hakkında ne merak ediyorsan sor.",
+                "Selam! Ben **kiki ’27** rehberi. Arkadaş grubumuzun yılbaşı evi planında tema değiştirmekten ortak hesap detaylarına kadar her konuda buradayım.",
+                "Hoş geldin! Katılım, ortak ev hesabı, Gizli Görevler, İddia Borsası ya da yeni temalar hakkında ne merak ediyorsan sor.",
               ],
               ctx.turnIndex
             )
-          : "Hey! I'm the **kiki ’27** local concierge ($0 API cost). Ask about enrollment, split math, Secret Missions, Prediction Bourse, or switching themes.",
+          : "Hey! I'm the **kiki ’27** local concierge. Ask about our friends’ NYE house plan, shared split, Secret Missions, Prediction Bourse, or switching themes.",
         followUps: tr ? QUICK_PROMPTS_TR.slice(0, 4) : QUICK_PROMPTS_EN.slice(0, 4),
       };
     },
@@ -401,8 +401,8 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "3 adımda **kiki ’27**:\n1) **Katılım**: Katılacağın etkinlikleri seç; kişi başı payın anında çıksın.\n2) **Parti Öncesi & Canlı Oyunlar**: Ana sayfadaki İlan Panosuna not as (**+30 KP**), **Oyunlar** bölümünde **1.000 KP** ile İddia Borsası, Gizli Görevler ve Rulet/Blackjack oyna.\n3) **Biletim**: Yılbaşı tasarımlı QR biletini kapıda göster; katıldığın her etkinlik biletine otomatik damgalansın."
-          : "**kiki ’27** in 3 quick steps:\n1) **Join**: Pick your events to see your exact split share.\n2) **Pre-Party & Games**: Pin a note on the Home Bulletin Board (+30 KP), and play Secret Missions, Prediction Bourse & Live Casino under **Games**.\n3) **My Ticket**: Show your festive QR at the door and collect dynamic event stamps.",
+          ? "3 adımda **kiki ’27**:\n1) **Katılım**: Katılacağın etkinlikleri seç; **300 ₺** ortak market/düzen payın anında görünsün (ev masrafı ise kişi sayısı kesinleşince adilce bölünecek).\n2) **Parti Öncesi & Canlı Oyunlar**: Ana sayfadaki İlan Panosuna not as (**+30 KP**), **Oyunlar** bölümünde **1.000 KP** ile İddia Borsası, Gizli Görevler ve Rulet/Blackjack oyna.\n3) **Katılım Kartım**: QR kartını kapıda göster; katıldığın her etkinlik ve görev kartına otomatik damgalansın."
+          : "**kiki ’27** in 3 quick steps:\n1) **Join**: Pick your events to see your shared supplies tab (house rent splits fairly by final headcount).\n2) **Pre-Party & Games**: Pin a note on the Home Bulletin Board (+30 KP), and play Secret Missions, Prediction Bourse & Live Casino under **Games**.\n3) **My Card**: Show your festive QR at the door and collect dynamic stamps.",
         links: [
           { label: tr ? "Katılıma Geç" : "Go to Join", href: "/enroll" },
           { label: tr ? "Oyunlara Bak" : "Open Games", href: "/games" },
@@ -446,11 +446,11 @@ const INTENTS: IntentRule[] = [
           : "";
       return {
         text: tr
-          ? `Hesap 3 parçadan oluşur: **Ortak Ev Giderleri** + **Kalış Tipi** (gecelik konaklama veya sadece parti) + **Seçtiğin Etkinlikler**. Ortak havuz olan kalemler onaylı kişi sayısı arttıkça düşer.${personal}`
-          : `Pricing has 3 parts: **House Essentials** + **Stay Tier** + **Selected Events**. Shared pools get cheaper per person as more guests enroll.${personal}`,
+          ? `Tamamen arkadaş planı — bilet satışı yok. Şu an sadece **Ortak Ev Masrafı (300 ₺)** ve seçtiğin isteğe bağlı havuzlar (**500 ₺** Hediye Çekilişi, **200 ₺** KP Ödül Havuzu) hesaplanır; tutacağımız evin masrafı ise **kişi sayısı kesinleşince** aramızda bölüşülecek.${personal}`
+          : `Zero ticket markup — just friends splitting costs. Currently only **Shared Supplies (300 ₺)** and optional pools apply; the **shared house** cost will be split fairly by final headcount.${personal}`,
         links: [
-          { label: tr ? "Hesabımı Gör / Seç" : "Open Enroll", href: "/enroll" },
-          { label: tr ? "Fiş & IBAN" : "Receipt & IBAN", href: "/ticket" },
+          { label: tr ? "Hesabımı Gör / Seç" : "Open Join", href: "/enroll" },
+          { label: tr ? "Pay & IBAN" : "Card & IBAN", href: "/ticket" },
         ],
       };
     },
@@ -464,9 +464,9 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Katılımını onayladıktan sonra **Biletim** sayfasındaki fişin altında **IBAN** ve açıklama bilgisi açılır. Ödemen onaylandığında evin açık konumu da orada görünür."
-          : "Once confirmed, the **IBAN** and transfer note unlock on **My Ticket**. Once confirmed by the organizer, the house address reveals there too.",
-        links: [{ label: tr ? "Bilet & Fişe Git" : "Open Ticket & Receipt", href: "/ticket" }],
+          ? "Katılımını onayladıktan sonra **Katılım Kartım** sayfasındaki dökümün altında **IBAN** ve açıklama bilgisi açılır. Payın onaylandığında evin açık konumu da orada görünür."
+          : "Once confirmed, the **IBAN** and note unlock on **My Card**. Once confirmed, the house address unlocks there too.",
+        links: [{ label: tr ? "Katılım Kartım & IBAN" : "Open Card & IBAN", href: "/ticket" }],
       };
     },
   },
@@ -479,13 +479,13 @@ const INTENTS: IntentRule[] = [
       const statusText = ctx.ticketStatus
         ? tr
           ? ` Mevcut durumun: **${ctx.ticketStatus}**.`
-          : ` Ticket status: **${ctx.ticketStatus}**.`
+          : ` Status: **${ctx.ticketStatus}**.`
         : "";
       return {
         text: tr
-          ? `Yılbaşı tasarımlı özel QR biletin **Biletim** sayfasında. Büyütüp *Şampanya*, *Kızıl Gece* veya *Klasik* mod seçebilirsin. Katıldığın her etkinlik ve görev biletine otomatik damgalanır.${statusText}`
-          : `Your festive New Year QR ticket lives under **My Ticket**. Tap to enlarge and toggle *Champagne*, *Crimson*, or *Classic* mode. Your joined events & missions stamp dynamically onto the ticket.${statusText}`,
-        links: [{ label: tr ? "Biletimi Aç" : "Open My Ticket", href: "/ticket" }],
+          ? `Yılbaşı tasarımlı özel QR kartın **Katılım Kartım** sayfasında. Büyütüp *Şampanya*, *Kızıl Gece* veya *Klasik* mod seçebilirsin. Katıldığın her etkinlik ve görev kartına otomatik damgalanır.${statusText}`
+          : `Your festive New Year QR card lives under **My Card**. Tap to enlarge and toggle *Champagne*, *Crimson*, or *Classic* mode. Your joined events & missions stamp dynamically onto it.${statusText}`,
+        links: [{ label: tr ? "Katılım Kartımı Aç" : "Open My Card", href: "/ticket" }],
       };
     },
   },
@@ -497,9 +497,9 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Yılbaşı gecesi **31 Aralık 2026 → 2027**'de Ankara'daki evde buluşuyoruz. Gizlilik için açık adres sadece ödemesi onaylanan arkadaşların **Biletim** ekranında açılır."
-          : "We're celebrating **Dec 31, 2026 → 2027** at the house in Ankara. For privacy, the street address unlocks on **My Ticket** once confirmed.",
-        links: [{ label: tr ? "Biletime Bak" : "Check My Ticket", href: "/ticket" }],
+          ? "Yılbaşı gecesi **31 Aralık 2026 → 2027**'de Ankara'da tutacağımız evde buluşuyoruz. Gizlilik için açık adres ve Google Maps konumu onaylanan arkadaşların **Katılım Kartım** ekranında açılır."
+          : "We're celebrating **Dec 31, 2026 → 2027** at our house in Ankara. For privacy, the street address & map link unlock on **My Card** once confirmed.",
+        links: [{ label: tr ? "Katılım Kartıma Bak" : "Check My Card", href: "/ticket" }],
       };
     },
   },

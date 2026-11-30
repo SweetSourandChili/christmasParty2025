@@ -59,7 +59,7 @@ export default function MobileBottomNav() {
         {
           href: "/ticket",
           matchPath: "/ticket",
-          label: language === "tr" ? "Biletim" : "Ticket",
+          label: language === "tr" ? "Katılımım" : "My Card",
           Icon: Ticket,
         },
       ]

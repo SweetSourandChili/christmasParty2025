@@ -17,7 +17,7 @@ export async function GET() {
     const activePhase = settings.missionsLiveMode ? "PARTY" : "PREPARTY";
     const maxActiveForMe = settings.missionsLiveMode ? 1 : 2;
 
-    const [me, assignments, mySuggestions, users, recentActivity, phaseTemplates, activePartyAssignments] =
+    const [me, assignments, mySuggestions, users, recentActivity, phaseTemplates, partyPoolCount, activePartyAssignments] =
       await Promise.all([
         prisma.user.findUnique({
           where: { id: session.user.id },
@@ -77,6 +77,9 @@ export async function GET() {
           where: { phase: activePhase, isApproved: true },
           select: { id: true },
         }),
+        prisma.missionTemplate.count({
+          where: { phase: "PARTY", isApproved: true },
+        }),
         settings.missionsLiveMode
           ? prisma.missionAssignment.findMany({
               where: { status: "ACTIVE", template: { phase: "PARTY" } },
@@ -88,10 +91,15 @@ export async function GET() {
     const activeTemplateIds = new Set(
       assignments.filter((a) => a.status === "ACTIVE").map((a) => a.templateId)
     );
+    const completedTemplateIds = new Set(
+      assignments.filter((a) => a.status === "COMPLETED").map((a) => a.templateId)
+    );
     const drawnTemplateIds = new Set(assignments.map((a) => a.templateId));
     const unseenCount = phaseTemplates.filter((t) => !drawnTemplateIds.has(t.id)).length;
-    const redrawCount = phaseTemplates.filter((t) => !activeTemplateIds.has(t.id)).length;
-    const availablePoolCount = unseenCount > 0 ? unseenCount : redrawCount;
+    const skippedRetryCount = phaseTemplates.filter(
+      (t) => !activeTemplateIds.has(t.id) && !completedTemplateIds.has(t.id)
+    ).length;
+    const availablePoolCount = unseenCount > 0 ? unseenCount : skippedRetryCount;
 
     let partyWave: {
       activeAgentsCount: number;
@@ -144,6 +152,7 @@ export async function GET() {
       activePhase,
       maxActiveForMe,
       availablePoolCount,
+      partyPoolCount,
       partyWave,
       myPoints: me?.kikiPoints ?? 1000,
       myAssignments: assignments,

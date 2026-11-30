@@ -256,7 +256,7 @@ export default function ProfilePage() {
   const connectedSet = new Set(profile.oauthAccounts.map((a) => a.provider));
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-28 xl:pb-24 space-y-6">
       <div className="border-b border-[#ECE9E1]/15 pb-5">
         <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
           <span lang="en">KIKI ’27</span> · hesap
@@ -424,24 +424,24 @@ export default function ProfilePage() {
         </h2>
 
         <div className="space-y-2">
-          {(["google", "discord", "github"] as const).map((prov) => {
-            const connected = connectedSet.has(prov);
-            const enabled = providers[prov];
-            return (
-              <div
-                key={prov}
-                className="flex items-center justify-between p-3.5 bg-[#0E0E0D] border border-[#ECE9E1]/15"
-              >
-                <div className="capitalize font-medium text-sm text-[#ECE9E1] flex items-center gap-2">
-                  <span>{prov}</span>
-                  {connected && (
-                    <span className="text-xs text-emerald-300 flex items-center gap-1 font-mono-code">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Bağlı
-                    </span>
-                  )}
-                </div>
-                {!connected &&
-                  (enabled ? (
+          {(["google", "discord", "github"] as const)
+            .filter((prov) => connectedSet.has(prov) || providers[prov])
+            .map((prov) => {
+              const connected = connectedSet.has(prov);
+              return (
+                <div
+                  key={prov}
+                  className="flex items-center justify-between p-3.5 bg-[#0E0E0D] border border-[#ECE9E1]/15"
+                >
+                  <div className="capitalize font-medium text-sm text-[#ECE9E1] flex items-center gap-2">
+                    <span>{prov}</span>
+                    {connected && (
+                      <span className="text-xs text-emerald-300 flex items-center gap-1 font-mono-code">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Bağlı
+                      </span>
+                    )}
+                  </div>
+                  {!connected && (
                     <button
                       type="button"
                       onClick={() => handleConnectProvider(prov)}
@@ -449,14 +449,19 @@ export default function ProfilePage() {
                     >
                       Bağla
                     </button>
-                  ) : (
-                    <span className="text-[11px] font-mono-code text-[#9A968C]">
-                      .env bekleniyor
-                    </span>
-                  ))}
-              </div>
-            );
-          })}
+                  )}
+                </div>
+              );
+            })}
+          {(["google", "discord", "github"] as const).every(
+            (prov) => !connectedSet.has(prov) && !providers[prov]
+          ) && (
+            <p className="text-xs text-[#9A968C]">
+              {language === "tr"
+                ? "Şu an e-posta ve şifrenle giriş yapıyorsun."
+                : "Currently signed in with your email and password."}
+            </p>
+          )}
         </div>
 
         <div className="pt-2 flex items-center justify-between text-xs text-[#9A968C]">

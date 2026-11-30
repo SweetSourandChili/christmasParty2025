@@ -96,8 +96,8 @@ export default function FirstVisitWelcomeModal() {
           </h2>
           <p className="text-xs sm:text-sm text-[#9A968C] leading-relaxed">
             {tr
-              ? "31 Aralık gecesi Ankara’daki evde buluşacağımız ekibin tüm planı, bileti ve oyunları tek yerde toplandı."
-              : "Everything for our Dec 31 New Year's Eve house in Ankara—your plan, ticket, wall, and live games—lives right here."}
+              ? "31 Aralık gecesi Ankara’da tutacağımız evde buluşacağımız arkadaş grubunun tüm planı, katılımı ve oyunları tek yerde toplandı."
+              : "Everything for our Dec 31 friends' New Year's house in Ankara—your plan, shared card, wall, and live games—lives right here."}
           </p>
         </div>
 
@@ -106,12 +106,12 @@ export default function FirstVisitWelcomeModal() {
             <Ticket className="w-4 h-4 text-[#E52E2D] shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold text-[#ECE9E1]">
-                {tr ? "Katılım & Bilet" : "Join & Ticket"}
+                {tr ? "Katılım & Ev Planı" : "Join & House Plan"}
               </div>
               <p className="text-[#9A968C] mt-0.5 leading-snug">
                 {tr
-                  ? "30 saniyede katılacağın etkinlikleri seç; QR biletin ve Ankara ev konumu burada açılır."
-                  : "Pick what you're joining in 30s; your QR ticket and Ankara house map unlock once approved."}
+                  ? "30 saniyede katılacağın kısımları seç; katılım kartın ve Ankara ev konumu burada açılır."
+                  : "Pick what you're joining in 30s; your card and Ankara house map unlock once approved."}
               </p>
             </div>
           </div>

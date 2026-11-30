@@ -4,6 +4,11 @@ export const HOUSE_2027_PER_PERSON = Math.ceil(
   HOUSE_2027_TOTAL_POOL / HOUSE_2027_BASE_HEADCOUNT
 ); // 1786 ₺
 
+export const HOUSE_EXPENSE_NOTE_TR =
+  "Yılbaşı gecesi hep birlikte kalacağımız evi tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda adilce bölüşüp hesaplaşacağız.";
+export const HOUSE_EXPENSE_NOTE_EN =
+  "We’re renting a house together for New Year’s Eve — once we know the final headcount, we’ll split the house cost fairly among everyone.";
+
 export function isKpPrizeEvent(ev: {
   category?: string | null;
   title?: string | null;
@@ -44,22 +49,12 @@ export interface StayTier {
 export const DEFAULT_STAY_TIERS: StayTier[] = [
   {
     id: "overnight",
-    name: "Overnight VIP Stay",
-    nameTr: "Gece Konaklamalı VIP",
-    description: "Full villa access + bed/room + morning recovery breakfast",
-    descriptionTr: "Tam villa erişimi + konaklama + ertesi gün kahvaltı",
-    pricingMode: "FIXED",
-    price: 1800,
-    totalPool: 0,
-  },
-  {
-    id: "party-only",
-    name: "Party-Only Entry",
-    nameTr: "Sadece Parti Girişi",
-    description: "Full access to all sets, dinner & midnight countdown until dawn",
-    descriptionTr: "Tüm setler, yemek ve gün doğumuna kadar parti erişimi",
-    pricingMode: "FIXED",
-    price: 750,
+    name: "Shared New Year’s House",
+    nameTr: "Ortak Yılbaşı Evi",
+    description: HOUSE_EXPENSE_NOTE_EN,
+    descriptionTr: HOUSE_EXPENSE_NOTE_TR,
+    pricingMode: "SPLIT",
+    price: 0,
     totalPool: 0,
   },
 ];
@@ -182,20 +177,33 @@ export function calculateUserPricing({
   let houseTierName = chosenTier.name;
   let houseTierNameTr = chosenTier.nameTr;
 
-  if (settings.housePricingMode === "FIXED") {
+  if (settings.housePricingMode === "TBA") {
+    houseAmount = 0;
+    houseIsTba = true;
+    houseTierName = "Shared New Year’s House";
+    houseTierNameTr = "Yılbaşı Evi · Kişi Sayısına Göre";
+  } else if (settings.housePricingMode === "FIXED") {
     houseAmount = settings.houseFixedPrice || 0;
-    houseTierName =
-      tiers.length === 1 ? chosenTier.name : "Overnight House Share";
-    houseTierNameTr =
-      tiers.length === 1 ? chosenTier.nameTr : "Gece Konaklamalı Ev Payı";
+    if (houseAmount <= 0) {
+      houseIsTba = true;
+      houseTierName = "Shared New Year’s House";
+      houseTierNameTr = "Yılbaşı Evi · Kişi Sayısına Göre";
+    } else {
+      houseTierName =
+        tiers.length === 1 ? chosenTier.name : "Overnight House Share";
+      houseTierNameTr =
+        tiers.length === 1 ? chosenTier.nameTr : "Yılbaşı Evi Payı";
+    }
   } else if (settings.housePricingMode === "SPLIT") {
     if (settings.houseTotalPool > 0) {
       houseAmount = Math.ceil(settings.houseTotalPool / safeGuestCount);
+      houseTierName = "Shared House Split";
+      houseTierNameTr = "Ortak Ev Paylaşımı";
     } else {
       houseIsTba = true;
+      houseTierName = "Shared New Year’s House";
+      houseTierNameTr = "Yılbaşı Evi · Kişi Sayısına Göre";
     }
-    houseTierName = "Shared Villa Split";
-    houseTierNameTr = "Ortak Villa Paylaşımı";
   } else {
     // TIERED
     if (chosenTier.pricingMode === "SPLIT") {

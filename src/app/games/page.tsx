@@ -47,6 +47,7 @@ interface MissionsPayload {
   activePhase: string;
   maxActiveForMe?: number;
   availablePoolCount?: number;
+  partyPoolCount?: number;
   partyWave?: {
     activeAgentsCount: number;
     maxActiveAgents: number;
@@ -59,6 +60,8 @@ interface MissionsPayload {
   mySuggestedTemplates: {
     id: string;
     title: string;
+    description: string;
+    phase: string;
     isApproved: boolean;
     points: number;
   }[];
@@ -138,6 +141,8 @@ function GamesContent() {
   const [sTitle, setSTitle] = useState("");
   const [sDesc, setSDesc] = useState("");
   const [sDiff, setSDiff] = useState("MEDIUM");
+  const [sPhase, setSPhase] = useState<"PARTY" | "PREPARTY">("PARTY");
+  const [sNeedsTarget, setSNeedsTarget] = useState(false);
 
   // Prediction bet state
   const [betAmounts, setBetAmounts] = useState<Record<string, number>>({});
@@ -267,7 +272,8 @@ function GamesContent() {
         title: sTitle,
         description: sDesc,
         difficulty: sDiff,
-        needsTarget: true,
+        phase: sPhase,
+        needsTarget: sNeedsTarget,
       }),
     });
     const d = await res.json();
@@ -275,6 +281,8 @@ function GamesContent() {
     else {
       setSTitle("");
       setSDesc("");
+      setSPhase("PARTY");
+      setSNeedsTarget(false);
       setSuggestOpen(false);
       showToast(
         true,
@@ -334,7 +342,7 @@ function GamesContent() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-28 xl:pb-24 space-y-8">
       {/* PRIZE & SCORE BANNER */}
       <div className="club-card-crimson p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
@@ -457,12 +465,13 @@ function GamesContent() {
               <div className="text-xs text-[#9A968C]">
                 Önerdiğin gizli görev onaylanıp gecede birine denk gelirse ve o kişi tamamlarsa sana +50 KP yazılır.
               </div>
-              <div className="grid sm:grid-cols-3 gap-3">
+              <div className="grid sm:grid-cols-4 gap-3">
                 <input
                   type="text"
                   value={sTitle}
                   onChange={(e) => setSTitle(e.target.value)}
                   placeholder="Görev başlığı (örn: İkinci İsim)"
+                  maxLength={100}
                   className="input-club text-sm sm:col-span-2"
                   required
                 />
@@ -475,15 +484,40 @@ function GamesContent() {
                   <option value="MEDIUM">Orta (180 KP)</option>
                   <option value="CHAOS">Kaos (260 KP)</option>
                 </select>
+                <select
+                  value={sPhase}
+                  onChange={(e) =>
+                    setSPhase(e.target.value === "PREPARTY" ? "PREPARTY" : "PARTY")
+                  }
+                  className="input-club text-sm"
+                >
+                  <option value="PARTY">Parti Gecesi (31 Aralık)</option>
+                  <option value="PREPARTY">Parti Öncesi (Şimdi)</option>
+                </select>
               </div>
-              <textarea
-                value={sDesc}
-                onChange={(e) => setSDesc(e.target.value)}
-                rows={2}
-                placeholder="Ne yapması gerekiyor?"
-                className="input-club text-sm resize-none"
-                required
-              />
+              <div className="space-y-1">
+                <textarea
+                  value={sDesc}
+                  onChange={(e) => setSDesc(e.target.value)}
+                  rows={3}
+                  maxLength={600}
+                  placeholder="Ne yapması gerekiyor? (Max 600 karakter)"
+                  className="input-club text-sm resize-y"
+                  required
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code text-[#9A968C]">
+                  <label className="flex items-center gap-2 cursor-pointer font-sans text-xs">
+                    <input
+                      type="checkbox"
+                      checked={sNeedsTarget}
+                      onChange={(e) => setSNeedsTarget(e.target.checked)}
+                      className="accent-[#E52E2D]"
+                    />
+                    Rastgele hedef kişi atansın (opsiyonel)
+                  </label>
+                  <span>{sDesc.length}/600</span>
+                </div>
+              </div>
               <button type="submit" className="btn-chrome text-xs py-2 px-4">
                 Gönder
               </button>
@@ -595,13 +629,20 @@ function GamesContent() {
                     {missionsData.availablePoolCount ?? 0} GÖREV HAZIR
                   </div>
                   <h3 className="font-display font-bold text-xl text-[#ECE9E1]">
-                    {activeMissions.length === 0
+                    {(missionsData.availablePoolCount ?? 0) === 0
+                      ? "Bu fazdaki tüm görevleri tamamladın!"
+                      : activeMissions.length === 0
                       ? "Oynamaya hazır olduğunda havuzdan bir görev çek."
                       : "İkinci görev slotun boşta."}
                   </h3>
                   <p className="text-xs text-[#9A968C] leading-relaxed">
-                    Görevler kimseye zorla atanmıyor. İsteyen butona basıp
-                    havuzdan kendi gizli görevini çeker, tamamlayınca KP kazanır.
+                    {(missionsData.availablePoolCount ?? 0) === 0
+                      ? !missionsData.missionsLiveMode
+                        ? `Parti öncesi ısınma görevlerinin hepsi bitti. Onaylı ${
+                            missionsData.partyPoolCount ?? 0
+                          } gece görevi 31 Aralık'ta Gece Modu açıldığında havuza girecek.`
+                        : "Şu an havuzdaki tüm gece görevlerini tamamladın — yeni görev eklendikçe buradan çekebilirsin."
+                      : "Görevler kimseye zorla atanmıyor. İsteyen butona basıp havuzdan kendi gizli görevini çeker, tamamlayınca KP kazanır."}
                   </p>
                 </div>
 
@@ -658,6 +699,50 @@ function GamesContent() {
               </button>
             </form>
           </div>
+
+          {/* My Suggested Missions */}
+          {missionsData.mySuggestedTemplates.length > 0 && (
+            <div className="club-card p-5 space-y-2.5">
+              <div className="font-mono-code text-[11px] uppercase text-[#9A968C]">
+                Önerdiğin Görevler ({missionsData.mySuggestedTemplates.length})
+              </div>
+              <div className="space-y-2">
+                {missionsData.mySuggestedTemplates.map((st) => (
+                  <div
+                    key={st.id}
+                    className="p-3 bg-[#0E0E0D] border border-[#ECE9E1]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-semibold text-[#ECE9E1]">
+                        {st.title}{" "}
+                        <span className="font-mono-code text-[10px] text-[#9A968C]">
+                          (+{st.points} KP)
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#9A968C] whitespace-pre-wrap break-words">
+                        {st.description}
+                      </p>
+                    </div>
+                    <span
+                      className={`font-mono-code text-[10px] px-2 py-1 border shrink-0 w-fit ${
+                        !st.isApproved
+                          ? "border-amber-400/50 bg-amber-500/10 text-amber-300"
+                          : st.phase === "PARTY" && !missionsData.missionsLiveMode
+                          ? "border-[#ECE9E1]/25 bg-white/5 text-[#ECE9E1]"
+                          : "border-emerald-400/50 bg-emerald-500/10 text-emerald-300"
+                      }`}
+                    >
+                      {!st.isApproved
+                        ? "⏳ Admin Onayı Bekliyor"
+                        : st.phase === "PARTY" && !missionsData.missionsLiveMode
+                        ? "🌙 Onaylı · 31 Aralık Gece Havuzunda"
+                        : "✓ Aktif Havuzda"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Recent Mission Log */}
           {pastMissions.length > 0 && (
@@ -797,12 +882,12 @@ function GamesContent() {
                             style={{ width: `${pct}%` }}
                           />
                           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs sm:text-sm">
-                            <span className="text-[#ECE9E1] font-medium flex items-center gap-2">
-                              {isMine && <Check className="w-3.5 h-3.5 text-[#E52E2D]" />}
-                              {isWinner && <Trophy className="w-3.5 h-3.5 text-emerald-400" />}
-                              {opt.label}
+                            <span className="text-[#ECE9E1] font-medium flex items-center gap-2 min-w-0 break-words">
+                              {isMine && <Check className="w-3.5 h-3.5 text-[#E52E2D] shrink-0" />}
+                              {isWinner && <Trophy className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                              <span className="break-words">{opt.label}</span>
                             </span>
-                            <div className="font-mono-code text-xs text-[#9A968C] shrink-0 text-right">
+                            <div className="font-mono-code text-xs text-[#9A968C] shrink-0 text-left sm:text-right">
                               <span className="text-[#ECE9E1] font-semibold">
                                 {opt.multiplier}x
                               </span>{" "}

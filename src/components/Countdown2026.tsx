@@ -92,11 +92,11 @@ export default function Countdown2026({
       {cells.map((cell) => (
         <div
           key={cell.label}
-          className={`text-center ${compact ? "px-2.5 py-2.5" : "px-3 py-4"}`}
+          className={`text-center min-w-0 ${compact ? "px-1.5 sm:px-2.5 py-2 sm:py-2.5" : "px-2 sm:px-3 py-4"}`}
         >
           <div
             className={`font-serif-editorial tabular-nums leading-none text-[#ECE9E1] ${
-              compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-5xl"
+              compact ? "text-xl sm:text-3xl" : "text-2xl sm:text-5xl"
             }`}
           >
             {String(cell.value).padStart(2, "0")}

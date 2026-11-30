@@ -235,7 +235,7 @@ function PlaygroundContent() {
   if (!session) return null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-28 xl:pb-24 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5">
         <div>
           <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
@@ -253,33 +253,36 @@ function PlaygroundContent() {
         <div className="grid grid-cols-3 w-full sm:w-auto sm:min-w-[440px] border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1">
           <button
             onClick={() => setTab("santa")}
-            className={`w-full px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
+            className={`w-full px-1.5 sm:px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "santa"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
                 : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
-            {t26("secretSantaTitle")}
+            <span className="sm:hidden">{language === "tr" ? "Çekiliş" : "Santa"}</span>
+            <span className="hidden sm:inline">{t26("secretSantaTitle")}</span>
           </button>
           <button
             onClick={() => setTab("polls")}
-            className={`w-full px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
+            className={`w-full px-1.5 sm:px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "polls"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
                 : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
-            {t26("pollsAwardsTitle")}
+            <span className="sm:hidden">{language === "tr" ? "Anketler" : "Polls"}</span>
+            <span className="hidden sm:inline">{t26("pollsAwardsTitle")}</span>
           </button>
           <button
             onClick={() => setTab("logistics")}
-            className={`w-full px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
+            className={`w-full px-1.5 sm:px-2 py-2 min-h-[42px] text-[11px] sm:text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "logistics"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
                 : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
-            {t26("carpoolLogisticsTitle")}
+            <span className="sm:hidden">{language === "tr" ? "Araç & İhtiyaç" : "Rides"}</span>
+            <span className="hidden sm:inline">{t26("carpoolLogisticsTitle")}</span>
           </button>
         </div>
       </div>
@@ -518,12 +521,12 @@ function PlaygroundContent() {
               <h2 className="font-display font-bold text-base text-[#ECE9E1]">
                 {language === "tr" ? "Arabayla gelen var mı?" : "Offer a ride"}
               </h2>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
                   type="text"
                   value={rideArea}
                   onChange={(e) => setRideArea(e.target.value)}
-                  placeholder="Kadıköy / Beşiktaş..."
+                  placeholder="Çankaya / Kızılay / Bahçeli..."
                   className="input-club text-xs"
                   required
                 />
@@ -536,23 +539,23 @@ function PlaygroundContent() {
                   required
                 />
               </div>
-              <div className="flex gap-2.5">
+              <div className="grid grid-cols-12 gap-2">
                 <input
                   type="number"
                   min={1}
                   max={8}
                   value={rideSeats}
                   onChange={(e) => setRideSeats(Number(e.target.value))}
-                  className="input-club text-xs w-20"
+                  className="input-club text-xs col-span-3"
                 />
                 <input
                   type="text"
                   value={rideNotes}
                   onChange={(e) => setRideNotes(e.target.value)}
                   placeholder="Not..."
-                  className="input-club text-xs flex-1"
+                  className="input-club text-xs col-span-6"
                 />
-                <button type="submit" className="btn-chrome px-4 text-xs">
+                <button type="submit" className="btn-chrome px-3 text-xs col-span-3 justify-center">
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
@@ -633,11 +636,11 @@ function PlaygroundContent() {
                 className="input-club text-xs"
                 required
               />
-              <div className="flex gap-2.5">
+              <div className="grid grid-cols-12 gap-2">
                 <select
                   value={contribCategory}
                   onChange={(e) => setContribCategory(e.target.value)}
-                  className="input-club text-xs"
+                  className="input-club text-xs col-span-6"
                 >
                   <option value="DRINKS">İçecek</option>
                   <option value="FOOD">Yiyecek</option>
@@ -650,9 +653,9 @@ function PlaygroundContent() {
                   value={contribQty}
                   onChange={(e) => setContribQty(e.target.value)}
                   placeholder="Miktar"
-                  className="input-club text-xs w-28"
+                  className="input-club text-xs col-span-4"
                 />
-                <button type="submit" className="btn-chrome px-4 text-xs">
+                <button type="submit" className="btn-chrome px-2 text-xs col-span-2 justify-center">
                   <Plus className="w-4 h-4" />
                 </button>
               </div>

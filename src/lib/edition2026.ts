@@ -1,6 +1,8 @@
 import prisma from "@/lib/prisma";
 import {
   calculateUserPricing,
+  HOUSE_EXPENSE_NOTE_EN,
+  HOUSE_EXPENSE_NOTE_TR,
   PricingEventInput,
   PricingSettingsInput,
 } from "@/lib/pricing2026";
@@ -13,32 +15,30 @@ export async function getOrCreateEditionSettings() {
         eventTitle: "kiki ’27 — Yeni Yıl Evi",
         eventDate: "2026-12-31T20:00:00+03:00",
         venueTitle: "Yılbaşı Evi · Ankara",
-        venueAddress: "Konum, kaydı onaylananlara burada açılır",
+        venueAddress: "Adres kesinleşince burada paylaşılır",
         venueTeaser:
           "İki katlı ev, sağlam ses sistemi, teras ve ertesi gün kahvaltısına kadar bizim.",
         baseExpensePrice: 300,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
-        housePricingMode: "FIXED",
-        houseFixedPrice: 1786,
-        houseTotalPool: 25000,
+        housePricingMode: "TBA",
+        houseFixedPrice: 0,
+        houseTotalPool: 0,
         stayTiersJson: JSON.stringify([
           {
             id: "overnight",
-            name: "Overnight Villa Stay (25,000 ₺ / 14 guests)",
-            nameTr: "Gece Konaklamalı · Tam Ev (25.000 ₺ / 14 kişi)",
-            description:
-              "Full house access + overnight stay + morning breakfast. 25,000 ₺ split across 14 guests; lowered if headcount exceeds 14.",
-            descriptionTr:
-              "Tam ev erişimi + gece konaklama + ertesi gün kahvaltı. 25.000 ₺ ev kirası 14 kişi üzerinden bölündü; katılım 14'ü aşarsa kişi başı pay düşürülür.",
-            pricingMode: "FIXED",
-            price: 1786,
-            totalPool: 25000,
+            name: "Shared New Year’s House",
+            nameTr: "Ortak Yılbaşı Evi",
+            description: HOUSE_EXPENSE_NOTE_EN,
+            descriptionTr: HOUSE_EXPENSE_NOTE_TR,
+            pricingMode: "SPLIT",
+            price: 0,
+            totalPool: 0,
           },
         ]),
         paymentNote:
-          "Send your total via FAST/IBAN with your full name in the transfer description.",
-        secretSantaBudget: "400 ₺",
+          "Ortak masraf payını gönderirken açıklama kısmına adını yazman yeterli; onaylandığında evin açık adresi ve Google Maps konumu Katılım Kartım ekranında açılır.",
+        secretSantaBudget: "500 ₺",
       },
     });
   }

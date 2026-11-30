@@ -679,7 +679,7 @@ function SocialWallContent() {
                   <button
                     type="button"
                     onClick={() => openGuestModal(post.author.id)}
-                    className="flex items-center gap-3 text-left group cursor-pointer"
+                    className="flex items-center gap-3 text-left group cursor-pointer min-w-0 flex-1"
                   >
                     <Avatar
                       name={post.author.name}
@@ -687,23 +687,23 @@ function SocialWallContent() {
                       size="md"
                       is2025Member={post.author.is2025Member}
                     />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#ECE9E1] group-hover:underline">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-[#ECE9E1] group-hover:underline truncate">
                           {post.author.name}
                         </span>
                         {post.author.isAdmin && (
-                          <span className="px-1.5 py-0.5 border border-[#E52E2D]/50 text-[#E52E2D] text-[9px] font-mono-code">
+                          <span className="px-1.5 py-0.5 border border-[#E52E2D]/50 text-[#E52E2D] text-[9px] font-mono-code shrink-0">
                             EV SAHİBİ
                           </span>
                         )}
                         {post.isPinned && (
-                          <span className="px-1.5 py-0.5 border border-amber-400/50 text-amber-300 text-[9px] font-mono-code">
+                          <span className="px-1.5 py-0.5 border border-amber-400/50 text-amber-300 text-[9px] font-mono-code shrink-0">
                             SABİT
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono-code text-[#9A968C]">
+                      <div className="text-[11px] font-mono-code text-[#9A968C] truncate">
                         #{post.tag} ·{" "}
                         {new Date(post.createdAt).toLocaleString()}
                       </div>
@@ -845,7 +845,7 @@ function SocialWallContent() {
                         {childReplies.map((r) => (
                           <div
                             key={r.id}
-                            className="ml-6 flex items-start gap-2 bg-[#0E0E0D] border-l-2 border-[#E52E2D] p-2.5"
+                            className="ml-3 sm:ml-6 flex items-start gap-2 bg-[#0E0E0D] border-l-2 border-[#E52E2D] p-2.5"
                           >
                             <CornerDownRight className="w-3.5 h-3.5 text-[#9A968C] mt-0.5 shrink-0" />
                             <Avatar
@@ -858,7 +858,7 @@ function SocialWallContent() {
                               <span className="text-xs font-semibold text-[#ECE9E1]">
                                 {r.author.name}
                               </span>
-                              <p className="text-xs text-[#9A968C] mt-0.5">
+                              <p className="text-xs text-[#9A968C] mt-0.5 break-words">
                                 {r.content}
                               </p>
                             </div>

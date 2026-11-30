@@ -1,24 +1,21 @@
 import { PrismaClient } from "@prisma/client";
 import {
-  HOUSE_2027_BASE_HEADCOUNT,
-  HOUSE_2027_PER_PERSON,
-  HOUSE_2027_TOTAL_POOL,
+  HOUSE_EXPENSE_NOTE_EN,
+  HOUSE_EXPENSE_NOTE_TR,
 } from "../src/lib/pricing2026";
 
 const prisma = new PrismaClient();
 
-const SINGLE_OVERNIGHT_TIER = [
+const SHARED_HOUSE_TIER = [
   {
     id: "overnight",
-    name: `Overnight Villa Stay (${HOUSE_2027_TOTAL_POOL.toLocaleString("en-US")} ₺ / ${HOUSE_2027_BASE_HEADCOUNT} guests)`,
-    nameTr: `Gece Konaklamalı · Tam Ev (${HOUSE_2027_TOTAL_POOL.toLocaleString("tr-TR")} ₺ / ${HOUSE_2027_BASE_HEADCOUNT} kişi)`,
-    description:
-      "Full house access + overnight stay + morning breakfast. 25,000 ₺ split across 14 guests; lowered if headcount exceeds 14.",
-    descriptionTr:
-      "Tam ev erişimi + gece konaklama + ertesi gün kahvaltı. 25.000 ₺ ev kirası 14 kişi üzerinden bölündü; katılım 14'ü aşarsa kişi başı pay düşürülür.",
-    pricingMode: "FIXED",
-    price: HOUSE_2027_PER_PERSON,
-    totalPool: HOUSE_2027_TOTAL_POOL,
+    name: "Shared New Year’s House",
+    nameTr: "Ortak Yılbaşı Evi",
+    description: HOUSE_EXPENSE_NOTE_EN,
+    descriptionTr: HOUSE_EXPENSE_NOTE_TR,
+    pricingMode: "SPLIT",
+    price: 0,
+    totalPool: 0,
   },
 ];
 
@@ -51,15 +48,15 @@ async function upsertEventByTitle(data: {
 async function main() {
   console.log("Applying non-destructive 2027 pricing, events & missions update...");
 
-  const stayTiersJson = JSON.stringify(SINGLE_OVERNIGHT_TIER);
+  const stayTiersJson = JSON.stringify(SHARED_HOUSE_TIER);
   const gamesPrizeTitle = "Büyük Ödül & 2027 Şampiyonluk Kupası";
   const gamesPrizeDescription =
     "31 Aralık gecesi 03:00 itibarıyla KIKI Puanı lideri büyük ödül ve şampiyonluk kupasının sahibi oluyor. Canlı Masa (Rulet, Blackjack 21, Çarkıfelek), İddia Borsası ve Gizli Görevler ile KP topla. İstersen 200 ₺ KP Oyunları Büyük Ödül Havuzu'na katılabilir, katılmadan da tüm oyunları oynayabilirsin.";
   const venueTitle = "Yılbaşı Evi · Ankara";
   const venueTeaser =
-    "İki katlı ev, sağlam ses sistemi, teras ve ertesi gün kahvaltısına kadar bizim.";
+    "Hep birlikte kalacağımız ev, sağlam ses sistemi, sabah kahvaltısına kadar bizim.";
   const paymentNote =
-    "Ödemeni FAST/IBAN ile gönderirken açıklama kısmına adını yazman yeterli; onaylanınca evin açık konumu ve Google Maps linki biletinde açılır.";
+    "Ortak masraf payını gönderirken açıklama kısmına adını yazman yeterli; onaylanınca evin açık konumu ve Google Maps linki Katılım Kartım ekranında açılır.";
 
   const settings = await prisma.edition2026Settings.findFirst();
   if (settings) {
@@ -69,9 +66,9 @@ async function main() {
         venueTitle,
         venueTeaser,
         baseExpensePrice: 300,
-        housePricingMode: "FIXED",
-        houseFixedPrice: HOUSE_2027_PER_PERSON,
-        houseTotalPool: HOUSE_2027_TOTAL_POOL,
+        housePricingMode: "TBA",
+        houseFixedPrice: 0,
+        houseTotalPool: 0,
         stayTiersJson,
         paymentNote,
         secretSantaBudget: "500 ₺",
@@ -86,9 +83,9 @@ async function main() {
         venueTitle,
         venueTeaser,
         baseExpensePrice: 300,
-        housePricingMode: "FIXED",
-        houseFixedPrice: HOUSE_2027_PER_PERSON,
-        houseTotalPool: HOUSE_2027_TOTAL_POOL,
+        housePricingMode: "TBA",
+        houseFixedPrice: 0,
+        houseTotalPool: 0,
         stayTiersJson,
         paymentNote,
         secretSantaBudget: "500 ₺",
@@ -116,14 +113,29 @@ async function main() {
     migratedEnrollments.count
   );
 
-  // Deactivate placeholder events ("Midnight Christmas Feast" & "Live Rap Showcase")
+  // Deactivate placeholder / cocktail events non-destructively
   const deactivated = await prisma.event2026.updateMany({
     where: {
-      title: { in: ["Midnight Christmas Feast", "Live Rap Showcase"] },
+      title: {
+        in: [
+          "Midnight Christmas Feast",
+          "Live Rap Showcase",
+          "Group Bar & Craft Cocktails",
+          "Ortak Bar & İçecek Havuzu",
+        ],
+      },
     },
     data: { isActive: false },
   });
-  console.log("Deactivated placeholder events:", deactivated.count);
+  console.log("Deactivated placeholder/cocktail events:", deactivated.count);
+
+  await prisma.event2026.updateMany({
+    where: { title: "Midnight Countdown & DJ Set" },
+    data: {
+      description:
+        "00:00 geri sayımı ve sabaha kadar kendi DJ kabinimiz — çalınacak şarkıları istek listesinden hep birlikte seçiyoruz.",
+    },
+  });
 
   const giftEvent = await upsertEventByTitle({
     title: "Yılbaşı Hediye Çekilişi",
@@ -173,6 +185,80 @@ async function main() {
         "Duvar’a kombini, hazırlığı veya eski bir 2026 anısını anlatan paylaşım bırak.",
     },
   });
+
+  // Restore Emre's Kİ/Kİ Cocktail full prompt & approve it for Party night
+  await prisma.missionTemplate.updateMany({
+    where: { title: "Kİ/Kİ Cocktail" },
+    data: {
+      description:
+        'Bir içecek hazırla ve birisine denet ardından "sence buna ne koymak lazım, bir şey eksik gibi sanki" de. Ardından o kişi ne derse ekle (sadece 1 şey) ve başka birisine denettir. Eğer birisi yok ya güzel böyle derse o kişiye bu bardağı ver ve içmek zorunda olduğunu söyle, kendine de aynı içeceği yap.',
+      needsTarget: false,
+      isApproved: true,
+      phase: "PARTY",
+      difficulty: "CHAOS",
+      points: 260,
+    },
+  });
+
+  // Non-destructively upsert 5 new PREPARTY warmup missions so pre-party pool has 8 missions
+  const warmupMissions = [
+    {
+      title: "2027 Zarfını Aç",
+      description:
+        "Ana sayfadan 2027 Yeni Yıl Mesajımı Gör ekranına gir, mührü kır ve 2027 kartını aç.",
+      difficulty: "EASY",
+      points: 80,
+      phase: "PREPARTY",
+      needsTarget: false,
+    },
+    {
+      title: "Arkadaş Defterine İz Bırak",
+      description:
+        "Duvar → Kimler Geliyor listesinden en az 2 arkadaşının profiline eğlenceli bir not bırak.",
+      difficulty: "EASY",
+      points: 100,
+      phase: "PREPARTY",
+      needsTarget: false,
+    },
+    {
+      title: "İlk Tahminini Yap",
+      description:
+        "İddia Borsası sekmesindeki açık sorulardan birine KP yatır ve kulis yorumu bırak.",
+      difficulty: "EASY",
+      points: 100,
+      phase: "PREPARTY",
+      needsTarget: false,
+    },
+    {
+      title: "Çekiliş İpucunu Yaz",
+      description:
+        "Çekiliş & Plan sekmesinde yılbaşı hediyesi için nelerden hoşlandığını kısaca yaz.",
+      difficulty: "EASY",
+      points: 90,
+      phase: "PREPARTY",
+      needsTarget: false,
+    },
+    {
+      title: "Kendi Evrenini Seç",
+      description:
+        "Üst menüdeki palet ikonundan 13 temadan birini dene ve sana en uyan tasarımı seç.",
+      difficulty: "EASY",
+      points: 80,
+      phase: "PREPARTY",
+      needsTarget: false,
+    },
+  ];
+
+  for (const m of warmupMissions) {
+    const exists = await prisma.missionTemplate.findFirst({
+      where: { title: m.title },
+    });
+    if (!exists) {
+      await prisma.missionTemplate.create({
+        data: { ...m, isApproved: true },
+      });
+    }
+  }
 
   console.log("Upserted events:", {
     giftEvent: { id: giftEvent.id, title: giftEvent.title, price: giftEvent.price },

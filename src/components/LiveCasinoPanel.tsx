@@ -448,7 +448,7 @@ export default function LiveCasinoPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => handleAction("START_NOW")}
-                    className="btn-neon text-xs py-3 px-4 disabled:opacity-55 disabled:cursor-wait flex items-center justify-center gap-1.5"
+                    className="btn-neon w-full sm:w-auto justify-center text-xs py-3 px-4 disabled:opacity-55 disabled:cursor-wait flex items-center gap-1.5"
                   >
                     {pendingAction === "START_NOW" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -466,7 +466,7 @@ export default function LiveCasinoPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => handleAction("LEAVE")}
-                    className="btn-ghost text-xs py-3 px-3 text-[#f7a8a8] disabled:opacity-55 disabled:cursor-wait flex items-center gap-1.5"
+                    className="btn-ghost w-full sm:w-auto justify-center text-xs py-3 px-3 text-[#f7a8a8] disabled:opacity-55 disabled:cursor-wait flex items-center gap-1.5"
                   >
                     {pendingAction === "LEAVE" ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -506,30 +506,30 @@ export default function LiveCasinoPanel({
 
                 {activeRound.status === "PLAYING" &&
                   myEntry?.handStatus === "ACTIVE" && (
-                    <div className="grid grid-cols-3 gap-2.5 pt-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 pt-2">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleAction("HIT")}
-                        className="py-3.5 px-3 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-55 disabled:cursor-wait text-[#04110A] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-2 sm:px-3 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-55 disabled:cursor-wait text-[#04110A] font-mono-code font-bold text-[11px] sm:text-xs uppercase cursor-pointer flex items-center justify-center gap-1"
                       >
                         {pendingAction === "HIT" ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
                         ) : (
-                          <Plus className="w-4 h-4" />
+                          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         )}
-                        {pendingAction === "HIT" ? "Çekiliyor..." : "Kart Çek"}
+                        {pendingAction === "HIT" ? "Çekiliyor" : "Kart Çek"}
                       </button>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleAction("STAND")}
-                        className="py-3.5 px-3 bg-[#ECE9E1] hover:bg-white disabled:opacity-55 disabled:cursor-wait text-[#0E0E0D] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-2 sm:px-3 bg-[#ECE9E1] hover:bg-white disabled:opacity-55 disabled:cursor-wait text-[#0E0E0D] font-mono-code font-bold text-[11px] sm:text-xs uppercase cursor-pointer flex items-center justify-center gap-1"
                       >
                         {pendingAction === "STAND" ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
                         ) : (
-                          <Hand className="w-4 h-4" />
+                          <Hand className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         )}
                         {pendingAction === "STAND" ? "Bekle..." : "Kal"}
                       </button>
@@ -541,14 +541,14 @@ export default function LiveCasinoPanel({
                           (data?.myPoints ?? 0) < myEntry.betAmount
                         }
                         onClick={() => handleAction("DOUBLE")}
-                        className="py-3.5 px-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-wait text-[#0E0E0D] font-mono-code font-bold text-xs uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-2 sm:px-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-wait text-[#0E0E0D] font-mono-code font-bold text-[11px] sm:text-xs uppercase cursor-pointer flex items-center justify-center gap-1"
                       >
                         {pendingAction === "DOUBLE" ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
                         ) : (
-                          <Zap className="w-4 h-4" />
+                          <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         )}
-                        {pendingAction === "DOUBLE" ? "Katlanıyor..." : "2x Katla"}
+                        {pendingAction === "DOUBLE" ? "Katlanıyor" : "2x Katla"}
                       </button>
                     </div>
                   )}

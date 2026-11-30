@@ -212,7 +212,7 @@ function LineupContent() {
                 : "Toggle the activities you want in on anytime."}
             </span>
             <Link href="/ticket" className="font-mono-code text-[#ECE9E1] hover:text-[#E52E2D] underline underline-offset-4">
-              {language === "tr" ? "biletime bak →" : "view ticket →"}
+              {language === "tr" ? "katılım kartıma bak →" : "view my card →"}
             </Link>
           </div>
 

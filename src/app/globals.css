@@ -1362,3 +1362,131 @@ button {
   position: absolute;
   animation: eggSparkBurst 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* TV-First Broadcast Layout for /live-screen (960x540, 720p, 1080p, 4K TVs & Desktop) */
+.tv-screen-shell {
+  --bg-ink: #0e0e0d;
+  --bg-paper-dark: #151513;
+  --bg-paper-elevated: #1c1c19;
+  --ink-bone: #ece9e1;
+  --ink-muted: #9a968c;
+  --ink-vermilion: #e52e2d;
+  --border-hair: rgba(236, 233, 225, 0.16);
+  background-color: #0e0e0d;
+  color: #ece9e1;
+}
+
+.tv-live-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.tv-col-left {
+  grid-column: span 4 / span 4;
+  min-width: 0;
+}
+
+.tv-col-center {
+  grid-column: span 5 / span 5;
+  min-width: 0;
+}
+
+.tv-col-right {
+  grid-column: span 3 / span 3;
+  min-width: 0;
+  padding-bottom: 11.5rem;
+}
+
+.tv-pano-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.tv-casino-dock {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 40;
+  width: min(300px, calc(100vw - 2rem));
+}
+
+.tv-casino-lobby-dock {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 40;
+  width: min(370px, calc(100vw - 2rem));
+}
+
+.tv-casino-split {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.tv-casino-stage-col {
+  grid-column: span 7 / span 7;
+  min-width: 0;
+}
+
+.tv-casino-players-col {
+  grid-column: span 5 / span 5;
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .tv-live-grid {
+    gap: 1.25rem;
+  }
+  .tv-col-right {
+    padding-bottom: 13rem;
+  }
+  .tv-casino-dock {
+    bottom: 1.25rem;
+    right: 1.25rem;
+    width: 320px;
+  }
+  .tv-casino-lobby-dock {
+    bottom: 1.25rem;
+    right: 1.25rem;
+    width: 390px;
+  }
+  .tv-casino-split {
+    gap: 1.5rem;
+  }
+}
+
+/* Collapse TV multi-column dashboard ONLY on narrow portrait phones */
+@media (max-width: 639px) and (orientation: portrait) {
+  .tv-live-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-col-left,
+  .tv-col-center,
+  .tv-col-right {
+    grid-column: span 1 / span 1;
+  }
+  .tv-col-right {
+    padding-bottom: 1.5rem;
+  }
+  .tv-pano-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-casino-dock,
+  .tv-casino-lobby-dock {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+  }
+  .tv-casino-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-casino-stage-col,
+  .tv-casino-players-col {
+    grid-column: span 1 / span 1;
+  }
+}

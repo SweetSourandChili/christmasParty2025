@@ -13,9 +13,10 @@ import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import NavigationProgress from "@/components/NavigationProgress";
 import SmartGuideNudge from "@/components/SmartGuideNudge";
 import KikiConcierge from "@/components/KikiConcierge";
-import ThemeEasterEgg, { FooterThemeRelic } from "@/components/ThemeEasterEgg";
+import ThemeEasterEgg from "@/components/ThemeEasterEgg";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import InstallAppBanner from "@/components/InstallAppBanner";
+import SiteFooter from "@/components/SiteFooter";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -87,15 +88,7 @@ export default function RootLayout({
                 <ThemeEasterEgg />
               </Suspense>
               <MobileBottomNav />
-              <footer className="relative z-10 pt-8 pb-28 xl:pb-8 border-t border-[#ECE9E1]/10 px-4 sm:px-6">
-                <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono-code tracking-wider text-[#9A968C]">
-                  <span>kiki ’27 · ankara · 31 aralık → 2027</span>
-                  <div className="flex items-center gap-3">
-                    <FooterThemeRelic />
-                    <span>arda meriç</span>
-                  </div>
-                </div>
-              </footer>
+              <SiteFooter />
             </ThemeProvider>
           </LanguageProvider>
         </SessionProvider>

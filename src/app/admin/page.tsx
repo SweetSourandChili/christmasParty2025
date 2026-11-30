@@ -605,7 +605,7 @@ export default function Admin2026Page() {
             </div>
             <div>
               <label className="block text-xs font-mono-code text-slate-400 mb-1">
-                Secret Venue Address (Shown to Activated VIPs)
+                Evin Açık Adresi (Onaylananlara Gösterilir)
               </label>
               <input
                 type="text"
@@ -743,6 +743,7 @@ export default function Admin2026Page() {
                   }
                   className="input-club"
                 >
+                  <option value="TBA" className="bg-zinc-900">TBA (Kişi Sayısına Göre — Fiyat Yazma)</option>
                   <option value="TIERED" className="bg-zinc-900">TIERED (Stay Tiers)</option>
                   <option value="FIXED" className="bg-zinc-900">FIXED (Flat Share)</option>
                   <option value="SPLIT" className="bg-zinc-900">SPLIT (Villa Pool)</option>
@@ -876,7 +877,7 @@ export default function Admin2026Page() {
                 <th className="py-3 pr-4">Auth</th>
                 <th className="py-3 pr-4">Stay Tier</th>
                 <th className="py-3 pr-4">Owed ₺</th>
-                <th className="py-3 pr-4">VIP Pass Status</th>
+                <th className="py-3 pr-4">Katılım Durumu</th>
                 <th className="py-3">Role</th>
               </tr>
             </thead>

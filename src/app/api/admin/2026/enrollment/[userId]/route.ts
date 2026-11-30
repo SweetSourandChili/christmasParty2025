@@ -73,8 +73,8 @@ export async function PUT(
         recipientId: userId,
         actorId: session.user.id,
         type: "TICKET",
-        title: "Your 2026 VIP Pass is ACTIVATED! 🎫⚡",
-        body: `VIP #${String(vipNumber).padStart(3, "0")} is now live. Secret venue details & entry QR unlocked.`,
+        title: "Katılım Kartın Onaylandı! 🏠⚡",
+        body: `No. ${String(vipNumber).padStart(3, "0")} hazır — Ankara evinin açık adresi ve giriş QR kodun Katılımım ekranında açıldı.`,
         linkUrl: "/ticket",
       });
     }

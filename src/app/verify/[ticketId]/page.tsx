@@ -45,7 +45,7 @@ export default function VerifyTicketPage() {
   useEffect(() => {
     if (authStatus === "authenticated" && session?.user && ticketId) {
       if (!session.user.isBodyguard && !session.user.isAdmin) {
-        setError("Sadece kapı görevlileri ve yöneticiler bilet kontrolü yapabilir.");
+        setError("Sadece kapı görevlileri ve yöneticiler katılım kartı kontrolü yapabilir.");
         setLoading(false);
         return;
       }

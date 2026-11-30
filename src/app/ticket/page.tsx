@@ -88,6 +88,7 @@ export default function TicketPage() {
   }/verify/${enrollment.id}`;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
@@ -98,29 +99,29 @@ export default function TicketPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-10">
-      <div className="flex items-end justify-between border-b border-[#ECE9E1]/15 pb-5">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-28 xl:pb-24 space-y-10">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#ECE9E1]/15 pb-5">
         <div>
           <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
-            <span lang="en">KIKI ’27</span> · yılbaşı bileti
+            <span lang="en">KIKI ’27</span> · yılbaşı katılım kartı
           </div>
           <h1 className="font-serif-editorial text-4xl text-[#ECE9E1] mt-1">
             {t26("vipPassTitle")}
           </h1>
         </div>
-        <Link href="/enroll" className="btn-ghost text-xs">
+        <Link href="/enroll" className="btn-ghost text-xs w-fit shrink-0">
           {language === "tr" ? "Seçimleri düzenle" : "Edit choices"}
         </Link>
       </div>
 
       {!enrollment.completed && (
-        <div className="club-card-crimson p-5 flex items-center justify-between gap-4">
+        <div className="club-card-crimson p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="text-sm text-[#ECE9E1]">
             {language === "tr"
-              ? "Biletinin onaylanması için katılımını tamamlaman gerekiyor."
-              : "Finish your spot selection to confirm your ticket."}
+              ? "Katılım kartının onaylanması için listeye adını yazdırman yeterli."
+              : "Finish putting your name down to confirm your card."}
           </div>
-          <Link href="/enroll" className="btn-neon text-xs shrink-0">
+          <Link href="/enroll" className="btn-neon text-xs shrink-0 w-fit">
             {t26("completeEnrollmentCta")}
           </Link>
         </div>
@@ -140,7 +141,7 @@ export default function TicketPage() {
           {/* Top Lanyard Slot Cutout */}
           <div className="w-16 h-2.5 mx-auto mb-6 rounded-full bg-[#0E0E0D] border border-[#ECE9E1]/25" />
 
-          <div className="flex items-start justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5 mb-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ECE9E1]/15 pb-5 mb-6">
             <div>
               <div className="font-mono-code text-[11px] tracking-widest text-[#9A968C]">
                 {payment.eventTitle}
@@ -278,10 +279,15 @@ export default function TicketPage() {
 
       {/* PRINTED PAPER RECEIPT */}
       <div className="paper-receipt p-6 sm:p-8 font-mono-code">
-        <div className="flex items-center justify-between border-b border-dashed border-black/30 pb-3 mb-4">
+        <div className="flex items-center justify-between border-b border-dashed border-black/30 pb-3 mb-4 gap-2">
           <span className="font-bold text-sm">PAY DÖKÜMÜN</span>
-          <span className="text-xl font-bold">
+          <span className="text-lg sm:text-xl font-bold text-right">
             {breakdown.totalAmount.toLocaleString()} ₺
+            {breakdown.house.isTba && (
+              <span className="text-xs font-semibold ml-1">
+                + {language === "tr" ? "ev payı" : "house"}
+              </span>
+            )}
           </span>
         </div>
 
@@ -294,15 +300,21 @@ export default function TicketPage() {
                 : `${breakdown.baseExpense.amount.toLocaleString()} ₺`}
             </span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span>
-              {language === "tr"
+              {breakdown.house.isTba
+                ? language === "tr"
+                  ? "Yılbaşı Evi"
+                  : "Shared House"
+                : language === "tr"
                 ? breakdown.house.stayTierNameTr
                 : breakdown.house.stayTierName}
             </span>
-            <span>
+            <span className="shrink-0">
               {breakdown.house.isTba
-                ? "Netleşecek"
+                ? language === "tr"
+                  ? "Kişi sayısına göre"
+                  : "By headcount"
                 : `${breakdown.house.amount.toLocaleString()} ₺`}
             </span>
           </div>
@@ -320,10 +332,18 @@ export default function TicketPage() {
           ))}
         </div>
 
+        {breakdown.house.isTba && (
+          <p className="mt-3 pt-2.5 border-t border-dashed border-black/20 text-[11px] font-sans text-black/70">
+            {language === "tr"
+              ? "Ev tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda hesaplaşacağız."
+              : "Once our final headcount is locked, we'll calculate and split the house cost fairly among everyone."}
+          </p>
+        )}
+
         {!isActivated && (payment.iban || payment.note) && (
           <div className="mt-5 pt-4 border-t border-dashed border-black/30 space-y-2">
             <div className="text-[11px] font-bold text-[#E52E2D] uppercase">
-              ÖDEME BİLGİSİ
+              ORTAK MASRAF &amp; IBAN
             </div>
             {payment.note && (
               <p className="text-xs font-sans text-black/80">{payment.note}</p>

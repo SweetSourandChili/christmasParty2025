@@ -90,7 +90,7 @@ export default function LiveCasinoStage({
   // MODE 1: IDLE CORNER READY DOCK
   if (!activeRound) {
     return (
-      <div className="fixed bottom-5 right-5 z-40 w-[320px] max-w-[calc(100vw-2rem)] club-card p-4 shadow-2xl border border-[#ECE9E1]/20 backdrop-blur-md">
+      <div className="tv-casino-dock club-card p-3.5 xl:p-4 shadow-2xl border border-[#ECE9E1]/20 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 font-mono-code text-[10px] uppercase tracking-widest text-emerald-400">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -153,7 +153,7 @@ export default function LiveCasinoStage({
     const meta = CASINO_GAME_META[activeRound.gameType];
 
     return (
-      <div className="fixed bottom-5 right-5 z-40 w-[390px] max-w-[calc(100vw-2rem)] club-card p-5 shadow-[0_20px_60px_rgba(0,0,0,0.85)] border-2 border-[#E52E2D]/70 backdrop-blur-md space-y-3.5">
+      <div className="tv-casino-lobby-dock club-card p-4 xl:p-5 shadow-[0_20px_60px_rgba(0,0,0,0.85)] border-2 border-[#E52E2D]/70 backdrop-blur-md space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D] flex items-center gap-1.5">
@@ -230,11 +230,11 @@ export default function LiveCasinoStage({
     activeRound.entries.some((e) => e.netDelta > 0);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8">
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 xl:p-8">
       <WinConfettiBurst active={anyWinner} />
-      <div className="casino-stage-expand w-full max-w-6xl club-card border-2 border-[#ECE9E1]/25 p-5 sm:p-8 shadow-[0_30px_100px_rgba(0,0,0,0.95)] space-y-6 max-h-[92vh] overflow-y-auto">
+      <div className="casino-stage-expand w-full max-w-6xl club-card border-2 border-[#ECE9E1]/25 p-4 sm:p-6 xl:p-8 shadow-[0_30px_100px_rgba(0,0,0,0.95)] space-y-5 xl:space-y-6 max-h-[92vh] overflow-y-auto">
         {/* Top Stage Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ECE9E1]/15">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-3.5 xl:pb-4 border-b border-[#ECE9E1]/15">
           <div>
             <div className="font-mono-code text-xs uppercase tracking-widest text-[#E52E2D] flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#E52E2D] animate-pulse" />
@@ -247,7 +247,7 @@ export default function LiveCasinoStage({
                   : "ÇARK DÖNÜYOR"
                 : "EL SONUCU & ÖDEMELER"}
             </div>
-            <h2 className="font-serif-editorial text-4xl sm:text-5xl text-[#ECE9E1]">
+            <h2 className="font-serif-editorial text-3xl sm:text-4xl xl:text-5xl text-[#ECE9E1]">
               {meta.labelTr}
             </h2>
           </div>
@@ -257,13 +257,13 @@ export default function LiveCasinoStage({
               <div className="font-mono-code text-[10px] uppercase text-[#9A968C]">
                 TOPLAM MASA BAHİSİ
               </div>
-              <div className="font-mono-code font-bold text-2xl text-[#ECE9E1] flex items-center gap-1.5 justify-end">
+              <div className="font-mono-code font-bold text-xl xl:text-2xl text-[#ECE9E1] flex items-center gap-1.5 justify-end">
                 <Coins className="w-5 h-5 text-[#FACC15]" />
                 {totalPool.toLocaleString()} KP
               </div>
             </div>
             {phaseLeftSec > 0 && (
-              <div className="px-4 py-2 border border-[#FACC15]/50 bg-[#FACC15]/10 font-mono-code font-bold text-2xl text-[#FACC15]">
+              <div className="px-3.5 xl:px-4 py-1.5 xl:py-2 border border-[#FACC15]/50 bg-[#FACC15]/10 font-mono-code font-bold text-xl xl:text-2xl text-[#FACC15]">
                 {phaseLeftSec}s
               </div>
             )}
@@ -271,9 +271,9 @@ export default function LiveCasinoStage({
         </div>
 
         {/* Main Split Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="tv-casino-split">
           {/* Game Visual Stage */}
-          <div className="lg:col-span-7 flex flex-col items-center justify-center py-2">
+          <div className="tv-casino-stage-col flex flex-col items-center justify-center py-2">
             {activeRound.gameType === "ROULETTE" && (
               <RouletteWheel
                 roundId={activeRound.id}
@@ -316,12 +316,12 @@ export default function LiveCasinoStage({
           </div>
 
           {/* Right: Players, Bets & Final Winnings */}
-          <div className="lg:col-span-5 space-y-3">
+          <div className="tv-casino-players-col space-y-3">
             <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#9A968C]">
               MASADAKİ OYUNCULAR ({activeRound.entries.length})
             </div>
 
-            <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[46vh] xl:max-h-[420px] overflow-y-auto pr-1">
               {activeRound.entries.map((entry) => {
                 const isResult = activeRound.status === "RESULT";
                 const net = entry.netDelta;

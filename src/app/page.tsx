@@ -110,7 +110,9 @@ export default function LandingPage() {
   const calloutState = formatEventCalloutState(liveCallout);
 
   const sampleStayPrice =
-    settings?.housePricingMode === "TIERED"
+    settings?.housePricingMode === "TBA"
+      ? 0
+      : settings?.housePricingMode === "TIERED"
       ? settings.stayTiers[0]?.price || 0
       : settings?.houseFixedPrice || 0;
   const sampleBase = settings?.baseExpensePrice || 0;
@@ -309,7 +311,7 @@ export default function LandingPage() {
         <div className="marquee-track font-mono-code text-[11px] uppercase tracking-[0.25em] text-[#9A968C]">
           {[0, 1].map((idx) => (
             <span key={idx} className="whitespace-nowrap pr-8">
-              31 ARALIK → 2027 · AKŞAM YEMEĞİ · CANLI RAP SETİ · DJ KABİNİ · GİZLİ GÖREVLER · İDDİA BORSASI · SABAH KAHVALTISI · İSTANBUL ·
+              31 ARALIK → 2027 · ANKARA · YILBAŞI EVİ · DJ İSTEK KABİNİ · GİZLİ GÖREVLER · İDDİA BORSASI · CANLI MASA · SABAH KAHVALTISI ·
             </span>
           ))}
         </div>
@@ -477,13 +479,13 @@ export default function LandingPage() {
                   02. {t26("housePricingTitle")}
                 </div>
                 <p className="text-sm text-[#9A968C]">
-                  {settings?.housePricingMode === "FIXED"
+                  {sampleStayPrice > 0
                     ? language === "tr"
-                      ? "25.000 ₺ ev kirası 14 kişi üzerinden bölündü — herkes gece konaklamalı (kişi başı 1.786 ₺)."
-                      : "25,000 ₺ villa rent split across 14 guests — everyone stays overnight (1,786 ₺ each)."
+                      ? `Ev masrafı kişi başı ${sampleStayPrice.toLocaleString()} ₺ olarak netleşti — herkes evin parçası.`
+                      : `House share settled at ${sampleStayPrice.toLocaleString()} ₺ per friend.`
                     : language === "tr"
-                    ? "Gece kalacak mısın yoksa sadece partiye mi geleceksin, kayıtta seçiyorsun."
-                    : "Pick overnight stay or party-only entry when putting your name down."}
+                    ? "Yılbaşı gecesi hep birlikte kalacağımız evi tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda adilce bölüşüp hesaplaşacağız."
+                    : "We’re renting a house together for New Year’s Eve — once the headcount is final, we’ll split the house cost fairly among everyone."}
                 </p>
               </div>
             </div>
@@ -492,9 +494,9 @@ export default function LandingPage() {
           <div className="lg:col-span-5 flex justify-center">
             <div className="paper-receipt w-full max-w-sm p-6 font-mono-code text-xs">
               <div className="flex items-center justify-between border-b border-dashed border-black/25 pb-3 mb-4">
-                <span className="font-bold tracking-wider">KIKI ’27 · ÖRNEK FİŞ</span>
+                <span className="font-bold tracking-wider">KIKI ’27 · ÖRNEK PAY</span>
                 <span className="px-1.5 py-0.5 border border-[#E52E2D] text-[#E52E2D] text-[10px] font-bold">
-                  ŞEFFAF HESAP
+                  ORTAK HESAP
                 </span>
               </div>
 
@@ -506,7 +508,7 @@ export default function LandingPage() {
                   </span>
                 </div>
 
-                {settings?.housePricingMode === "TIERED" ? (
+                {settings?.housePricingMode === "TIERED" && sampleStayPrice > 0 ? (
                   settings.stayTiers.map((tier) => (
                     <div key={tier.id} className="flex justify-between text-black/75">
                       <span>{language === "tr" ? tier.nameTr : tier.name}</span>
@@ -514,11 +516,17 @@ export default function LandingPage() {
                     </div>
                   ))
                 ) : (
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span>
-                      {language === "tr" ? "Gece Konaklamalı · Ev" : "Overnight House Stay"}
+                      {language === "tr" ? "Yılbaşı Evi" : "Shared House"}
                     </span>
-                    <span>{sampleStayPrice.toLocaleString()} ₺</span>
+                    <span>
+                      {sampleStayPrice > 0
+                        ? `${sampleStayPrice.toLocaleString()} ₺`
+                        : language === "tr"
+                        ? "Kişi sayısına göre"
+                        : "Split by headcount"}
+                    </span>
                   </div>
                 )}
 
@@ -538,10 +546,12 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="border-t-2 border-black pt-3 mt-4 flex items-baseline justify-between">
+              <div className="border-t-2 border-black pt-3 mt-4 flex items-baseline justify-between gap-2">
                 <span className="font-bold">TOPLAM</span>
-                <span className="text-lg font-bold">
-                  {(sampleBase + sampleStayPrice).toLocaleString()} ₺ + seçimlerin
+                <span className="text-base sm:text-lg font-bold text-right">
+                  {sampleStayPrice > 0
+                    ? `${(sampleBase + sampleStayPrice).toLocaleString()} ₺ + seçimlerin`
+                    : `${sampleBase.toLocaleString()} ₺ + ev payı`}
                 </span>
               </div>
             </div>
@@ -593,8 +603,8 @@ export default function LandingPage() {
             </div>
             <h3 className="font-serif-editorial italic text-3xl sm:text-4xl text-[#ECE9E1]">
               {language === "tr"
-                ? "2025 yılbaşında neler olmuştu?"
-                : "Want to look back at 2025?"}
+                ? "2026 yılbaşında neler olmuştu?"
+                : "Want to look back at 2026?"}
             </h3>
             <p className="text-sm text-[#9A968C] mt-2 max-w-xl">
               {language === "tr"

@@ -222,7 +222,9 @@ export default function KikiConcierge() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`fixed xl:bottom-4 right-3 sm:right-4 z-40 flex items-center gap-2 px-3.5 py-2.5 bg-[var(--ink-vermilion)] text-[var(--btn-accent-ink,#f9f7f2)] border border-white/20 shadow-2xl font-mono-code text-xs font-semibold hover:opacity-95 transition cursor-pointer ${
-          pathname === "/enroll" ? "bottom-[8.85rem]" : "bottom-[4.75rem]"
+          pathname === "/enroll"
+            ? "bottom-[calc(8.95rem+env(safe-area-inset-bottom))]"
+            : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
         }`}
         aria-label="KIKI Asistan"
       >
@@ -240,7 +242,7 @@ export default function KikiConcierge() {
       </button>
 
       {open && (
-        <div className="fixed bottom-[8.25rem] xl:bottom-16 right-3 sm:right-4 left-3 sm:left-auto sm:w-96 max-h-[70dvh] xl:max-h-[72vh] z-50 club-card flex flex-col shadow-2xl border border-[#ECE9E1]/25">
+        <div className="fixed bottom-[calc(8.25rem+env(safe-area-inset-bottom))] xl:bottom-16 right-3 sm:right-4 left-3 sm:left-auto sm:w-96 max-h-[70dvh] xl:max-h-[72vh] z-50 club-card flex flex-col shadow-2xl border border-[#ECE9E1]/25">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#ECE9E1]/15 bg-black/35">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[var(--ink-vermilion)]" />

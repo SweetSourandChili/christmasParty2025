@@ -151,7 +151,7 @@ function MessagesContent() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-28 xl:pb-20 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#ECE9E1]/15 pb-5">
         <div>
           <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#E52E2D]">
@@ -161,23 +161,23 @@ function MessagesContent() {
             {t26("navMessages")}
           </h1>
         </div>
-        <div className="flex border border-[#ECE9E1]/20 divide-x divide-[#ECE9E1]/20">
+        <div className="grid grid-cols-2 w-full sm:w-[300px] border border-[#ECE9E1]/20 bg-[#151513] p-1 gap-1 shrink-0">
           <button
             onClick={() => setTab("dms")}
-            className={`px-4 py-2 text-xs font-mono-code cursor-pointer ${
+            className={`w-full px-3 py-2 min-h-[40px] text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "dms"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {language === "tr" ? "Sohbetler" : "Direct Messages"}
           </button>
           <button
             onClick={() => setTab("notifications")}
-            className={`px-4 py-2 text-xs font-mono-code cursor-pointer ${
+            className={`w-full px-3 py-2 min-h-[40px] text-xs font-mono-code flex items-center justify-center text-center transition cursor-pointer ${
               tab === "notifications"
                 ? "bg-[#ECE9E1] text-[#0E0E0D] font-semibold"
-                : "text-[#9A968C] hover:text-[#ECE9E1]"
+                : "text-[#9A968C] hover:text-[#ECE9E1] hover:bg-white/5"
             }`}
           >
             {language === "tr" ? "Bildirimler" : "Notifications"}
@@ -336,7 +336,7 @@ function MessagesContent() {
                     placeholder={
                       language === "tr" ? "Mesaj yaz..." : "Write a message..."
                     }
-                    className="input-club text-sm"
+                    className="input-club text-sm min-w-0 flex-1"
                   />
                   <button type="submit" className="btn-chrome px-4">
                     <Send className="w-4 h-4" />

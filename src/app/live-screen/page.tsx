@@ -82,6 +82,28 @@ export default function LiveScreenPage() {
   const [photoIdx, setPhotoIdx] = useState(0);
   const [clock, setClock] = useState("");
   const [isFs, setIsFs] = useState(false);
+  const [tvScale, setTvScale] = useState<0.9 | 1 | 1.1>(1);
+
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem("kiki27_tv_scale"));
+      if (saved === 0.9 || saved === 1 || saved === 1.1) {
+        setTvScale(saved);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const cycleTvScale = () => {
+    const next: 0.9 | 1 | 1.1 = tvScale === 1 ? 0.9 : tvScale === 0.9 ? 1.1 : 1;
+    setTvScale(next);
+    try {
+      localStorage.setItem("kiki27_tv_scale", String(next));
+    } catch {
+      // ignore
+    }
+  };
 
   const load = async () => {
     try {
@@ -165,10 +187,13 @@ export default function LiveScreenPage() {
   const activeCallout = formatEventCalloutState(data.settings);
 
   return (
-    <div className="min-h-screen bg-[#0E0E0D] text-[#ECE9E1] flex flex-col justify-between p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:p-6 sm:pt-[calc(1.5rem+env(safe-area-inset-top))] pb-28">
+    <div
+      style={tvScale !== 1 ? { zoom: tvScale } : undefined}
+      className="tv-screen-shell min-h-screen flex flex-col justify-between p-3.5 pt-[calc(0.875rem+env(safe-area-inset-top))] sm:p-5 sm:pt-[calc(1.25rem+env(safe-area-inset-top))] xl:p-6 pb-20 sm:pb-6 overflow-x-hidden"
+    >
       {/* Top Broadcast Strip */}
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ECE9E1]/15">
-        <div className="flex items-center gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-3.5 xl:pb-4 border-b border-[#ECE9E1]/15">
+        <div className="flex flex-wrap items-center gap-3 xl:gap-4 min-w-0">
           <Link
             href="/"
             className="text-xs font-mono-code text-[#9A968C] hover:text-[#ECE9E1] flex items-center gap-1"
@@ -186,7 +211,15 @@ export default function LiveScreenPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+          <button
+            type="button"
+            onClick={cycleTvScale}
+            className="px-2 py-1 border border-[#ECE9E1]/20 font-mono-code text-[11px] text-[#9A968C] hover:text-[#ECE9E1] cursor-pointer"
+            title="TV Ekran Ölçeğini Ayarla"
+          >
+            TV {Math.round(tvScale * 100)}%
+          </button>
           <span className="font-mono-code text-lg sm:text-2xl font-bold tabular-nums">
             {clock}
           </span>
@@ -210,18 +243,18 @@ export default function LiveScreenPage() {
         </div>
       )}
 
-      {/* Main 12-Col TV Layout */}
-      <div className="flex-1 grid lg:grid-cols-12 gap-5 py-5">
+      {/* Main 12-Col TV-First Layout (12 cols across Smart TVs & Landscape, stacks only on narrow portrait phones) */}
+      <div className="flex-1 tv-live-grid py-4 xl:py-5">
         {/* Left: Countdown + DJ Booth + Timetable */}
-        <div className="lg:col-span-4 flex flex-col justify-between gap-5">
-          <div className="club-card p-5 space-y-3">
+        <div className="tv-col-left flex flex-col justify-between gap-4 xl:gap-5">
+          <div className="club-card p-3.5 xl:p-5 space-y-2.5 xl:space-y-3">
             <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
               00:00 GERİ SAYIM
             </div>
             <Countdown2026 targetDate={data.settings.eventDate} compact />
           </div>
 
-          <div className="club-card-crimson p-5 space-y-3">
+          <div className="club-card-crimson p-3.5 xl:p-5 space-y-2.5 xl:space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
                 DJ İSTEK PANOSU · EN ÇOK OY ALANLAR
@@ -253,7 +286,7 @@ export default function LiveScreenPage() {
             </p>
           </div>
 
-          <div className="club-card p-5 space-y-2">
+          <div className="club-card p-3.5 xl:p-5 space-y-2">
             <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
               GECE PROGRAMI (CANLI ÇAĞRILIR)
             </div>
@@ -293,8 +326,8 @@ export default function LiveScreenPage() {
         </div>
 
         {/* Center: Live Photo Reel + Prominent Center Pano & Alerts */}
-        <div className="lg:col-span-5 flex flex-col gap-5">
-          <div className="club-card p-5 flex flex-col justify-between">
+        <div className="tv-col-center flex flex-col gap-4 xl:gap-5">
+          <div className="club-card p-3.5 xl:p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C] mb-3">
               <span>DUVARDAN CANLI KARELER</span>
               <span>
@@ -306,11 +339,11 @@ export default function LiveScreenPage() {
 
             {currentPhoto?.imageUrl ? (
               <div className="flex flex-col justify-center">
-                <div className="bg-[#F2EFE9] text-[#141412] p-3 pb-4">
+                <div className="bg-[#F2EFE9] text-[#141412] p-2.5 xl:p-3 pb-3.5 xl:pb-4">
                   <img
                     src={currentPhoto.imageUrl}
                     alt={currentPhoto.caption}
-                    className="w-full max-h-[300px] object-cover"
+                    className="w-full max-h-[34vh] xl:max-h-[320px] object-cover"
                   />
                   <div className="mt-2.5 flex items-center justify-between font-mono-code text-xs">
                     <span className="truncate pr-2">{currentPhoto.caption}</span>
@@ -325,7 +358,7 @@ export default function LiveScreenPage() {
             )}
           </div>
 
-          <div className="club-card p-5 space-y-3 flex-1">
+          <div className="club-card p-3.5 xl:p-5 space-y-3 flex-1">
             <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
               <span>PANO NOTLARI &amp; UYARILAR</span>
               <span className="text-[#9A968C]">{data.boardNotes.length} İZ</span>
@@ -335,7 +368,7 @@ export default function LiveScreenPage() {
                 Henüz panoya not bırakılmadı — ana sayfadaki mantar panodan yazabilirsin.
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+              <div className="tv-pano-grid max-h-[28vh] xl:max-h-[260px] overflow-y-auto pr-1">
                 {data.boardNotes.slice(0, 10).map((n, idx) => {
                   const isFresh = idx < 2;
                   return (
@@ -368,20 +401,20 @@ export default function LiveScreenPage() {
         </div>
 
         {/* Right: Leaderboard + Live Prediction Odds (Bottom-Right kept open for Canli Masa widget) */}
-        <div className="lg:col-span-3 flex flex-col gap-5 lg:pb-52">
-          <div className="club-card p-5 space-y-2.5">
+        <div className="tv-col-right flex flex-col gap-4 xl:gap-5">
+          <div className="club-card p-3.5 xl:p-5 space-y-2.5">
             <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
               OYUN LİDERLERİ · KP
             </div>
             {data.leaderboard.map((u, idx) => (
               <div
                 key={u.id}
-                className="flex items-center justify-between text-xs py-1 border-b border-[#ECE9E1]/10"
+                className="flex items-center justify-between gap-2 text-xs py-1 border-b border-[#ECE9E1]/10"
               >
-                <span className="text-[#ECE9E1]">
+                <span className="text-[#ECE9E1] truncate">
                   {idx + 1}. {u.name}
                 </span>
-                <span className="font-mono-code font-bold text-[#ECE9E1]">
+                <span className="font-mono-code font-bold text-[#ECE9E1] shrink-0">
                   {u.kikiPoints} KP
                 </span>
               </div>
@@ -389,7 +422,7 @@ export default function LiveScreenPage() {
           </div>
 
           {data.markets[0] && (
-            <div className="club-card p-5 space-y-3">
+            <div className="club-card p-3.5 xl:p-5 space-y-3">
               <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
                 CANLI İDDİA BORSASI
               </div>
