@@ -7,6 +7,7 @@ import { parseStayTiers } from "@/lib/pricing2026";
 import { formatDisplayPhone, normalizePhone } from "@/lib/phone";
 import { isPhoneTakenByOtherActiveUser } from "@/lib/userLookup";
 import { logAction } from "@/lib/serverLogger";
+import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
 
 export async function GET() {
   try {
@@ -15,7 +16,19 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const [user, enrollment, userRegs, ctx] = await Promise.all([
+    const [
+      user,
+      enrollment,
+      userRegs,
+      ctx,
+      songCount,
+      missionCount,
+      betCount,
+      casinoCount,
+      postCount,
+      noteCount,
+      enrolledGuests,
+    ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: session.user.id },
         select: {
@@ -26,6 +39,8 @@ export async function GET() {
           avatarUrl: true,
           bio: true,
           instagram: true,
+          kikiPoints: true,
+          fortuneId: true,
           edition2025Member: true,
           ticket: { select: { id: true } },
           oauthAccounts: { select: { provider: true } },
@@ -39,6 +54,25 @@ export async function GET() {
         select: { eventId: true },
       }),
       getPricingContext(),
+      prisma.songRequest.count({ where: { userId: session.user.id } }),
+      prisma.missionAssignment.count({ where: { userId: session.user.id } }),
+      prisma.predictionBet.count({ where: { userId: session.user.id } }),
+      prisma.casinoEntry.count({ where: { userId: session.user.id } }),
+      prisma.socialPost.count({ where: { authorId: session.user.id } }),
+      prisma.profileNote.count({ where: { authorId: session.user.id } }),
+      prisma.enrollment2026.findMany({
+        where: {
+          completed: true,
+          user: { AND: [ACTIVE_2026_USER_WHERE, { isAdmin: false }] },
+        },
+        take: 10,
+        orderBy: { updatedAt: "desc" },
+        select: {
+          user: {
+            select: { id: true, name: true, avatarUrl: true },
+          },
+        },
+      }),
     ]);
 
     if (!user) {
@@ -88,6 +122,17 @@ export async function GET() {
           : ev.registrations.length,
       })),
       breakdown,
+      checklist: {
+        hasFortune: Boolean(user.fortuneId),
+        hasSongRequest: songCount > 0,
+        hasGameActivity: missionCount + betCount + casinoCount > 0,
+        hasSocialActivity: postCount + noteCount > 0,
+      },
+      attendeePreviews: enrolledGuests.map((g) => ({
+        id: g.user.id,
+        name: g.user.name,
+        avatarUrl: g.user.avatarUrl,
+      })),
     });
   } catch (error) {
     console.error("GET enrollment error:", error);

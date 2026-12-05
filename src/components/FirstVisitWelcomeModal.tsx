@@ -23,7 +23,9 @@ export default function FirstVisitWelcomeModal() {
       !pathname ||
       pathname.startsWith("/live-screen") ||
       pathname.startsWith("/verify") ||
-      pathname.startsWith("/2025")
+      pathname.startsWith("/2025") ||
+      pathname.startsWith("/login") ||
+      pathname.startsWith("/register")
     ) {
       return;
     }
@@ -110,8 +112,8 @@ export default function FirstVisitWelcomeModal() {
               </div>
               <p className="text-[#9A968C] mt-0.5 leading-snug">
                 {tr
-                  ? "30 saniyede katılacağın kısımları seç; katılım kartın ve Ankara ev konumu burada açılır."
-                  : "Pick what you're joining in 30s; your card and Ankara house map unlock once approved."}
+                  ? "30 saniyede adını listeye yazdır; katılım kartın ve Gölbaşı ev konumu anında açılır."
+                  : "Put your name down in 30s; your card and Gölbaşı house map unlock right away."}
               </p>
             </div>
           </div>
@@ -138,8 +140,8 @@ export default function FirstVisitWelcomeModal() {
               </div>
               <p className="text-[#9A968C] mt-0.5 leading-snug">
                 {tr
-                  ? "1.000 KP ile Rulet/Blackjack/Çarkıfelek & İddia oyna, 2027 mesaj zarfını aç; üstten Aydınlık Mod dahil 13 tema seç."
-                  : "Play Roulette, Blackjack & Wheel with 1,000 KP, unseal your 2027 message, or pick from 13 themes (including Daylight Mode)."}
+                  ? "1.000 KP ile Rulet/Blackjack/Çarkıfelek & İddia oyna, 2027 mesaj zarfını aç; üstten GTA VI ve Aydınlık Mod dahil 14 tema seç."
+                  : "Play Roulette, Blackjack & Wheel with 1,000 KP, unseal your 2027 message, or pick from 14 themes (including GTA VI & Daylight)."}
               </p>
             </div>
           </div>

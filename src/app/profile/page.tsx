@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, Camera, CheckCircle2, Loader2, Save, Send, Trash2 } from "lucide-react";
+import { Bell, BellOff, Camera, CheckCircle2, Loader2, Palette, Save, Send, Trash2 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { compressImageFile } from "@/lib/imageUpload";
 import { useLanguage } from "@/components/LanguageProvider";
 import { subscribeBrowserToPush } from "@/components/PushPermissionPrompt";
+import { OPEN_MOOD_PROMPT_EVENT } from "@/components/MoodThemePrompt";
 
 interface ProfileData {
   id: string;
@@ -419,35 +420,63 @@ export default function ProfilePage() {
       </div>
 
       <div className="club-card p-6 space-y-4">
-        <h2 className="font-display font-bold text-lg text-[#ECE9E1]">
-          {language === "tr" ? "Bağlı giriş yöntemleri" : "Connected sign-in"}
-        </h2>
+        <div>
+          <h2 className="font-display font-bold text-lg text-[#ECE9E1]">
+            {language === "tr" ? "Bağlı giriş yöntemleri (Google & Şifre)" : "Connected sign-in"}
+          </h2>
+          <p className="text-xs text-[#9A968C] mt-1 leading-relaxed">
+            {language === "tr"
+              ? "E-posta ve şifreyle açtığın hesabına Google hesabını tek tıkla bağlayabilirsin; bağladıktan sonra ister şifrenle ister 'Google ile devam et' diyerek aynı hesaba girebilirsin."
+              : "Link your Google account here so you can sign into this exact account with either your password or Google."}
+          </p>
+        </div>
 
         <div className="space-y-2">
           {(["google", "discord", "github"] as const)
             .filter((prov) => connectedSet.has(prov) || providers[prov])
             .map((prov) => {
               const connected = connectedSet.has(prov);
+              const matchedAcct = profile.oauthAccounts.find(
+                (a) => a.provider === prov
+              );
               return (
                 <div
                   key={prov}
-                  className="flex items-center justify-between p-3.5 bg-[#0E0E0D] border border-[#ECE9E1]/15"
+                  className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-[#0E0E0D] border border-[#ECE9E1]/15"
                 >
-                  <div className="capitalize font-medium text-sm text-[#ECE9E1] flex items-center gap-2">
-                    <span>{prov}</span>
-                    {connected && (
-                      <span className="text-xs text-emerald-300 flex items-center gap-1 font-mono-code">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Bağlı
-                      </span>
+                  <div className="min-w-0">
+                    <div className="capitalize font-medium text-sm text-[#ECE9E1] flex items-center gap-2">
+                      <span>{prov === "google" ? "Google" : prov}</span>
+                      {connected && (
+                        <span className="text-xs text-emerald-300 flex items-center gap-1 font-mono-code">
+                          <CheckCircle2 className="w-3.5 h-3.5" />{" "}
+                          {language === "tr" ? "Bağlı" : "Linked"}
+                        </span>
+                      )}
+                    </div>
+                    {matchedAcct?.providerEmail && (
+                      <div className="text-[11px] font-mono-code text-[#9A968C] truncate mt-0.5">
+                        {matchedAcct.providerEmail}
+                      </div>
                     )}
                   </div>
                   {!connected && (
                     <button
                       type="button"
                       onClick={() => handleConnectProvider(prov)}
-                      className="btn-ghost text-xs py-1.5 px-3"
+                      className={
+                        prov === "google"
+                          ? "btn-chrome text-xs py-2 px-4"
+                          : "btn-ghost text-xs py-1.5 px-3"
+                      }
                     >
-                      Bağla
+                      {prov === "google"
+                        ? language === "tr"
+                          ? "Google Hesabımı Bağla →"
+                          : "Connect Google Account →"
+                        : language === "tr"
+                        ? "Bağla"
+                        : "Connect"}
                     </button>
                   )}
                 </div>
@@ -464,26 +493,38 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <div className="pt-2 flex items-center justify-between text-xs text-[#9A968C]">
+        <div className="pt-3 border-t border-[#ECE9E1]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#9A968C]">
           <span>
             {language === "tr"
-              ? "Site rehberi ipuçlarını tekrar görmek istersen sıfırlayabilirsin."
-              : "Reset onboarding guide tips."}
+              ? "Moduna göre tasarım önerisini veya site rehberi ipuçlarını tekrar açabilirsin."
+              : "Re-open mood theme suggestions or reset onboarding guide tips."}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.removeItem("kiki26_guide_v1");
-              setMsg(
-                language === "tr"
-                  ? "Rehber ipuçları sıfırlandı."
-                  : "Guide tips reset."
-              );
-            }}
-            className="btn-ghost text-xs py-1.5 px-3"
-          >
-            {language === "tr" ? "Rehberi sıfırla" : "Reset guide"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new Event(OPEN_MOOD_PROMPT_EVENT));
+              }}
+              className="btn-ghost text-xs py-1.5 px-3"
+            >
+              <Palette className="w-3.5 h-3.5 text-[#E52E2D]" />
+              <span>{language === "tr" ? "Moduma Göre Tasarım" : "Mood Theme"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem("kiki26_guide_v1");
+                setMsg(
+                  language === "tr"
+                    ? "Rehber ipuçları sıfırlandı."
+                    : "Guide tips reset."
+                );
+              }}
+              className="btn-ghost text-xs py-1.5 px-3"
+            >
+              {language === "tr" ? "Rehberi sıfırla" : "Reset guide"}
+            </button>
+          </div>
         </div>
       </div>
 

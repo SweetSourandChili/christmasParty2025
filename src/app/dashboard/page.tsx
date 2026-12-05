@@ -4,12 +4,24 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Circle,
+  MapPin,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
+import Avatar from "@/components/Avatar";
 import { useLanguage } from "@/components/LanguageProvider";
 import { formatTicketStatusLabel, PricingBreakdown } from "@/lib/pricing2026";
 
 interface DashboardData {
+  user?: {
+    kikiPoints?: number;
+  };
   enrollment: {
     completed: boolean;
     ticketStatus: string;
@@ -31,6 +43,17 @@ interface DashboardData {
     isMandatory: boolean;
   }[];
   breakdown: PricingBreakdown;
+  checklist?: {
+    hasFortune: boolean;
+    hasSongRequest: boolean;
+    hasGameActivity: boolean;
+    hasSocialActivity: boolean;
+  };
+  attendeePreviews?: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  }[];
 }
 
 export default function DashboardPage() {
@@ -112,8 +135,8 @@ export default function DashboardPage() {
             </h2>
             <p className="text-sm text-[#9A968C] max-w-xl">
               {language === "tr"
-                ? "Katılmak istediğin kısımları seç, ortak payını gör ve katılım kartını kaydet."
-                : "Pick the parts of the night you want in on to save your card."}
+                ? "Tek ekranda adını listeye yazdır; katılım kartın ve Gölbaşı ev konumu anında açılsın."
+                : "Put your name down in one tap to unlock your card and the Gölbaşı house map."}
             </p>
           </div>
           <Link href="/enroll" className="btn-neon shrink-0 text-sm px-6 py-3">
@@ -122,6 +145,111 @@ export default function DashboardPage() {
           </Link>
         </div>
       )}
+
+      {/* 5-STEP GUEST PROGRESS CHECKLIST */}
+      {(() => {
+        const steps = [
+          {
+            done: isEnrolled,
+            title: language === "tr" ? "Listeye adını yazdır" : "Confirm your spot",
+            sub: language === "tr" ? "Katılım & Gölbaşı ev kartın" : "Unlock your card & house map",
+            href: "/enroll",
+          },
+          {
+            done: Boolean(data.checklist?.hasFortune),
+            title: language === "tr" ? "2027 mesaj zarfını aç" : "Unseal your 2027 fortune",
+            sub: language === "tr" ? "Sana özel yeni yıl mesajın" : "Personal sealed keepsake",
+            href: "/fortune",
+          },
+          {
+            done: Boolean(data.checklist?.hasSongRequest),
+            title: language === "tr" ? "DJ kabinine şarkı bırak" : "Drop a DJ track request",
+            sub: language === "tr" ? "Gece çalacak listeyi şekillendir" : "Vote & queue music",
+            href: "/lineup?tab=dj",
+          },
+          {
+            done: Boolean(data.checklist?.hasGameActivity),
+            title: language === "tr" ? "İlk görevini veya tahminini yap" : "Play a mission or prediction",
+            sub: language === "tr" ? "1.000 KP ile rekabete başla" : "Start climbing the KP board",
+            href: "/games",
+          },
+          {
+            done: Boolean(data.checklist?.hasSocialActivity),
+            title: language === "tr" ? "Duvara fotoğraf veya profil notu bırak" : "Post on the Wall or leave a note",
+            sub: language === "tr" ? "Kimler geliyor göz at" : "Say hi to the crew",
+            href: "/social",
+          },
+        ];
+        const doneCount = steps.filter((s) => s.done).length;
+        return (
+          <div className="club-card p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {language === "tr" ? "YILBAŞI HAZIRLIK REHBERİN" : "YOUR PRE-PARTY CHECKLIST"}
+                </div>
+                <h2 className="font-display font-bold text-lg text-[#ECE9E1] mt-0.5">
+                  {language === "tr"
+                    ? `Geceye hazırlık: ${doneCount}/5 tamamlandı`
+                    : `Night prep: ${doneCount}/5 completed`}
+                </h2>
+              </div>
+              {data.attendeePreviews && data.attendeePreviews.length > 0 && (
+                <Link
+                  href="/social?tab=guests"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#ECE9E1]/15 hover:border-[#ECE9E1]/40 transition text-xs"
+                >
+                  <div className="flex -space-x-1.5">
+                    {data.attendeePreviews.slice(0, 5).map((g) => (
+                      <div key={g.id} className="ring-1 ring-[#0E0E0D] rounded-full">
+                        <Avatar name={g.name} avatarUrl={g.avatarUrl} size="xs" />
+                      </div>
+                    ))}
+                  </div>
+                  <span className="font-mono-code text-[11px] text-[#ECE9E1] flex items-center gap-1">
+                    <Users className="w-3 h-3 text-[#E52E2D]" />
+                    {language === "tr" ? "Kimler Geliyor →" : "Who's In →"}
+                  </span>
+                </Link>
+              )}
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {steps.map((st, idx) => (
+                <Link
+                  key={st.href}
+                  href={st.href}
+                  className={`p-3 border transition flex flex-col justify-between gap-2 ${
+                    st.done
+                      ? "border-emerald-400/35 bg-emerald-500/[0.07]"
+                      : "border-[#ECE9E1]/15 bg-[#0E0E0D]/60 hover:border-[#ECE9E1]/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-code text-[10px] text-[#9A968C]">
+                      0{idx + 1}
+                    </span>
+                    {st.done ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-[#9A968C]/60 shrink-0" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-[#ECE9E1] leading-snug">
+                      {st.title}
+                    </div>
+                    <div className="text-[11px] text-[#9A968C] mt-0.5 leading-snug">
+                      {st.sub}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Countdown */}
       <div className="grid lg:grid-cols-12 gap-6 items-center">
@@ -159,28 +287,30 @@ export default function DashboardPage() {
 
             <div className="space-y-3 text-sm mb-6">
               <div className="flex justify-between gap-2">
-                <span className="text-[#9A968C]">{t26("housePricingTitle")}</span>
-                <span className="text-[#ECE9E1] text-right">
-                  {data.breakdown.house.isTba
-                    ? language === "tr"
-                      ? "Kişi sayısına göre"
-                      : "By headcount"
-                    : language === "tr"
-                    ? data.breakdown.house.stayTierNameTr
-                    : data.breakdown.house.stayTierName}
+                <span className="text-[#9A968C]">{language === "tr" ? "Mekan" : "House"}</span>
+                <span className="text-[#ECE9E1] text-right flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#E52E2D]" />
+                  {data.settings.venueTitle}
                 </span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-[#9A968C]">{t26("runningTotal")}</span>
-                <span className="font-mono-code font-semibold text-2xl text-[#ECE9E1]">
-                  {data.breakdown.totalAmount.toLocaleString()} ₺
-                  {data.breakdown.house.isTba && (
-                    <span className="text-xs text-[#E52E2D] ml-1.5">
-                      + {language === "tr" ? "ev payı" : "house"}
-                    </span>
-                  )}
+                <span className="text-[#9A968C]">
+                  {language === "tr" ? "Oyun Puanın (KP)" : "Your KIKI Points"}
+                </span>
+                <span className="font-mono-code font-semibold text-xl text-[#ECE9E1]">
+                  {(data.user?.kikiPoints ?? 1000).toLocaleString()} KP
                 </span>
               </div>
+              {data.breakdown.eventsSubtotal > 0 && (
+                <div className="flex justify-between items-baseline pt-2 border-t border-[#ECE9E1]/10 text-xs">
+                  <span className="text-[#9A968C]">
+                    {language === "tr" ? "Seçili isteğe bağlı havuz" : "Selected optional pools"}
+                  </span>
+                  <span className="font-mono-code text-[#ECE9E1]">
+                    {data.breakdown.eventsSubtotal.toLocaleString()} ₺
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -247,20 +377,29 @@ export default function DashboardPage() {
 
       {/* Editorial Index Directory */}
       <div className="border-t border-[#ECE9E1]/15">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ECE9E1]/15 border-b border-[#ECE9E1]/15">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#ECE9E1]/15 border-b border-[#ECE9E1]/15">
           {[
             {
-              href: "/social",
+              href: "/fortune",
               num: "01",
+              title: language === "tr" ? "2027 Mesajım" : "My 2027 Message",
+              desc:
+                language === "tr"
+                  ? "Mühürlü kişisel 2027 yeni yıl zarfını aç."
+                  : "Unseal your personal 2027 fortune.",
+            },
+            {
+              href: "/social",
+              num: "02",
               title: t26("socialWallTitle"),
               desc:
                 language === "tr"
-                  ? "Fotoğraf bırak, yorum yaz, @etiketle."
-                  : "Photos, Polaroids and threads.",
+                  ? "Fotoğraf bırak, Kimler Geliyor'a bak, not yaz."
+                  : "Photos, guest directory, and profile notes.",
             },
             {
               href: "/lineup?tab=dj",
-              num: "02",
+              num: "03",
               title: t26("djQueueTitle"),
               desc:
                 language === "tr"
@@ -269,16 +408,16 @@ export default function DashboardPage() {
             },
             {
               href: "/playground?tab=santa",
-              num: "03",
+              num: "04",
               title: t26("navPlayground"),
               desc:
                 language === "tr"
-                  ? "Çekiliş, anketler ve araç paylaşımı."
+                  ? "Çekiliş ipuçları, anketler ve araç paylaşımı."
                   : "Secret Santa, polls and rides.",
             },
             {
               href: "/messages",
-              num: "04",
+              num: "05",
               title: t26("navMessages"),
               desc:
                 language === "tr"

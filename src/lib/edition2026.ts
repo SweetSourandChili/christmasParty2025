@@ -19,26 +19,26 @@ export async function getOrCreateEditionSettings() {
         venueAddress: "Gölbaşı, Ankara — Eymir doğu girişine 1 km",
         venueTeaser:
           "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede — hep birlikte kalacağımız ev, sağlam ses sistemi ve sabah kahvaltısına kadar bizim.",
-        baseExpensePrice: 300,
+        baseExpensePrice: 0,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
-        housePricingMode: "TBA",
+        housePricingMode: "FREE",
         houseFixedPrice: 0,
         houseTotalPool: 0,
         stayTiersJson: JSON.stringify([
           {
             id: "overnight",
-            name: "Shared New Year’s House",
-            nameTr: "Ortak Yılbaşı Evi",
+            name: "New Year’s House · Gölbaşı",
+            nameTr: "Yılbaşı Evi · Gölbaşı",
             description: HOUSE_EXPENSE_NOTE_EN,
             descriptionTr: HOUSE_EXPENSE_NOTE_TR,
-            pricingMode: "SPLIT",
+            pricingMode: "FIXED",
             price: 0,
             totalPool: 0,
           },
         ]),
         paymentNote:
-          "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak. Şimdilik sadece gelmen ve keyfine bakman yeterli.",
+          "Yalnızca isteğe bağlı hediye çekilişi veya ödül havuzuna katılıyorsan açıklama kısmına adını yazarak gönderebilirsin.",
         secretSantaBudget: "500 ₺",
       },
     });

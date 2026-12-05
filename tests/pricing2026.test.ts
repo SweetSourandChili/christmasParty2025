@@ -322,6 +322,68 @@ test("calculateUserPricing keeps house expense pending (by headcount) in TBA and
   assert.equal(zeroSplitRes.totalAmount, 300);
 });
 
+test("calculateUserPricing charges 0 in FREE house mode with 0 base expense unless optional gift/prize pools are selected", () => {
+  const settings = {
+    baseExpensePrice: 0,
+    baseExpensePricingMode: "FIXED",
+    baseExpenseTotalPool: 0,
+    housePricingMode: "FREE",
+    houseFixedPrice: 0,
+    houseTotalPool: 0,
+    stayTiersJson: JSON.stringify(DEFAULT_STAY_TIERS),
+  };
+  const events = [
+    {
+      id: "gift-500",
+      title: "Yılbaşı Hediye Çekilişi",
+      category: "GIFT",
+      icon: "🎁",
+      pricingMode: "FIXED",
+      price: 500,
+      isMandatory: false,
+      isActive: true,
+      joiningCount: 6,
+    },
+    {
+      id: "kp-200",
+      title: "KP Oyunları Büyük Ödül Havuzu",
+      category: "GAME",
+      icon: "🏆",
+      pricingMode: "FIXED",
+      price: 200,
+      isMandatory: false,
+      isActive: true,
+      joiningCount: 5,
+    },
+  ];
+
+  const baseOnly = calculateUserPricing({
+    settings,
+    events,
+    selectedEventIds: [],
+    stayTierId: "overnight",
+    totalEnrolledCount: 10,
+    tierCounts: { overnight: 10 },
+  });
+  assert.equal(baseOnly.baseExpense.amount, 0);
+  assert.equal(baseOnly.house.amount, 0);
+  assert.equal(baseOnly.house.isTba, false);
+  assert.equal(baseOnly.hasTba, false);
+  assert.equal(baseOnly.totalAmount, 0);
+
+  const bothOptional = calculateUserPricing({
+    settings,
+    events,
+    selectedEventIds: ["gift-500", "kp-200"],
+    stayTierId: "overnight",
+    totalEnrolledCount: 10,
+    tierCounts: { overnight: 10 },
+  });
+  assert.equal(bothOptional.eventsSubtotal, 700);
+  assert.equal(bothOptional.totalAmount, 700);
+  assert.equal(bothOptional.hasTba, false);
+});
+
 test("formatTicketStatusLabel converts internal enum codes into friendly TR/EN labels", () => {
   assert.equal(formatTicketStatusLabel("ACTIVATED", "tr"), "ONAYLANDI ✓");
   assert.equal(formatTicketStatusLabel("PAYMENT_PENDING", "tr"), "ONAYLANDI ✓");

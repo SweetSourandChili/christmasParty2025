@@ -297,28 +297,25 @@ export default function EnrollPage() {
             </h1>
             <p className="text-xs sm:text-sm text-[#9A968C] mt-1.5">
               {isTr
-                ? "Tamamen arkadaş planı — katılmak istediğin kısımları dokunarak seç, ortak payın anında güncellensin."
-                : "Friends’ night plan — tap the activities you’re joining and see your shared tab immediately."}
+                ? "Bilgilerini kontrol et, dilersen isteğe bağlı hediye çekilişi veya ödül havuzunu seç ve tek tıkla listeye gir."
+                : "Confirm your details, toggle any optional pools you'd like to join, and save your spot in one tap."}
             </p>
           </div>
 
-          <div className="hidden md:flex border border-[#ECE9E1]/25 bg-[#151513] px-5 py-3 items-baseline gap-4 shrink-0">
-            <span className="font-mono-code text-[11px] uppercase text-[#9A968C]">
-              {t26("runningTotal")}
-            </span>
-            <span className="font-mono-code font-bold text-2xl text-[#ECE9E1] tabular-nums">
-              {liveBreakdown.totalAmount.toLocaleString()} ₺
-              {liveBreakdown.house.isTba ? (
-                <span className="text-xs text-[#E52E2D] ml-1.5">
-                  + {isTr ? "ev payı" : "house share"}
-                </span>
-              ) : (
-                liveBreakdown.hasTba && (
-                  <span className="text-xs text-[#E52E2D] ml-1.5">
-                    + {isTr ? "netleşecek" : "TBA"}
-                  </span>
-                )
-              )}
+          <div className="hidden md:flex border border-[#ECE9E1]/25 bg-[#151513] px-5 py-3 items-center gap-3 shrink-0">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                alreadyCompleted ? "bg-emerald-400" : "bg-[#E52E2D] animate-pulse"
+              }`}
+            />
+            <span className="font-mono-code text-xs uppercase text-[#ECE9E1]">
+              {alreadyCompleted
+                ? isTr
+                  ? "ONAYLANDI ✓ · LİSTEDESİN"
+                  : "CONFIRMED ✓ · ON THE LIST"
+                : isTr
+                ? "30 SN’DE ADINI YAZDIR"
+                : "CONFIRM IN 30 SECONDS"}
             </span>
           </div>
         </div>
@@ -449,133 +446,47 @@ export default function EnrollPage() {
               )}
             </div>
 
-            {/* 2. SHARED FIXED COSTS AT A GLANCE */}
-            <div className="club-card p-5 space-y-4">
+            {/* 2. NEW YEAR'S HOUSE HOSPITALITY CARD (ZERO FEE / NO SPLIT TALK) */}
+            <div className="club-card p-5 space-y-3">
               <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
-                02 · {isTr ? "ORTAK MASRAFLAR & EV" : "SHARED ESSENTIALS & HOUSE"}
+                02 · {isTr ? "YILBAŞI EVİ · GÖLBAŞI" : "NEW YEAR’S HOUSE · GÖLBAŞI"}
               </div>
 
-              <div className="flex items-start justify-between gap-4 pb-3.5 border-b border-[#ECE9E1]/10">
-                <div>
-                  <div className="font-display font-bold text-base text-[#ECE9E1]">
-                    {t26("baseExpensesTitle")}
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display font-bold text-base text-[#ECE9E1]">
+                      {data.settings.venueTitle}
+                    </span>
+                    <span className="font-mono-code text-[9px] uppercase tracking-widest px-1.5 py-0.5 border border-emerald-400/50 text-emerald-300 bg-emerald-500/10">
+                      {isTr ? "DAVETLİSİN ✓" : "INVITED ✓"}
+                    </span>
                   </div>
-                  <p className="text-xs text-[#9A968C] mt-0.5">
-                    {isTr
-                      ? "Evdeki ortak market, atıştırmalık, süsleme ve ses sistemi masrafı."
-                      : "Shared food, snacks, decor, and sound essentials."}
+                  <p className="text-xs text-[#9A968C] leading-relaxed">
+                    {isTr ? HOUSE_EXPENSE_NOTE_TR : HOUSE_EXPENSE_NOTE_EN}
                   </p>
                 </div>
                 <div className="text-right shrink-0 font-mono-code">
-                  <div className="font-bold text-lg text-[#ECE9E1]">
-                    {liveBreakdown.baseExpense.isTba
-                      ? t26("tbaBadge")
-                      : `${liveBreakdown.baseExpense.amount.toLocaleString()} ₺`}
+                  <div className="font-bold text-xs sm:text-sm text-[#ECE9E1]">
+                    31.12 · 20:00
                   </div>
                   <div className="text-[10px] text-[#9A968C]">
-                    {t26("mandatoryBadge")}
+                    {isTr ? "sabaha kadar" : "till morning"}
                   </div>
                 </div>
               </div>
-
-              {data.settings.housePricingMode === "TIERED" ? (
-                <div className="grid sm:grid-cols-2 gap-3">
-                  {data.settings.stayTiers.map((tier) => {
-                    const active = stayTierId === tier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        onClick={() => setStayTierId(tier.id)}
-                        className={`p-4 border text-left transition cursor-pointer ${
-                          active
-                            ? "border-[#ECE9E1] bg-[#1C1C19]"
-                            : "border-[#ECE9E1]/15 bg-[#0E0E0D] hover:border-[#ECE9E1]/35"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-display font-bold text-sm text-[#ECE9E1]">
-                            {isTr ? tier.nameTr : tier.name}
-                          </span>
-                          <span
-                            className={`w-4 h-4 border flex items-center justify-center ${
-                              active
-                                ? "bg-[#E52E2D] border-[#E52E2D] text-white"
-                                : "border-[#9A968C]"
-                            }`}
-                          >
-                            {active && <Check className="w-3 h-3" />}
-                          </span>
-                        </div>
-                        <div className="font-mono-code font-semibold text-base text-[#ECE9E1]">
-                          {tier.price.toLocaleString()} ₺
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-display font-bold text-base text-[#ECE9E1]">
-                        {liveBreakdown.house.isTba
-                          ? isTr
-                            ? "Yılbaşı Evi"
-                            : "Shared New Year’s House"
-                          : isTr
-                          ? liveBreakdown.house.stayTierNameTr
-                          : liveBreakdown.house.stayTierName}
-                      </span>
-                      <span className="font-mono-code text-[9px] uppercase tracking-widest px-1.5 py-0.5 border border-[#E52E2D]/50 text-[#E52E2D]">
-                        {isTr ? "HEP BERABER" : "TOGETHER"}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#9A968C] leading-relaxed">
-                      {liveBreakdown.house.isTba
-                        ? isTr
-                          ? HOUSE_EXPENSE_NOTE_TR
-                          : HOUSE_EXPENSE_NOTE_EN
-                        : isTr
-                        ? `${data.settings.houseTotalPool.toLocaleString()} ₺ ev masrafı kişi sayısına göre bölündü.`
-                        : `${data.settings.houseTotalPool.toLocaleString()} ₺ house cost shared among friends.`}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0 font-mono-code">
-                    {liveBreakdown.house.isTba ? (
-                      <>
-                        <div className="font-bold text-sm sm:text-base text-[#ECE9E1]">
-                          {isTr ? "Kişi sayısına göre" : "By headcount"}
-                        </div>
-                        <div className="text-[10px] text-[#9A968C]">
-                          {isTr ? "birlikte bölüşülür" : "shared split"}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="font-bold text-lg text-[#ECE9E1]">
-                          {`${liveBreakdown.house.amount.toLocaleString()} ₺`}
-                        </div>
-                        <div className="text-[10px] text-[#9A968C]">
-                          {isTr ? "kişi başı" : "per person"}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* 3. INSTANT TAP-TO-TOGGLE EVENTS */}
+            {/* 3. INSTANT TAP-TO-TOGGLE OPTIONAL POOLS & EVENTS */}
             <div className="club-card p-5 space-y-4">
               <div>
                 <div className="font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C]">
-                  03 · {isTr ? "GECE ETKİNLİKLERİNİ SEÇ" : "PICK YOUR NIGHT ACTIVITIES"}
+                  03 · {isTr ? "İSTEĞE BAĞLI SEÇİMLER (HEDİYE & ÖDÜL HAVUZU)" : "OPTIONAL CHOICES (GIFT & PRIZE POOL)"}
                 </div>
-                <p className="text-xs text-[#9A968C] mt-1">
+                <p className="text-xs text-[#9A968C] mt-1 leading-relaxed">
                   {isTr
-                    ? "Katılmak istediklerine dokun — katılım kartın ve ortak payın sağda anında güncellenir."
-                    : "Tap anything you want in on — your card & shared tab update immediately."}
+                    ? "Ev buluşması için herhangi bir ücret yok — aşağıdaki hediye çekilişi ve büyük ödül havuzu tamamen isteğe bağlıdır; dilediğine dokunarak katılabilirsin."
+                    : "Joining the house has no fee — the gift exchange and prize pool below are completely optional."}
                 </p>
                 <div className="mt-2.5 px-3 py-2 border border-[#ECE9E1]/15 bg-[#0E0E0D]/70 font-mono-code text-[11px] text-[#9A968C]">
                   {isTr
@@ -746,7 +657,9 @@ export default function EnrollPage() {
 
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-dashed border-black/30">
                 <div>
-                  <div className="font-bold text-sm">KIKI ’27 · PAY ÖZETİ</div>
+                  <div className="font-bold text-sm">
+                    {isTr ? "KIKI ’27 · KATILIM ÖZETİ" : "KIKI ’27 · YOUR PLAN"}
+                  </div>
                   <div className="text-[11px] text-black/60">
                     KATILIMCI: {name || data.user.name}
                   </div>
@@ -757,86 +670,69 @@ export default function EnrollPage() {
               </div>
 
               <div className="space-y-2 text-xs sm:text-sm">
-                <div className="flex justify-between">
-                  <span>01. {t26("baseExpensesTitle")}</span>
-                  <span className="font-semibold">
-                    {liveBreakdown.baseExpense.isTba
-                      ? t26("tbaBadge")
-                      : `${liveBreakdown.baseExpense.amount.toLocaleString()} ₺`}
+                <div className="flex justify-between gap-2">
+                  <span>{isTr ? "Yılbaşı Evi · Gölbaşı" : "New Year’s House · Gölbaşı"}</span>
+                  <span className="font-semibold text-emerald-800 shrink-0">
+                    {isTr ? "Dahil ✓" : "Included ✓"}
                   </span>
                 </div>
-
                 <div className="flex justify-between gap-2">
-                  <span className="truncate">
-                    02.{" "}
-                    {liveBreakdown.house.isTba
-                      ? isTr
-                        ? "Yılbaşı Evi"
-                        : "Shared House"
-                      : isTr
-                      ? liveBreakdown.house.stayTierNameTr
-                      : liveBreakdown.house.stayTierName}
-                  </span>
+                  <span>{isTr ? "Kapı & Konaklama" : "Doors & Stay"}</span>
                   <span className="font-semibold shrink-0">
-                    {liveBreakdown.house.isTba
-                      ? isTr
-                        ? "Kişi sayısına göre"
-                        : "By headcount"
-                      : `${liveBreakdown.house.amount.toLocaleString()} ₺`}
+                    {isTr ? "20:00 → Sabaha kadar" : "20:00 → Morning"}
                   </span>
                 </div>
 
                 <div className="pt-2.5 mt-2.5 border-t border-dashed border-black/25 space-y-1.5">
                   <div className="text-[11px] text-black/60 uppercase">
                     {isTr
-                      ? `Seçili etkinlikler (${liveBreakdown.events.length})`
-                      : `Selected events (${liveBreakdown.events.length})`}
+                      ? `İsteğe bağlı seçimler (${liveBreakdown.events.length})`
+                      : `Optional selections (${liveBreakdown.events.length})`}
                   </div>
-                  {liveBreakdown.events.map((ev) => (
-                    <div key={ev.eventId} className="flex justify-between text-xs gap-2">
-                      <span className="truncate">{ev.title}</span>
-                      <span className="shrink-0">
-                        {ev.isTba
-                          ? t26("tbaBadge")
-                          : ev.amount === 0
-                          ? t26("freeBadge")
-                          : `${ev.amount.toLocaleString()} ₺`}
-                      </span>
+                  {liveBreakdown.events.length === 0 ? (
+                    <div className="text-xs text-black/60">
+                      {isTr
+                        ? "Henüz ek seçim işaretlenmedi (ev buluşması ve tüm oyunlar dahil)."
+                        : "No optional pools selected (house & games included)."}
                     </div>
-                  ))}
+                  ) : (
+                    liveBreakdown.events.map((ev) => (
+                      <div key={ev.eventId} className="flex justify-between text-xs gap-2">
+                        <span className="truncate">+ {ev.title}</span>
+                        <span className="shrink-0">
+                          {ev.amount === 0
+                            ? t26("freeBadge")
+                            : `${ev.amount.toLocaleString()} ₺`}
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
 
-                <div className="pt-3.5 mt-3.5 border-t-2 border-black flex items-baseline justify-between gap-2">
-                  <span className="font-bold text-base">TOPLAM</span>
-                  <span className="text-xl sm:text-2xl font-bold tabular-nums text-right">
-                    {liveBreakdown.totalAmount.toLocaleString()} ₺
-                    {liveBreakdown.house.isTba && (
-                      <span className="text-xs font-semibold ml-1.5">+ ev payı</span>
-                    )}
-                  </span>
-                </div>
-                {liveBreakdown.house.isTba && (
-                  <p className="text-[11px] text-black/65 leading-snug pt-1">
-                    {isTr
-                      ? "* Ev masrafı kişi sayısı kesinleşince aramızda bölüşülecek."
-                      : "* House cost will be split among everyone once headcount is set."}
-                  </p>
+                {liveBreakdown.eventsSubtotal > 0 && (
+                  <div className="pt-3 mt-3 border-t-2 border-black flex items-baseline justify-between gap-2">
+                    <span className="font-bold text-xs uppercase">
+                      {isTr ? "SEÇİLİ HAVUZ TOPLAMI" : "OPTIONAL POOLS"}
+                    </span>
+                    <span className="text-lg font-bold tabular-nums text-right">
+                      {liveBreakdown.eventsSubtotal.toLocaleString()} ₺
+                    </span>
+                  </div>
                 )}
               </div>
             </div>
 
             <div className="club-card p-5 space-y-4">
               <p className="text-xs text-[#9A968C] leading-relaxed">
-                {data.settings.paymentNote ||
-                  (isTr
-                    ? "Katılımını onayladığında hemen listeye eklenirsin; kapı QR kodun ve evin açık konumu Katılımım ekranında açılır. Ev ve ortak masraflar kişi sayısı netleşince aramızda hesaplanıp sonradan IBAN ile paylaşılacak."
-                    : "Confirming adds you straight to the list and unlocks the house location on your card. Shared expenses will be settled later via IBAN once headcount is final.")}
+                {isTr
+                  ? "Katılımını onayladığında anında listeye eklenirsin; kapı QR kodun ve Gölbaşı ev konumu Katılım Kartım ekranında açılır."
+                  : "Confirming adds you straight to the list and unlocks your QR pass and the Gölbaşı house location."}
               </p>
 
-              {data.settings.paymentIban && (
+              {liveBreakdown.eventsSubtotal > 0 && data.settings.paymentIban && (
                 <div className="p-3 border border-[#ECE9E1]/15 bg-[#0E0E0D] space-y-1.5">
                   <div className="font-mono-code text-[10px] text-[#9A968C] uppercase">
-                    IBAN / FAST
+                    {isTr ? "İSTEĞE BAĞLI HAVUZ İÇİN IBAN" : "IBAN FOR OPTIONAL POOLS"}
                   </div>
                   {data.settings.paymentRecipient && (
                     <div className="text-xs font-semibold text-[#ECE9E1]">
@@ -880,11 +776,11 @@ export default function EnrollPage() {
                     : "Saving..."
                   : alreadyCompleted
                   ? isTr
-                    ? `Tercihleri Güncelle · ${liveBreakdown.totalAmount.toLocaleString()} ₺`
-                    : `Save Changes · ${liveBreakdown.totalAmount.toLocaleString()} ₺`
+                    ? "Tercihleri Güncelle"
+                    : "Save Changes"
                   : isTr
-                  ? `Katılımımı Onayla · ${liveBreakdown.totalAmount.toLocaleString()} ₺`
-                  : `Confirm Spot · ${liveBreakdown.totalAmount.toLocaleString()} ₺`}
+                  ? "Katılımımı Onayla"
+                  : "Confirm Spot"}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -896,15 +792,16 @@ export default function EnrollPage() {
       <div className="lg:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-[var(--bg-ink)]/95 backdrop-blur-md border-t border-[#ECE9E1]/20 px-3 py-2.5 flex items-center justify-between gap-2 max-w-full overflow-hidden">
         <div className="min-w-0">
           <div className="font-mono-code text-[10px] uppercase text-[#9A968C] truncate">
-            {t26("runningTotal")}
+            {data.settings.venueTitle}
           </div>
-          <div className="font-mono-code font-bold text-base sm:text-lg text-[#ECE9E1] tabular-nums">
-            {liveBreakdown.totalAmount.toLocaleString()} ₺
-            {liveBreakdown.house.isTba && (
-              <span className="text-[11px] text-[#E52E2D] ml-1">
-                + {isTr ? "ev payı" : "house"}
-              </span>
-            )}
+          <div className="font-mono-code font-semibold text-xs sm:text-sm text-[#ECE9E1] truncate">
+            {liveBreakdown.eventsSubtotal > 0
+              ? isTr
+                ? `Seçili havuz: ${liveBreakdown.eventsSubtotal.toLocaleString()} ₺`
+                : `Optional: ${liveBreakdown.eventsSubtotal.toLocaleString()} ₺`
+              : isTr
+              ? "31 Aralık · Hep beraber"
+              : "Dec 31 · Together"}
           </div>
         </div>
         <button
@@ -933,19 +830,15 @@ export default function EnrollPage() {
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="club-card max-w-md w-full p-8 text-center space-y-5">
             <div className="font-mono-code text-xs uppercase text-[#E52E2D]">
-              TAMAMLANDI
+              ONAYLANDI ✓
             </div>
             <h2 className="font-serif-editorial italic text-4xl text-[#ECE9E1]">
               {isTr ? "Listedesin." : "You’re on the list."}
             </h2>
             <p className="text-sm text-[#9A968C]">
               {isTr
-                ? `Mevcut ortak payın ${liveBreakdown.totalAmount.toLocaleString()} ₺${
-                    liveBreakdown.house.isTba ? " (+ kişi sayısına göre ev payı)" : ""
-                  }. Katılım kartın ve QR kodun hazır.`
-                : `Shared tab: ${liveBreakdown.totalAmount.toLocaleString()} ₺${
-                    liveBreakdown.house.isTba ? " (+ house split)" : ""
-                  }. Your card is ready.`}
+                ? "Katılım kartın, kapı QR kodun ve Gölbaşı ev konumu hazır. 31 Aralık akşamı görüşmek üzere!"
+                : "Your card, QR pass, and Gölbaşı house location are ready. See you on Dec 31!"}
             </p>
             <div className="flex flex-col gap-2.5">
               <Link href="/ticket" className="btn-chrome w-full text-sm">

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Copy, ExternalLink, Lock, MapPin, X } from "lucide-react";
+import { Car, Check, Copy, ExternalLink, Lock, MapPin, QrCode, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { formatTicketStatusLabel, PricingBreakdown } from "@/lib/pricing2026";
 import Avatar from "@/components/Avatar";
@@ -53,6 +53,7 @@ export default function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [showQRModal, setShowQRModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [qrVariant, setQrVariant] = useState<QRVariant>("champagne");
 
@@ -278,82 +279,133 @@ export default function TicketPage() {
         </div>
       </div>
 
-      {/* PRINTED PAPER RECEIPT */}
+      {/* 1-TAP PARTY NIGHT POCKET ACTIONS */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowQRModal(true)}
+          className="btn-chrome py-2.5 text-xs justify-center"
+        >
+          <QrCode className="w-4 h-4" />
+          <span>{language === "tr" ? "Tam Ekran Kapı QR" : "Fullscreen Door QR"}</span>
+        </button>
+
+        {isActivated && (payment.venueMapsUrl || payment.venueAddress) ? (
+          <a
+            href={
+              payment.venueMapsUrl ||
+              `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                payment.venueAddress || ""
+              )}`
+            }
+            target="_blank"
+            rel="noreferrer"
+            className="btn-neon py-2.5 text-xs justify-center"
+          >
+            <MapPin className="w-4 h-4" />
+            <span>{language === "tr" ? "Yol Tarifi (Maps)" : "Directions (Maps)"}</span>
+          </a>
+        ) : (
+          <Link href="/enroll" className="btn-neon py-2.5 text-xs justify-center">
+            <MapPin className="w-4 h-4" />
+            <span>{language === "tr" ? "Konumu Açmak İçin Katıl" : "Confirm for Map"}</span>
+          </Link>
+        )}
+
+        {isActivated && payment.venueAddress ? (
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(payment.venueAddress || "");
+              setCopiedAddress(true);
+              setTimeout(() => setCopiedAddress(false), 2000);
+            }}
+            className="btn-ghost py-2.5 text-xs justify-center"
+          >
+            {copiedAddress ? (
+              <>
+                <Check className="w-4 h-4 text-emerald-400" />
+                <span>{language === "tr" ? "Adres Kopyalandı" : "Address Copied"}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" />
+                <span>{language === "tr" ? "Adresi Kopyala" : "Copy Address"}</span>
+              </>
+            )}
+          </button>
+        ) : (
+          <Link
+            href="/playground?tab=logistics"
+            className="btn-ghost py-2.5 text-xs justify-center"
+          >
+            <Car className="w-4 h-4" />
+            <span>{language === "tr" ? "Birlikte Gidelim" : "Carpool Rides"}</span>
+          </Link>
+        )}
+      </div>
+
+      {/* CLEAN NIGHT PLAN SUMMARY (NO HOUSE/SPLIT MONEY ON TICKET) */}
       <div className="paper-receipt p-6 sm:p-8 font-mono-code">
         <div className="flex items-center justify-between border-b border-dashed border-black/30 pb-3 mb-4 gap-2">
-          <span className="font-bold text-sm">PAY DÖKÜMÜN</span>
-          <span className="text-lg sm:text-xl font-bold text-right">
-            {breakdown.totalAmount.toLocaleString()} ₺
-            {breakdown.house.isTba && (
-              <span className="text-xs font-semibold ml-1">
-                + {language === "tr" ? "ev payı" : "house"}
-              </span>
-            )}
+          <span className="font-bold text-sm">
+            {language === "tr" ? "GECE PLANIN & SEÇİMLERİN" : "YOUR NIGHT PLAN"}
+          </span>
+          <span className="px-2 py-0.5 border border-[#E52E2D] text-[#E52E2D] text-[10px] font-bold">
+            {formatTicketStatusLabel(enrollment.ticketStatus, language)}
           </span>
         </div>
 
         <div className="space-y-2 text-xs">
-          <div className="flex justify-between">
-            <span>{t26("baseExpensesTitle")}</span>
-            <span>
-              {breakdown.baseExpense.isTba
-                ? "Netleşecek"
-                : `${breakdown.baseExpense.amount.toLocaleString()} ₺`}
+          <div className="flex justify-between gap-2">
+            <span>{language === "tr" ? "Buluşma Evi" : "House"}</span>
+            <span className="font-semibold text-right">{payment.venueTitle}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span>{language === "tr" ? "Saat & Kalış" : "Hours"}</span>
+            <span className="shrink-0">
+              {language === "tr" ? "31 Aralık 20:00 → Sabaha kadar" : "Dec 31, 20:00 → Morning"}
             </span>
           </div>
           <div className="flex justify-between gap-2">
-            <span>
-              {breakdown.house.isTba
-                ? language === "tr"
-                  ? "Yılbaşı Evi"
-                  : "Shared House"
-                : language === "tr"
-                ? breakdown.house.stayTierNameTr
-                : breakdown.house.stayTierName}
-            </span>
-            <span className="shrink-0">
-              {breakdown.house.isTba
-                ? language === "tr"
-                  ? "Kişi sayısına göre"
-                  : "By headcount"
-                : `${breakdown.house.amount.toLocaleString()} ₺`}
-            </span>
+            <span>{language === "tr" ? "Oyun Puanın" : "KIKI Points"}</span>
+            <span className="font-semibold">{(user.kikiPoints ?? 1000).toLocaleString()} KP</span>
           </div>
-          {breakdown.events.map((ev) => (
-            <div key={ev.eventId} className="flex justify-between text-black/75">
-              <span>+ {ev.title}</span>
-              <span>
-                {ev.isTba
-                  ? "Netleşecek"
-                  : ev.amount === 0
-                  ? "Dahil"
-                  : `${ev.amount.toLocaleString()} ₺`}
-              </span>
+
+          {breakdown.events.length > 0 && (
+            <div className="pt-2.5 mt-2.5 border-t border-dashed border-black/25 space-y-1.5 text-black/80">
+              <div className="text-[10px] uppercase text-black/55">
+                {language === "tr" ? "Katıldığın İsteğe Bağlı Seçimler" : "Joined Optional Pools"}
+              </div>
+              {breakdown.events.map((ev) => (
+                <div key={ev.eventId} className="flex justify-between gap-2">
+                  <span>+ {ev.title}</span>
+                  <span className="shrink-0 font-semibold">
+                    {ev.amount > 0
+                      ? `${ev.amount.toLocaleString()} ₺`
+                      : language === "tr"
+                      ? "Seçildi ✓"
+                      : "Joined ✓"}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
 
-        {breakdown.house.isTba && (
-          <p className="mt-3 pt-2.5 border-t border-dashed border-black/20 text-[11px] font-sans text-black/70">
-            {language === "tr"
-              ? "Ev tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda hesaplaşacağız."
-              : "Once our final headcount is locked, we'll calculate and split the house cost fairly among everyone."}
-          </p>
-        )}
-
-        {(payment.iban || payment.note) && (
+        {breakdown.eventsSubtotal > 0 && (payment.iban || payment.note) && (
           <div className="mt-5 pt-4 border-t border-dashed border-black/30 space-y-2">
-            <div className="text-[11px] font-bold text-[#E52E2D] uppercase">
-              {language === "tr"
-                ? "ORTAK MASRAF & SONRADAN PAYLAŞIM"
-                : "SHARED EXPENSES & IBAN"}
+            <div className="flex items-center justify-between text-[11px] font-bold text-[#E52E2D] uppercase">
+              <span>
+                {language === "tr"
+                  ? "SEÇTİĞİN İSTEĞE BAĞLI HAVUZ"
+                  : "SELECTED OPTIONAL POOLS"}
+              </span>
+              <span>{breakdown.eventsSubtotal.toLocaleString()} ₺</span>
             </div>
-            <p className="text-xs font-sans text-black/80">
-              {payment.note ||
-                (language === "tr"
-                  ? "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak — şimdilik sadece gelmen ve keyfine bakman yeterli."
-                  : "Shared expenses will be tallied once headcount is final and settled later via IBAN.")}
-            </p>
+            {payment.note && (
+              <p className="text-xs font-sans text-black/80">{payment.note}</p>
+            )}
             {payment.iban && (
               <div className="flex items-center justify-between gap-2 bg-black/5 p-2.5 border border-black/15">
                 <div className="min-w-0">

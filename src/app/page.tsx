@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { ArrowRight, ArrowUpRight, MapPin, Monitor, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, MapPin, Monitor, Music2, Sparkles, Trophy, Users } from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
 import BulletinBoard from "@/components/BulletinBoard";
 import EventCalloutBanner from "@/components/EventCalloutBanner";
+import Avatar from "@/components/Avatar";
 import { useLanguage } from "@/components/LanguageProvider";
 import { EventCalloutInput, formatEventCalloutState } from "@/lib/eventCallout";
 
@@ -51,6 +52,11 @@ interface OverviewData {
   }[];
   enrolledCount: number;
   totalUsers: number;
+  attendeePreviews?: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  }[];
   recentPhotos: {
     id: string;
     content: string;
@@ -86,6 +92,9 @@ export default function LandingPage() {
 
   useEffect(() => {
     const pollCallout = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       fetch("/api/2026/live", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
@@ -101,21 +110,21 @@ export default function LandingPage() {
         })
         .catch(() => {});
     };
+    const onVis = () => {
+      if (document.visibilityState === "visible") pollCallout();
+    };
     const t = setInterval(pollCallout, 15000);
-    return () => clearInterval(t);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
 
   const settings = data?.settings;
   const events = data?.events || [];
   const calloutState = formatEventCalloutState(liveCallout);
-
-  const sampleStayPrice =
-    settings?.housePricingMode === "TBA"
-      ? 0
-      : settings?.housePricingMode === "TIERED"
-      ? settings.stayTiers[0]?.price || 0
-      : settings?.houseFixedPrice || 0;
-  const sampleBase = settings?.baseExpensePrice || 0;
+  const attendeePreviews = data?.attendeePreviews || [];
 
   return (
     <div className="relative">
@@ -241,6 +250,38 @@ export default function LandingPage() {
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               </div>
+
+              {attendeePreviews.length > 0 && (
+                <Link
+                  href={session ? "/social?tab=guests" : "/login?next=/social%3Ftab%3Dguests"}
+                  className="mt-6 inline-flex items-center gap-3 p-2.5 pr-4 border border-[#ECE9E1]/15 bg-[#151513]/80 hover:border-[#ECE9E1]/40 transition group"
+                >
+                  <div className="flex -space-x-2">
+                    {attendeePreviews.slice(0, 6).map((g) => (
+                      <div
+                        key={g.id}
+                        className="ring-2 ring-[#0E0E0D] rounded-full"
+                        title={g.name}
+                      >
+                        <Avatar name={g.name} avatarUrl={g.avatarUrl} size="xs" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="text-xs">
+                    <span className="text-[#ECE9E1] font-semibold">
+                      {attendeePreviews
+                        .slice(0, 3)
+                        .map((g) => g.name.split(" ")[0])
+                        .join(", ")}
+                    </span>{" "}
+                    <span className="text-[#9A968C]">
+                      {language === "tr"
+                        ? "ve listedeki arkadaşları gör →"
+                        : "& see everyone who's in →"}
+                    </span>
+                  </div>
+                </Link>
+              )}
 
               {session && (
                 <div className="mt-6 flex flex-wrap items-center gap-5 text-xs font-mono-code text-[#9A968C]">
@@ -449,7 +490,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* HOW THE SPLIT WORKS + PRINTED THERMAL RECEIPT */}
+      {/* 3-STEP GUEST GUIDE + HOUSE DETAILS CARD */}
       <section className="py-16 px-4 sm:px-6 border-b border-[#ECE9E1]/15">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 space-y-5">
@@ -463,29 +504,38 @@ export default function LandingPage() {
               {t26("transparentPricingDesc")}
             </p>
 
-            <div className="grid sm:grid-cols-2 gap-6 pt-4 border-t border-[#ECE9E1]/15">
-              <div>
-                <div className="font-mono-code text-xs text-[#E52E2D] mb-1">
-                  01. {t26("baseExpensesTitle")}
+            <div className="grid sm:grid-cols-3 gap-5 pt-4 border-t border-[#ECE9E1]/15">
+              <div className="space-y-1">
+                <div className="font-mono-code text-xs text-[#E52E2D] flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>01. {language === "tr" ? "Adını Yazdır" : "Join the List"}</span>
                 </div>
-                <p className="text-sm text-[#9A968C]">
+                <p className="text-xs text-[#9A968C] leading-relaxed">
                   {language === "tr"
-                    ? "Market alışverişi, atıştırmalıklar, ses sistemi ve gece düzeni herkes arasında ortak."
-                    : "Market run, snacks, sound gear, and shared house supplies."}
+                    ? "Tek tıkla katılımını onayla; ev konumu ve kapı QR kartın hemen açılsın."
+                    : "Confirm in one tap to unlock your QR card and the Gölbaşı house location."}
                 </p>
               </div>
-              <div>
-                <div className="font-mono-code text-xs text-[#E52E2D] mb-1">
-                  02. {t26("housePricingTitle")}
+              <div className="space-y-1">
+                <div className="font-mono-code text-xs text-[#E52E2D] flex items-center gap-1.5">
+                  <Music2 className="w-3.5 h-3.5" />
+                  <span>02. {language === "tr" ? "Müzik & Oyunlar" : "Music & Games"}</span>
                 </div>
-                <p className="text-sm text-[#9A968C]">
-                  {sampleStayPrice > 0
-                    ? language === "tr"
-                      ? `Ev masrafı kişi başı ${sampleStayPrice.toLocaleString()} ₺ olarak netleşti — herkes evin parçası.`
-                      : `House share settled at ${sampleStayPrice.toLocaleString()} ₺ per friend.`
-                    : language === "tr"
-                    ? "Yılbaşı gecesi hep birlikte kalacağımız evi tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda adilce bölüşüp hesaplaşacağız."
-                    : "We’re renting a house together for New Year’s Eve — once the headcount is final, we’ll split the house cost fairly among everyone."}
+                <p className="text-xs text-[#9A968C] leading-relaxed">
+                  {language === "tr"
+                    ? "DJ kabinine şarkını bırak, 2027 mesaj zarfını aç ve 1.000 KP ile oyunlara katıl."
+                    : "Queue songs for the booth, unseal your 2027 fortune, and play with 1,000 KP."}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <div className="font-mono-code text-xs text-[#E52E2D] flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5" />
+                  <span>03. {language === "tr" ? "İsteğe Bağlı Seç" : "Optional Pools"}</span>
+                </div>
+                <p className="text-xs text-[#9A968C] leading-relaxed">
+                  {language === "tr"
+                    ? "İsteyenler hediye çekilişi (500 ₺) veya ödül havuzuna (200 ₺) seçimle katılır."
+                    : "Gift exchange (500 ₺) and KP prize pool (200 ₺) are completely optional."}
                 </p>
               </div>
             </div>
@@ -494,65 +544,57 @@ export default function LandingPage() {
           <div className="lg:col-span-5 flex justify-center">
             <div className="paper-receipt w-full max-w-sm p-6 font-mono-code text-xs">
               <div className="flex items-center justify-between border-b border-dashed border-black/25 pb-3 mb-4">
-                <span className="font-bold tracking-wider">KIKI ’27 · ÖRNEK PAY</span>
+                <span className="font-bold tracking-wider">KIKI ’27 · EV KARTI</span>
                 <span className="px-1.5 py-0.5 border border-[#E52E2D] text-[#E52E2D] text-[10px] font-bold">
-                  ORTAK HESAP
+                  31 ARALIK
                 </span>
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex justify-between">
-                  <span>{t26("baseExpensesTitle")}</span>
-                  <span className="font-semibold">
-                    {sampleBase > 0 ? `${sampleBase.toLocaleString()} ₺` : "Bölüşüm"}
+                <div className="flex justify-between gap-2">
+                  <span>{language === "tr" ? "Mekan" : "Venue"}</span>
+                  <span className="font-semibold text-right">
+                    {settings?.venueTitle || "Yılbaşı Evi · Gölbaşı"}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{language === "tr" ? "Kapı Açılışı" : "Doors"}</span>
+                  <span className="font-semibold">20:00 → Sabah</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{language === "tr" ? "Ev Katılımı" : "House Invite"}</span>
+                  <span className="font-semibold text-emerald-800">
+                    {language === "tr" ? "Davetli ✓" : "Invited ✓"}
                   </span>
                 </div>
 
-                {settings?.housePricingMode === "TIERED" && sampleStayPrice > 0 ? (
-                  settings.stayTiers.map((tier) => (
-                    <div key={tier.id} className="flex justify-between text-black/75">
-                      <span>{language === "tr" ? tier.nameTr : tier.name}</span>
-                      <span>{tier.price.toLocaleString()} ₺</span>
+                {events.length > 0 && (
+                  <div className="border-t border-dashed border-black/25 pt-2.5 mt-2.5 space-y-1.5 text-black/75">
+                    <div className="text-[10px] uppercase text-black/55">
+                      {language === "tr" ? "İsteğe Bağlı Etkinlikler" : "Optional Choices"}
                     </div>
-                  ))
-                ) : (
-                  <div className="flex justify-between gap-2">
-                    <span>
-                      {language === "tr" ? "Yılbaşı Evi" : "Shared House"}
-                    </span>
-                    <span>
-                      {sampleStayPrice > 0
-                        ? `${sampleStayPrice.toLocaleString()} ₺`
-                        : language === "tr"
-                        ? "Kişi sayısına göre"
-                        : "Split by headcount"}
-                    </span>
+                    {events.slice(0, 3).map((ev) => (
+                      <div key={ev.id} className="flex justify-between gap-2">
+                        <span className="truncate pr-2">+ {ev.title}</span>
+                        <span className="shrink-0">
+                          {ev.price > 0
+                            ? `${ev.price.toLocaleString()} ₺ · Seçimli`
+                            : t26("freeBadge")}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 )}
-
-                <div className="border-t border-dashed border-black/25 pt-2.5 mt-2.5 space-y-1.5 text-black/75">
-                  {events.slice(0, 3).map((ev) => (
-                    <div key={ev.id} className="flex justify-between">
-                      <span className="truncate pr-2">+ {ev.title}</span>
-                      <span>
-                        {ev.pricingMode === "TBA"
-                          ? t26("tbaBadge")
-                          : ev.price > 0
-                          ? `${ev.price.toLocaleString()} ₺`
-                          : t26("freeBadge")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
               </div>
 
-              <div className="border-t-2 border-black pt-3 mt-4 flex items-baseline justify-between gap-2">
-                <span className="font-bold">TOPLAM</span>
-                <span className="text-base sm:text-lg font-bold text-right">
-                  {sampleStayPrice > 0
-                    ? `${(sampleBase + sampleStayPrice).toLocaleString()} ₺ + seçimlerin`
-                    : `${sampleBase.toLocaleString()} ₺ + ev payı`}
-                </span>
+              <div className="border-t-2 border-black pt-3 mt-4 flex items-center justify-between gap-2">
+                <span className="font-bold">DURUM</span>
+                <Link
+                  href={session ? "/enroll" : "/login?next=/enroll"}
+                  className="font-bold text-[#E52E2D] underline underline-offset-4"
+                >
+                  {language === "tr" ? "Listeye Adını Yazdır →" : "Count Me In →"}
+                </Link>
               </div>
             </div>
           </div>

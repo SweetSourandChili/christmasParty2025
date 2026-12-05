@@ -15,28 +15,28 @@ async function main() {
         venueAddress: "Gölbaşı, Ankara — Eymir doğu girişine 1 km",
         venueTeaser:
           "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede — hep birlikte kalacağımız ev, sağlam ses sistemi ve sabah kahvaltısına kadar bizim.",
-        baseExpensePrice: 300,
+        baseExpensePrice: 0,
         baseExpensePricingMode: "FIXED",
         baseExpenseTotalPool: 0,
-        housePricingMode: "TBA",
+        housePricingMode: "FREE",
         houseFixedPrice: 0,
         houseTotalPool: 0,
         stayTiersJson: JSON.stringify([
           {
             id: "overnight",
-            name: "Shared New Year’s House",
-            nameTr: "Ortak Yılbaşı Evi",
+            name: "New Year’s House · Gölbaşı",
+            nameTr: "Yılbaşı Evi · Gölbaşı",
             description:
-              "We’re renting a house together for New Year’s Eve — once we know the final headcount, we’ll split the house cost fairly among everyone.",
+              "Hanging out together till morning at our New Year’s house in Gölbaşı (1 km from Eymir East Gate).",
             descriptionTr:
-              "Yılbaşı gecesi hep birlikte kalacağımız evi tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda adilce bölüşüp hesaplaşacağız.",
-            pricingMode: "SPLIT",
+              "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede tuttuğumuz yılbaşı evinde sabaha kadar hep beraberiz.",
+            pricingMode: "FIXED",
             price: 0,
             totalPool: 0,
           },
         ]),
         paymentNote:
-          "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak. Şimdilik sadece gelmen ve keyfine bakman yeterli.",
+          "Yalnızca isteğe bağlı hediye çekilişi veya ödül havuzuna katılıyorsan açıklama kısmına adını yazarak gönderebilirsin.",
         secretSantaBudget: "500 ₺",
         gamesPrizeTitle: "Büyük Ödül & 2027 Şampiyonluk Kupası",
         gamesPrizeDescription:

@@ -144,6 +144,13 @@ function RegisterForm() {
       setConfirmPassword("");
       setVerificationCode("");
 
+      try {
+        localStorage.setItem("kiki27_just_registered", "1");
+        localStorage.setItem("kiki2027_welcome_seen_v1", "1");
+      } catch {
+        // ignore storage errors
+      }
+
       if (signInRes?.ok) {
         window.location.assign(nextUrl);
       } else {

@@ -260,10 +260,10 @@ model Edition2026Settings {
   venueAddress           String?
   venueMapsUrl           String?
   venueTeaser            String?
-  baseExpensePrice       Float     @default(300)
+  baseExpensePrice       Float     @default(0)
   baseExpensePricingMode String    @default("FIXED") // FIXED | SPLIT
   baseExpenseTotalPool   Float     @default(0)
-  housePricingMode       String    @default("TBA") // TBA | FIXED | SPLIT | TIERED
+  housePricingMode       String    @default("FREE") // FREE | TBA | FIXED | SPLIT | TIERED
   houseFixedPrice        Float     @default(0)
   houseTotalPool         Float     @default(0)
   stayTiersJson          String    @default("[{\"id\":\"overnight\",\"name\":\"Shared New Year's House\",\"nameTr\":\"Ortak Yılbaşı Evi\",\"description\":\"We're renting a house together for New Year's Eve — once we know the final headcount, we'll split the house cost fairly among everyone.\",\"descriptionTr\":\"Yılbaşı gecesi hep birlikte kalacağımız evi tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda adilce bölüşüp hesaplaşacağız.\",\"pricingMode\":\"SPLIT\",\"price\":0,\"totalPool\":0}]")

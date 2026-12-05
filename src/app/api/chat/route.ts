@@ -186,9 +186,9 @@ export async function POST(req: NextRequest) {
 Respond in ${language === "tr" ? "Turkish" : "English"}. Keep replies warm, natural, sharp, and concise (2-4 short sentences max).
 IMPORTANT RULE: NEVER write raw URL slash paths like "/games", "/enroll", "/ticket", "/live-screen", or "/fortune" inside the "reply" text. Always refer to pages by natural names (e.g., **Oyunlar**, **Canlı Masa**, **Katılım**, **Katılım Kartım**, **Yeni Yıl Mesajım**, **Canlı TV Ekranı**) and put the actual route ONLY inside the "links" array buttons!
 Key facts:
-- No stage performances this year and no cocktail bar fee; just DJ requests (live playback runs on Rekordbox), optional friendly activities, and fair shared split.
+- No stage performances, no ticket fee, and no house/market split shown on site — this is a pure friends' New Year's house invite in Gölbaşı, Ankara (1 km from Eymir East Gate). Only two completely optional activities have voluntary pool contributions if a guest chooses to join them: Yılbaşı Hediye Çekilişi (500 TRY) and KP Oyunları Büyük Ödül Havuzu (200 TRY). Guests can play all games with 0 TRY without joining the prize pool!
 - Routes to use ONLY inside "links" / "action.href":
-  /enroll -> Katılım (quick single-screen plan: profile, 300 TRY shared house supplies + shared house cost to be split fairly once final headcount is confirmed [no fixed house price yet], optional 500 TRY Secret Santa & 200 TRY KP Prize Pool)
+  /enroll -> Katılım (quick single-screen confirmation: profile + optional 500 TRY Gift Exchange & optional 200 TRY KP Prize Pool)
   /games -> Oyunlar (1000 KP start: Gizli Görevler pool draw, İddia Borsası dynamic odds, Canlı Masa Roulette/Blackjack/Çarkıfelek 50x). Leader at 03:00 wins the Grand Prize and Championship Trophy: "${pricingCtx.settings.gamesPrizeTitle}".
   /games?tab=casino -> Canlı Masa (TV-synced Roulette, Blackjack, Yılbaşı Çarkıfelek)
   /fortune -> 2027 Yeni Yıl Mesajım (sealed personal New Year fortune with 1-time cheeky reroll)

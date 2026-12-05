@@ -9,11 +9,11 @@ const prisma = new PrismaClient();
 const SHARED_HOUSE_TIER = [
   {
     id: "overnight",
-    name: "Shared New Year’s House",
-    nameTr: "Ortak Yılbaşı Evi",
+    name: "New Year’s House · Gölbaşı",
+    nameTr: "Yılbaşı Evi · Gölbaşı",
     description: HOUSE_EXPENSE_NOTE_EN,
     descriptionTr: HOUSE_EXPENSE_NOTE_TR,
-    pricingMode: "SPLIT",
+    pricingMode: "FIXED",
     price: 0,
     totalPool: 0,
   },
@@ -57,7 +57,7 @@ async function main() {
   const venueTeaser =
     "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede — hep birlikte kalacağımız ev, sağlam ses sistemi ve sabah kahvaltısına kadar bizim.";
   const paymentNote =
-    "Ev ve ortak masraflar kesinleşen kişi sayısına göre aramızda hesaplanıp sonradan IBAN ile paylaşılacak. Şimdilik sadece gelmen ve keyfine bakman yeterli.";
+    "Yalnızca isteğe bağlı Yılbaşı Hediye Çekilişi (500 ₺) veya KP Büyük Ödül Havuzu’na (200 ₺) katılmak seçtiysen açıklama kısmına adını yazarak iletebilirsin.";
 
   const settings = await prisma.edition2026Settings.findFirst();
   if (settings) {
@@ -67,8 +67,8 @@ async function main() {
         venueTitle,
         venueAddress,
         venueTeaser,
-        baseExpensePrice: 300,
-        housePricingMode: "TBA",
+        baseExpensePrice: 0,
+        housePricingMode: "FREE",
         houseFixedPrice: 0,
         houseTotalPool: 0,
         stayTiersJson,
@@ -85,8 +85,8 @@ async function main() {
         venueTitle,
         venueAddress,
         venueTeaser,
-        baseExpensePrice: 300,
-        housePricingMode: "TBA",
+        baseExpensePrice: 0,
+        housePricingMode: "FREE",
         houseFixedPrice: 0,
         houseTotalPool: 0,
         stayTiersJson,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -48,15 +48,46 @@ export default function Navbar() {
   const [unreadDms, setUnreadDms] = useState(0);
   const [enrolled, setEnrolled] = useState<boolean | null>(null);
   const [soundOn, setSoundOn] = useState(true);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+  const logoClicksRef = useRef<{ count: number; timer: ReturnType<typeof setTimeout> | null }>({
+    count: 0,
+    timer: null,
+  });
 
   useEffect(() => {
     setSoundOn(isSoundEnabled());
   }, []);
 
   useEffect(() => {
+    setNotifOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [notifOpen]);
+
+  useEffect(() => {
     if (!session?.user?.id) return;
 
     const loadBadges = async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       try {
         const [notifRes, dmRes, enrRes] = await Promise.all([
           fetch("/api/notifications"),
@@ -82,9 +113,16 @@ export default function Navbar() {
       }
     };
 
+    const onVis = () => {
+      if (document.visibilityState === "visible") loadBadges();
+    };
     loadBadges();
     const timer = setInterval(loadBadges, 30000);
-    return () => clearInterval(timer);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [session?.user?.id]);
 
   const markAllRead = async () => {
@@ -142,6 +180,7 @@ export default function Navbar() {
         { href: "/games", label: language === "tr" ? "Oyunlar" : "Games" },
         { href: "/social", label: t26("navSocial") },
         { href: "/playground", label: t26("navPlayground") },
+        { href: "/fortune", label: language === "tr" ? "2027 Mesajım" : "2027 Message" },
         { href: "/ticket", label: t26("navVipPass") },
         { href: "/live-screen", label: language === "tr" ? "Canlı Ekran" : "TV Screen" },
         { href: "/2025", label: t26("navArchive2025") },
@@ -163,6 +202,21 @@ export default function Navbar() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href={session ? "/dashboard" : "/"}
+              onClick={(e) => {
+                logoClicksRef.current.count += 1;
+                if (logoClicksRef.current.timer) {
+                  clearTimeout(logoClicksRef.current.timer);
+                }
+                if (logoClicksRef.current.count >= 3) {
+                  e.preventDefault();
+                  logoClicksRef.current.count = 0;
+                  window.dispatchEvent(new CustomEvent("kiki27:logo-secret"));
+                  return;
+                }
+                logoClicksRef.current.timer = setTimeout(() => {
+                  logoClicksRef.current.count = 0;
+                }, 850);
+              }}
               className="flex items-baseline gap-1 shrink-0"
             >
               <span className="font-display font-bold tracking-tight text-xl text-[#ECE9E1]">
@@ -228,9 +282,12 @@ export default function Navbar() {
                   )}
                 </Link>
 
-                <div className="relative">
+                <div className="relative" ref={notifRef}>
                   <button
-                    onClick={() => setNotifOpen((v) => !v)}
+                    onClick={() => {
+                      setMobileOpen(false);
+                      setNotifOpen((v) => !v);
+                    }}
                     className="relative p-2 text-[#9A968C] hover:text-[#ECE9E1] transition cursor-pointer"
                     aria-label="Bildirimler"
                   >
@@ -406,7 +463,10 @@ export default function Navbar() {
             )}
 
             <button
-              onClick={() => setMobileOpen((v) => !v)}
+              onClick={() => {
+                setNotifOpen(false);
+                setMobileOpen((v) => !v);
+              }}
               className="xl:hidden p-2 text-[#ECE9E1]"
               aria-label="Menü"
             >

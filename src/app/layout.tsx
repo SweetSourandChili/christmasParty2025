@@ -9,6 +9,7 @@ import ClubAtmosphere from "@/components/ClubAtmosphere";
 import ThemeTransitionOverlay from "@/components/ThemeTransitionOverlay";
 import PartyLiveOverlay from "@/components/PartyLiveOverlay";
 import FirstVisitWelcomeModal from "@/components/FirstVisitWelcomeModal";
+import MoodThemePrompt from "@/components/MoodThemePrompt";
 import PushPermissionPrompt from "@/components/PushPermissionPrompt";
 import NavigationProgress from "@/components/NavigationProgress";
 import SmartGuideNudge from "@/components/SmartGuideNudge";
@@ -75,6 +76,9 @@ export default function RootLayout({
               <InstallAppBanner />
               <PushPermissionPrompt />
               <FirstVisitWelcomeModal />
+              <Suspense fallback={null}>
+                <MoodThemePrompt />
+              </Suspense>
               <PartyLiveOverlay />
               <main className="relative z-10 min-h-[calc(100vh-3.5rem)]">
                 {children}

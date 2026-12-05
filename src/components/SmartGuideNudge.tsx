@@ -76,10 +76,19 @@ export default function SmartGuideNudge() {
         if (enrolled === false && pathname !== "/enroll") {
           pool.push({
             id: "finish_enrollment",
-            title: "Katılımını henüz seçmedin",
-            body: "Katılmak istediğin kısımları tek ekranda seç, ortak payını gör ve listeye gir.",
+            title: "Listeye adını henüz yazdırmadın",
+            body: "Tek ekranda katılımını onayla; kapı QR kartın ve Gölbaşı ev konumu anında açılsın.",
             ctaLabel: "Katılımı tamamla",
             ctaHref: "/enroll",
+          });
+        }
+        if (pathname !== "/fortune") {
+          pool.push({
+            id: "fortune_envelope_tip",
+            title: "2027 yeni yıl mesajın hazır",
+            body: "Sana özel mühürlenmiş 2027 mesaj zarfını açtın mı? Beğenmezsen 1 kez değiştirme hakkın var.",
+            ctaLabel: "Zarfımı aç",
+            ctaHref: "/fortune",
           });
         }
         if (pathname !== "/games") {
@@ -159,7 +168,13 @@ export default function SmartGuideNudge() {
   if (!tip) return null;
 
   return (
-    <div className="fixed bottom-[calc(8.35rem+env(safe-area-inset-bottom))] xl:bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:w-88 z-40 bg-[#F2EFE9] text-[#141412] border border-black/30 p-4 shadow-2xl">
+    <div
+      className={`fixed xl:bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:w-88 z-40 bg-[#F2EFE9] text-[#141412] border border-black/30 p-4 shadow-2xl ${
+        pathname === "/enroll"
+          ? "bottom-[calc(11.5rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(8.35rem+env(safe-area-inset-bottom))]"
+      }`}
+    >
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <span className="font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D] font-semibold">
           kiki rehber

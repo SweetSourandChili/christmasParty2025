@@ -5,9 +5,9 @@ export const HOUSE_2027_PER_PERSON = Math.ceil(
 ); // 1786 ₺
 
 export const HOUSE_EXPENSE_NOTE_TR =
-  "Yılbaşı gecesi hep birlikte kalacağımız evi tutacağımız için bir miktar ev masrafımız olacak; kesinleşen kişi sayısına göre aramızda adilce bölüşüp hesaplaşacağız.";
+  "Gölbaşı’nda, Eymir doğu girişine 1 km mesafede tuttuğumuz yılbaşı evinde sabaha kadar hep beraberiz.";
 export const HOUSE_EXPENSE_NOTE_EN =
-  "We’re renting a house together for New Year’s Eve — once we know the final headcount, we’ll split the house cost fairly among everyone.";
+  "Hanging out together till morning at our New Year’s house in Gölbaşı (1 km from Eymir East Gate).";
 
 export function isKpPrizeEvent(ev: {
   category?: string | null;
@@ -46,11 +46,11 @@ export interface StayTier {
 export const DEFAULT_STAY_TIERS: StayTier[] = [
   {
     id: "overnight",
-    name: "Shared New Year’s House",
-    nameTr: "Ortak Yılbaşı Evi",
+    name: "New Year’s House · Gölbaşı",
+    nameTr: "Yılbaşı Evi · Gölbaşı",
     description: HOUSE_EXPENSE_NOTE_EN,
     descriptionTr: HOUSE_EXPENSE_NOTE_TR,
-    pricingMode: "SPLIT",
+    pricingMode: "FIXED",
     price: 0,
     totalPool: 0,
   },
@@ -174,7 +174,12 @@ export function calculateUserPricing({
   let houseTierName = chosenTier.name;
   let houseTierNameTr = chosenTier.nameTr;
 
-  if (settings.housePricingMode === "TBA") {
+  if (settings.housePricingMode === "FREE") {
+    houseAmount = 0;
+    houseIsTba = false;
+    houseTierName = "New Year’s House · Gölbaşı";
+    houseTierNameTr = "Yılbaşı Evi · Gölbaşı";
+  } else if (settings.housePricingMode === "TBA") {
     houseAmount = 0;
     houseIsTba = true;
     houseTierName = "Shared New Year’s House";

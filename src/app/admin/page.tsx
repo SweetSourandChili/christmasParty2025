@@ -781,7 +781,8 @@ export default function Admin2026Page() {
                   }
                   className="input-club"
                 >
-                  <option value="TBA" className="bg-zinc-900">TBA (Kişi Sayısına Göre — Fiyat Yazma)</option>
+                  <option value="FREE" className="bg-zinc-900">FREE (Ücretsiz / Ev Masrafı Yok)</option>
+                  <option value="TBA" className="bg-zinc-900">TBA (Kişi Sayısına Göre)</option>
                   <option value="TIERED" className="bg-zinc-900">TIERED (Stay Tiers)</option>
                   <option value="FIXED" className="bg-zinc-900">FIXED (Flat Share)</option>
                   <option value="SPLIT" className="bg-zinc-900">SPLIT (Villa Pool)</option>

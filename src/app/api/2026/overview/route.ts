@@ -7,38 +7,59 @@ import { ACTIVE_2026_USER_WHERE } from "@/lib/activeUsers2026";
 
 export async function GET() {
   try {
-    const [settings, events, enrolledCount, totalUsers, recentPhotos] =
-      await Promise.all([
-        getOrCreateEditionSettings(),
-        prisma.event2026.findMany({
-          where: { isActive: true },
-          include: {
-            registrations: {
-              where: { joining: true },
-              select: { userId: true },
-            },
+    const [
+      settings,
+      events,
+      enrolledCount,
+      totalUsers,
+      recentPhotos,
+      enrolledGuests,
+    ] = await Promise.all([
+      getOrCreateEditionSettings(),
+      prisma.event2026.findMany({
+        where: { isActive: true },
+        include: {
+          registrations: {
+            where: { joining: true },
+            select: { userId: true },
           },
-          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-        }),
-        prisma.enrollment2026.count({ where: { completed: true } }),
-        prisma.user.count({ where: ACTIVE_2026_USER_WHERE }),
-        prisma.socialPost.findMany({
-          where: { imageUrl: { not: null } },
-          take: 6,
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            content: true,
-            imageUrl: true,
-            polaroidFrame: true,
-            polaroidCaption: true,
-            createdAt: true,
-            author: {
-              select: { id: true, name: true, avatarUrl: true },
-            },
+        },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      }),
+      prisma.enrollment2026.count({
+        where: { completed: true, user: ACTIVE_2026_USER_WHERE },
+      }),
+      prisma.user.count({ where: ACTIVE_2026_USER_WHERE }),
+      prisma.socialPost.findMany({
+        where: { imageUrl: { not: null } },
+        take: 6,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          content: true,
+          imageUrl: true,
+          polaroidFrame: true,
+          polaroidCaption: true,
+          createdAt: true,
+          author: {
+            select: { id: true, name: true, avatarUrl: true },
           },
-        }),
-      ]);
+        },
+      }),
+      prisma.enrollment2026.findMany({
+        where: {
+          completed: true,
+          user: { AND: [ACTIVE_2026_USER_WHERE, { isAdmin: false }] },
+        },
+        take: 10,
+        orderBy: { updatedAt: "desc" },
+        select: {
+          user: {
+            select: { id: true, name: true, avatarUrl: true },
+          },
+        },
+      }),
+    ]);
 
     const stayTiers = parseStayTiers(settings.stayTiersJson);
 
@@ -86,6 +107,11 @@ export async function GET() {
       enrolledCount: getDisplayEnrolledCount(enrolledCount),
       totalUsers,
       recentPhotos,
+      attendeePreviews: enrolledGuests.map((g) => ({
+        id: g.user.id,
+        name: g.user.name,
+        avatarUrl: g.user.avatarUrl,
+      })),
     });
   } catch (error) {
     console.error("2026 overview error:", error);

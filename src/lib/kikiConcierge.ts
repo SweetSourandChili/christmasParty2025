@@ -401,8 +401,8 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "3 adımda **kiki ’27**:\n1) **Katılım**: Katılacağın etkinlikleri seç; **300 ₺** ortak market/düzen payın anında görünsün (ev masrafı ise kişi sayısı kesinleşince adilce bölünecek).\n2) **Parti Öncesi & Canlı Oyunlar**: Ana sayfadaki İlan Panosuna not as (**+30 KP**), **Oyunlar** bölümünde **1.000 KP** ile İddia Borsası, Gizli Görevler ve Rulet/Blackjack oyna.\n3) **Katılım Kartım**: QR kartını kapıda göster; katıldığın her etkinlik ve görev kartına otomatik damgalansın."
-          : "**kiki ’27** in 3 quick steps:\n1) **Join**: Pick your events to see your shared supplies tab (house rent splits fairly by final headcount).\n2) **Pre-Party & Games**: Pin a note on the Home Bulletin Board (+30 KP), and play Secret Missions, Prediction Bourse & Live Casino under **Games**.\n3) **My Card**: Show your festive QR at the door and collect dynamic stamps.",
+          ? "3 adımda **kiki ’27**:\n1) **Katılım**: Adını listeye yazdır; katılmak istersen isteğe bağlı Yılbaşı Hediye Çekilişi veya KP Büyük Ödül Havuzu’nu işaretle.\n2) **Parti Öncesi & Canlı Oyunlar**: Ana sayfadaki İlan Panosuna not as (**+30 KP**), **Oyunlar** bölümünde **1.000 KP** ile İddia Borsası, Gizli Görevler ve Rulet/Blackjack oyna.\n3) **Katılım Kartım**: Gölbaşı ev konumu, Google Maps linki ve kapı QR kodun anında burada açılır."
+          : "**kiki ’27** in 3 quick steps:\n1) **Join**: Put your name on the list and toggle any optional activities you want in on.\n2) **Pre-Party & Games**: Pin a note on the Home Bulletin Board (+30 KP), and play Secret Missions, Prediction Bourse & Live Casino under **Games**.\n3) **My Card**: View the Gölbaşı house map, QR pass, and dynamic stamps.",
         links: [
           { label: tr ? "Katılıma Geç" : "Go to Join", href: "/enroll" },
           { label: tr ? "Oyunlara Bak" : "Open Games", href: "/games" },
@@ -439,18 +439,20 @@ const INTENTS: IntentRule[] = [
     respond: (ctx) => {
       const tr = ctx.language === "tr";
       const personal =
-        ctx.totalAmount !== null && ctx.totalAmount !== undefined
+        ctx.totalAmount !== null &&
+        ctx.totalAmount !== undefined &&
+        ctx.totalAmount > 0
           ? tr
-            ? ` Senin güncel toplam hesabın **${ctx.totalAmount.toLocaleString()} ₺**.`
-            : ` Your current total is **${ctx.totalAmount.toLocaleString()} TRY**.`
+            ? ` Senin seçtiğin isteğe bağlı havuz toplamı **${ctx.totalAmount.toLocaleString()} ₺**.`
+            : ` Your selected optional pools total **${ctx.totalAmount.toLocaleString()} TRY**.`
           : "";
       return {
         text: tr
-          ? `Tamamen arkadaş planı — bilet satışı yok. Şu an sadece **Ortak Ev Masrafı (300 ₺)** ve seçtiğin isteğe bağlı havuzlar (**500 ₺** Hediye Çekilişi, **200 ₺** KP Ödül Havuzu) hesaplanır; tutacağımız evin masrafı ise **kişi sayısı kesinleşince** aramızda bölüşülecek.${personal}`
-          : `Zero ticket markup — just friends splitting costs. Currently only **Shared Supplies (300 ₺)** and optional pools apply; the **shared house** cost will be split fairly by final headcount.${personal}`,
+          ? `Ev buluşması ve katılım için sitede herhangi bir ücret yok — doğrudan listeye adını yazdırman yeterli! Yalnızca katılmak isteyenler için **Yılbaşı Hediye Çekilişi (500 ₺)** ve **KP Oyunları Büyük Ödül Havuzu (200 ₺)** isteğe bağlı seçimlerdir; katılmadan da tüm oyunları oynayabilirsin.${personal}`
+          : `There is zero house or ticket fee on the site — just put your name down! Only the **Gift Exchange (500 ₺)** and **KP Grand Prize Pool (200 ₺)** are optional choices if you want in.${personal}`,
         links: [
-          { label: tr ? "Hesabımı Gör / Seç" : "Open Join", href: "/enroll" },
-          { label: tr ? "Pay & IBAN" : "Card & IBAN", href: "/ticket" },
+          { label: tr ? "Katılım Seçimlerim" : "Open Join", href: "/enroll" },
+          { label: tr ? "Katılım Kartım" : "My Card", href: "/ticket" },
         ],
       };
     },
@@ -464,9 +466,9 @@ const INTENTS: IntentRule[] = [
       const tr = ctx.language === "tr";
       return {
         text: tr
-          ? "Katılımını onayladıktan sonra **Katılım Kartım** sayfasındaki dökümün altında **IBAN** ve açıklama bilgisi açılır. Payın onaylandığında evin açık konumu da orada görünür."
-          : "Once confirmed, the **IBAN** and note unlock on **My Card**. Once confirmed, the house address unlocks there too.",
-        links: [{ label: tr ? "Katılım Kartım & IBAN" : "Open Card & IBAN", href: "/ticket" }],
+          ? "Katılımını onayladığında anında **ONAYLANDI ✓** olursun ve Gölbaşı ev konumu **Katılım Kartım** ekranında açılır. Yalnızca isteğe bağlı hediye çekilişi veya ödül havuzunu seçtiysen IBAN bilgisini orada görebilirsin."
+          : "Confirming puts you on the list immediately and unlocks the Gölbaşı house map on **My Card**. IBAN details only appear if you opted into an optional gift or prize pool.",
+        links: [{ label: tr ? "Katılım Kartım" : "Open My Card", href: "/ticket" }],
       };
     },
   },
