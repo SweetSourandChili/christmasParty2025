@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Maximize2, Minimize2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  Repeat,
+} from "lucide-react";
 import Countdown2026 from "@/components/Countdown2026";
 import LiveCasinoStage from "@/components/LiveCasinoStage";
 import EventCalloutBanner from "@/components/EventCalloutBanner";
 import FlashMissionBanner from "@/components/FlashMissionBanner";
 import { formatEventCalloutState } from "@/lib/eventCallout";
 import { FlashMissionData } from "@/lib/flashMission";
+import { mergeLiveMessages, WallMessageInput } from "@/lib/liveScreenFeed";
 
 interface LiveScreenPayload {
   settings: {
@@ -53,7 +61,9 @@ interface LiveScreenPayload {
     imageUrl: string | null;
     caption: string;
     authorName: string;
+    createdAt?: string;
   }[];
+  wallMessages?: WallMessageInput[];
   boardNotes: {
     id: string;
     content: string;
@@ -80,9 +90,14 @@ export default function LiveScreenPage() {
   const [data, setData] = useState<LiveScreenPayload | null>(null);
   const [error, setError] = useState(false);
   const [photoIdx, setPhotoIdx] = useState(0);
+  const [photoMode, setPhotoMode] = useState<"latest" | "cycle">("latest");
+  const [freshPhotoId, setFreshPhotoId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [clock, setClock] = useState("");
   const [isFs, setIsFs] = useState(false);
   const [tvScale, setTvScale] = useState<0.9 | 1 | 1.1>(1);
+  const lastNewestPhotoIdRef = useRef<string | null>(null);
+  const freshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     try {
@@ -112,8 +127,24 @@ export default function LiveScreenPage() {
         setError(true);
         return;
       }
-      setData(await res.json());
+      const json: LiveScreenPayload = await res.json();
+      setData(json);
+      setNowMs(Date.now());
       setError(false);
+
+      const newestId = json.photos?.[0]?.id || null;
+      if (newestId) {
+        if (
+          lastNewestPhotoIdRef.current !== null &&
+          newestId !== lastNewestPhotoIdRef.current
+        ) {
+          setPhotoIdx(0);
+          setFreshPhotoId(newestId);
+          if (freshTimerRef.current) clearTimeout(freshTimerRef.current);
+          freshTimerRef.current = setTimeout(() => setFreshPhotoId(null), 8500);
+        }
+        lastNewestPhotoIdRef.current = newestId;
+      }
     } catch {
       setError(true);
     }
@@ -122,7 +153,10 @@ export default function LiveScreenPage() {
   useEffect(() => {
     load();
     const poll = setInterval(load, 10000);
-    return () => clearInterval(poll);
+    return () => {
+      clearInterval(poll);
+      if (freshTimerRef.current) clearTimeout(freshTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -140,13 +174,15 @@ export default function LiveScreenPage() {
   }, []);
 
   useEffect(() => {
-    if (!data?.photos?.length) return;
+    if (photoMode !== "cycle" || !data?.photos?.length || data.photos.length <= 1) {
+      return;
+    }
     const t = setInterval(
       () => setPhotoIdx((i) => (i + 1) % data.photos.length),
       7000
     );
     return () => clearInterval(t);
-  }, [data?.photos?.length]);
+  }, [photoMode, data?.photos?.length]);
 
   const toggleFullscreen = async () => {
     if (!document.fullscreenElement) {
@@ -182,8 +218,36 @@ export default function LiveScreenPage() {
     );
   }
 
-  const currentPhoto =
-    data.photos.length > 0 ? data.photos[photoIdx % data.photos.length] : null;
+  const photos = data.photos || [];
+  const safePhotoIdx = photos.length > 0 ? photoIdx % photos.length : 0;
+  const currentPhoto = photos.length > 0 ? photos[safePhotoIdx] : null;
+  const recentStack = photos
+    .map((photo, idx) => ({ photo, idx }))
+    .filter((item) => item.idx !== safePhotoIdx)
+    .slice(0, 4);
+
+  const mergedMessages = mergeLiveMessages(
+    data.wallMessages || [],
+    data.boardNotes || [],
+    nowMs
+  );
+  const spotlightAlert =
+    mergedMessages[0] &&
+    mergedMessages[0].source === "wall" &&
+    (mergedMessages[0].isUrgent || mergedMessages[0].isRecent)
+      ? mergedMessages[0]
+      : null;
+  const gridMessages = spotlightAlert
+    ? mergedMessages.slice(1, 9)
+    : mergedMessages.slice(0, 10);
+
+  const formatMsgClock = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  };
+
   const activeCallout = formatEventCalloutState(data.settings);
 
   return (
@@ -325,72 +389,209 @@ export default function LiveScreenPage() {
           </div>
         </div>
 
-        {/* Center: Live Photo Reel + Prominent Center Pano & Alerts */}
+        {/* Center: Live Zero-Crop Photo Spotlight + Cascading Stack & Wall Messages/Alerts */}
         <div className="tv-col-center flex flex-col gap-4 xl:gap-5">
           <div className="club-card p-3.5 xl:p-5 flex flex-col justify-between">
-            <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C] mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-code text-[10px] uppercase tracking-widest text-[#9A968C] mb-3">
               <span>DUVARDAN CANLI KARELER</span>
-              <span>
-                {data.photos.length > 0
-                  ? `${(photoIdx % data.photos.length) + 1} / ${data.photos.length}`
-                  : "0 FOTOĞRAF"}
-              </span>
+              <div className="flex items-center gap-2">
+                {photos.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = photoMode === "latest" ? "cycle" : "latest";
+                      setPhotoMode(next);
+                      if (next === "latest") setPhotoIdx(0);
+                    }}
+                    className={`px-2 py-0.5 border flex items-center gap-1 cursor-pointer transition ${
+                      photoMode === "latest"
+                        ? "border-[#E52E2D]/60 text-[#ECE9E1] bg-[#E52E2D]/15"
+                        : "border-[#ECE9E1]/20 text-[#9A968C] hover:text-[#ECE9E1]"
+                    }`}
+                    title="En yeni kare önde sabit kalsın veya sırayla dönsün"
+                  >
+                    <Repeat className="w-2.5 h-2.5" />
+                    <span>{photoMode === "latest" ? "EN YENİ ÖNDE" : "OTO DÖNGÜ"}</span>
+                  </button>
+                )}
+                <span>
+                  {photos.length > 0
+                    ? `${safePhotoIdx + 1} / ${photos.length}`
+                    : "0 FOTOĞRAF"}
+                </span>
+              </div>
             </div>
 
             {currentPhoto?.imageUrl ? (
-              <div className="flex flex-col justify-center">
-                <div className="bg-[#F2EFE9] text-[#141412] p-2.5 xl:p-3 pb-3.5 xl:pb-4">
-                  <img
-                    src={currentPhoto.imageUrl}
-                    alt={currentPhoto.caption}
-                    className="w-full max-h-[34vh] xl:max-h-[320px] object-cover"
-                  />
-                  <div className="mt-2.5 flex items-center justify-between font-mono-code text-xs">
-                    <span className="truncate pr-2">{currentPhoto.caption}</span>
-                    <span className="opacity-65 shrink-0">— {currentPhoto.authorName}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-stretch">
+                {/* Main Hero Spotlight (Zero-Crop Portrait-Safe Contain + Ambient Blur Fill) */}
+                <div
+                  className={`${
+                    recentStack.length > 0 ? "sm:col-span-8" : "sm:col-span-12"
+                  } bg-[#F2EFE9] text-[#141412] p-2 xl:p-2.5 pb-3 flex flex-col justify-between relative shadow-xl`}
+                >
+                  <div className="relative w-full h-[30vh] xl:h-[320px] bg-[#0B0B0A] overflow-hidden flex items-center justify-center">
+                    <img
+                      src={currentPhoto.imageUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-40"
+                    />
+                    <img
+                      src={currentPhoto.imageUrl}
+                      alt={currentPhoto.caption}
+                      className="relative z-10 max-w-full max-h-full w-auto h-auto object-contain shadow-2xl"
+                    />
+                    {(currentPhoto.id === freshPhotoId || safePhotoIdx === 0) && (
+                      <span
+                        className={`absolute top-2 left-2 z-20 px-1.5 py-0.5 font-mono-code text-[9px] font-bold uppercase tracking-wider ${
+                          currentPhoto.id === freshPhotoId
+                            ? "bg-[#E52E2D] text-white animate-pulse"
+                            : "bg-black/75 text-[#F2EFE9] border border-white/25"
+                        }`}
+                      >
+                        {currentPhoto.id === freshPhotoId ? "YENİ KARE" : "SON KARE"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between font-mono-code text-xs gap-2">
+                    <span className="truncate font-medium">{currentPhoto.caption}</span>
+                    <span className="opacity-70 shrink-0">— {currentPhoto.authorName}</span>
                   </div>
                 </div>
+
+                {/* Cascading Stack of Recent Previous Photos (Zero-Crop Thumbnails) */}
+                {recentStack.length > 0 && (
+                  <div className="sm:col-span-4 grid grid-cols-2 sm:flex sm:flex-col gap-2">
+                    {recentStack.map(({ photo, idx }, stackPos) => (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        onClick={() => {
+                          setPhotoIdx(idx);
+                          setPhotoMode("latest");
+                        }}
+                        style={{ opacity: Math.max(0.65, 0.96 - stackPos * 0.1) }}
+                        className="bg-[#F2EFE9]/95 text-[#141412] p-1.5 text-left hover:opacity-100 hover:ring-2 hover:ring-[#E52E2D] transition cursor-pointer flex flex-col justify-between"
+                      >
+                        <div className="relative w-full h-[58px] xl:h-[64px] bg-[#0B0B0A] overflow-hidden flex items-center justify-center">
+                          {photo.imageUrl && (
+                            <>
+                              <img
+                                src={photo.imageUrl}
+                                alt=""
+                                aria-hidden="true"
+                                className="absolute inset-0 w-full h-full object-cover scale-110 blur-lg opacity-35"
+                              />
+                              <img
+                                src={photo.imageUrl}
+                                alt={photo.caption}
+                                className="relative z-10 max-w-full max-h-full w-auto h-auto object-contain"
+                              />
+                            </>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-1 font-mono-code text-[9px] text-black/75">
+                          <span className="truncate">{photo.authorName.split(" ")[0]}</span>
+                          <span className="shrink-0 opacity-60">#{idx + 1}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="py-12 flex items-center justify-center text-sm text-[#9A968C] text-center px-6">
-                Duvar’a fotoğraf yüklendikçe burada otomatik dönecek.
+                Duvar’a fotoğraf yüklendikçe en yeni kare tam boy burada öne çıkacak.
               </div>
             )}
           </div>
 
           <div className="club-card p-3.5 xl:p-5 space-y-3 flex-1">
             <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-widest text-[#E52E2D]">
-              <span>PANO NOTLARI &amp; UYARILAR</span>
-              <span className="text-[#9A968C]">{data.boardNotes.length} İZ</span>
+              <span>DUVAR MESAJLARI &amp; CANLI UYARILAR</span>
+              <span className="text-[#9A968C]">{mergedMessages.length} MESAJ</span>
             </div>
-            {data.boardNotes.length === 0 ? (
+
+            {spotlightAlert && (
+              <div
+                className={`p-3 xl:p-3.5 border-2 flex items-start justify-between gap-3 ${
+                  spotlightAlert.isUrgent
+                    ? "border-[#FACC15] bg-[#241B07] text-[#FEF9C3]"
+                    : "border-[#E52E2D]/80 bg-[#221012] text-[#ECE9E1]"
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {spotlightAlert.isUrgent ? (
+                    <AlertTriangle className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5 animate-pulse" />
+                  ) : (
+                    <MessageSquare className="w-4 h-4 text-[#E52E2D] shrink-0 mt-0.5" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span
+                        className={`font-mono-code text-[9px] px-1.5 py-0.5 font-bold uppercase ${
+                          spotlightAlert.isUrgent
+                            ? "bg-[#FACC15] text-[#0E0E0D]"
+                            : "bg-[#E52E2D] text-white"
+                        }`}
+                      >
+                        {spotlightAlert.isUrgent ? "CANLI UYARI" : "DUVARDAN YENİ"}
+                      </span>
+                      <span className="font-mono-code text-[10px] opacity-80">
+                        {spotlightAlert.authorName} · {formatMsgClock(spotlightAlert.createdAt)}
+                      </span>
+                    </div>
+                    <div className="text-sm xl:text-base font-semibold leading-snug break-words">
+                      {spotlightAlert.content}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {mergedMessages.length === 0 ? (
               <div className="text-xs text-[#9A968C] py-4 text-center">
-                Henüz panoya not bırakılmadı — ana sayfadaki mantar panodan yazabilirsin.
+                Henüz mesaj yok — Duvar’a veya ana sayfa panosuna yazılan mesajlar burada canlı çıkar.
               </div>
             ) : (
-              <div className="tv-pano-grid max-h-[28vh] xl:max-h-[260px] overflow-y-auto pr-1">
-                {data.boardNotes.slice(0, 10).map((n, idx) => {
-                  const isFresh = idx < 2;
+              <div className="tv-pano-grid max-h-[25vh] xl:max-h-[245px] overflow-y-auto pr-1">
+                {gridMessages.map((m, idx) => {
+                  const isFresh = m.isRecent || idx === 0;
                   return (
                     <div
-                      key={n.id}
-                      style={{ opacity: Math.max(0.6, 1 - idx * 0.045) }}
+                      key={m.id}
+                      style={{ opacity: Math.max(0.68, 1 - idx * 0.04) }}
                       className={`bg-[#F2EFE9] text-[#141412] transition-opacity ${
-                        isFresh
-                          ? "p-3 text-xs font-medium border-l-4 border-[#E52E2D] shadow-md"
+                        m.isUrgent
+                          ? "p-2.5 text-xs font-semibold border-l-4 border-[#F59E0B] shadow-md"
+                          : isFresh
+                          ? "p-2.5 text-xs font-medium border-l-4 border-[#E52E2D] shadow-md"
                           : "p-2.5 text-[11px] border-l-2 border-black/25"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="break-words">{n.content}</span>
-                        {isFresh && (
-                          <span className="shrink-0 font-mono-code text-[8px] px-1 py-0.5 bg-[#E52E2D] text-white font-bold">
-                            YENİ
+                        <span className="break-words">{m.content}</span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span
+                            className={`font-mono-code text-[8px] px-1 py-0.5 uppercase font-bold ${
+                              m.source === "wall"
+                                ? "bg-black/15 text-[#141412]"
+                                : "border border-black/25 text-black/65"
+                            }`}
+                          >
+                            {m.source === "wall" ? "DUVAR" : "PANO"}
                           </span>
-                        )}
+                          {m.isUrgent && (
+                            <span className="font-mono-code text-[8px] px-1 py-0.5 bg-[#F59E0B] text-black font-bold">
+                              UYARI
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="font-mono-code text-[9px] opacity-65 mt-1">
-                        — {n.authorName}
+                      <div className="font-mono-code text-[9px] opacity-65 mt-1 flex items-center justify-between gap-1">
+                        <span>— {m.authorName}</span>
+                        <span>{formatMsgClock(m.createdAt)}</span>
                       </div>
                     </div>
                   );

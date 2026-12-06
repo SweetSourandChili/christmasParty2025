@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getOrCreateEditionSettings } from "@/lib/edition2026";
 import { getDisplayEnrolledCount } from "@/lib/guestCount";
-import { ACTIVE_GUEST_2026_WHERE } from "@/lib/activeUsers2026";
+import {
+  ACTIVE_2026_USER_WHERE,
+  ACTIVE_GUEST_2026_WHERE,
+} from "@/lib/activeUsers2026";
 import { computePredictionMarketOdds } from "@/lib/predictionOdds";
 
 export async function GET() {
@@ -13,14 +16,17 @@ export async function GET() {
       checkedInCount,
       events,
       songs,
-      photos,
+      photosRaw,
+      wallPostsRaw,
       boardNotes,
       leaderboard,
       markets,
       activeFlash,
     ] = await Promise.all([
       getOrCreateEditionSettings(),
-      prisma.enrollment2026.count({ where: { completed: true } }),
+      prisma.enrollment2026.count({
+        where: { completed: true, user: ACTIVE_2026_USER_WHERE },
+      }),
       prisma.enrollment2026.count({ where: { checkedInAt: { not: null } } }),
       prisma.event2026.findMany({
         where: { isActive: true },
@@ -43,9 +49,21 @@ export async function GET() {
       }),
       prisma.socialPost.findMany({
         where: { imageUrl: { not: null } },
-        include: { author: { select: { name: true } } },
+        include: {
+          author: { select: { name: true, isDeactivated: true } },
+        },
         orderBy: { createdAt: "desc" },
-        take: 8,
+        take: 10,
+      }),
+      prisma.socialPost.findMany({
+        where: { content: { not: "" } },
+        include: {
+          author: {
+            select: { name: true, isAdmin: true, isDeactivated: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
       }),
       prisma.boardNote.findMany({
         include: { author: { select: { name: true } } },
@@ -123,6 +141,19 @@ export async function GET() {
       };
     });
 
+    const photos = photosRaw.filter((p) => !p.author?.isDeactivated);
+    const wallMessages = wallPostsRaw
+      .filter((p) => !p.author?.isDeactivated && p.content.trim().length > 0)
+      .map((p) => ({
+        id: p.id,
+        content: p.content,
+        tag: p.tag,
+        isPinned: p.isPinned,
+        hasPhoto: Boolean(p.imageUrl),
+        authorName: p.author?.name || "Misafir",
+        createdAt: p.createdAt.toISOString(),
+      }));
+
     return NextResponse.json({
       settings: {
         eventTitle: settings.eventTitle,
@@ -149,7 +180,9 @@ export async function GET() {
         imageUrl: p.imageUrl,
         caption: p.polaroidCaption || p.content,
         authorName: p.author?.name || "Misafir",
+        createdAt: p.createdAt.toISOString(),
       })),
+      wallMessages,
       boardNotes: boardNotes.map((n) => ({
         id: n.id,
         content: n.content,

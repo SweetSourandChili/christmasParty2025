@@ -504,6 +504,11 @@ function SocialWallContent() {
               }
               className="input-club resize-none"
             />
+            <p className="text-[11px] font-mono-code text-[#9A968C] mt-1.5">
+              {language === "tr"
+                ? "📺 Buraya yazdığın mesajlar, uyarılar ve fotoğraflar salondaki Canlı Ekran’da da anında görünür."
+                : "📺 Notes, callouts, and photos posted here also appear live on the Living-Room TV Screen."}
+            </p>
             {mentionSuggestions.length > 0 && (
               <div className="absolute left-0 bottom-full mb-1 w-64 club-card p-1 z-30 space-y-0.5">
                 {mentionSuggestions.map((g) => (
